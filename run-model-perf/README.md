@@ -1,0 +1,228 @@
+# Quel moteur et quel modèle LLM auto-héberger pour développer sur un portable Ryzen 7 7840U ?
+
+Banc d'essai reproductible, entièrement sous Docker. Il compare plusieurs moteurs d'inférence et cinq modèles MoE sur un même portable, sur deux plans :
+- la **vitesse**, mesurée par le banc ;
+- le **niveau pour développer** : scores publiés, plus un test de dev noté automatiquement.
+
+## Machine
+
+| | |
+|---|---|
+| CPU | AMD Ryzen 7 7840U, 8 cœurs Zen 4 / 16 threads |
+| GPU | Radeon 780M intégré (RDNA3, gfx1103), mémoire partagée avec la RAM : 512 Mio réservés + 15,4 Gio empruntés à la RAM (GTT) |
+| RAM | 30 Gio |
+| NPU | XDNA 1re génération, non utilisé (voir « Moteurs écartés ») |
+| Système | Ubuntu, noyau 7.0, Mesa RADV, Docker 29 |
+
+Sur un GPU intégré, la génération est limitée par la bande passante mémoire. Les modèles MoE, qui n'activent que 3 à 4 milliards de paramètres par token, sont donc les seuls à donner une vitesse confortable.
+
+## Processus de test
+
+### Moteurs
+
+| Moteur | Accès au GPU | Fichier |
+|---|---|---|
+| llama.cpp (`llama-server`) | Vulkan | `compose.llamacpp-vulkan.yaml` |
+| Ollama | Vulkan | `compose.ollama-vulkan.yaml` |
+| Lemonade Server (AMD) | Vulkan | `compose.lemonade.yaml` |
+| Colibri v2.3.0 | CPU seul, ou Vulkan | `compose.colibri.yaml` + `colibri/Dockerfile` |
+| llama.cpp, Ollama, Lemonade | ROCm (`HSA_OVERRIDE_GFX_VERSION=11.0.2`) | `compose.*-rocm.yaml`, `compose.lemonade.yaml` |
+
+`compose.ollama-rocm.yaml` reprend la configuration Ollama ROCm d'origine (`compose.yaml` + `compose.rocm.yaml`), en ne gardant que le service ollama.
+
+Tous les moteurs partagent le durcissement de `compose.common.yaml` (repris par `extends`) :
+- sans root ;
+- système de fichiers en lecture seule ;
+- aucune capacité Linux ;
+- CPU et mémoire bornés ;
+- sonde de santé.
+
+Ils lisent le **même fichier GGUF** depuis `models/`. Seul Ollama le recopie dans son propre stockage (`ollama create`).
+
+**Moteurs écartés :**
+- **LocalAI, KoboldCpp, RamaLama, Docker Model Runner, LM Studio** : surcouches de llama.cpp, donc pas de gain de vitesse à attendre. LM Studio n'a pas non plus d'image Docker officielle.
+- **vLLM, SGLang** : gfx1103 n'est pas validé, les images dépassent 20 Go, et ces moteurs sont faits pour servir beaucoup de requêtes en parallèle.
+- **TensorRT-LLM** : Nvidia seulement.
+- **ExLlamaV3** : pas de ROCm.
+- **NPU** : le service d'AMD vise la génération XDNA 2.
+
+### Modèles
+
+| Modèle | GGUF | Taille | Échantillonnage du test de dev |
+|---|---|---|---|
+| gpt-oss-20b | `ggml-org/gpt-oss-20b-GGUF`, MXFP4 | 12,1 Go | temperature 1.0, top_p 1.0 |
+| Gemma 4 26B-A4B | `google/gemma-4-26B-A4B-it-qat-q4_0-gguf`, Q4_0 QAT | 14,4 Go | 1.0 / 0.95 / top_k 64 |
+| Qwen3-Coder-30B-A3B | `unsloth/…-Instruct-GGUF`, UD-Q4_K_XL | 17,7 Go | 0.7 / 0.8 / top_k 20 |
+| Qwen3.6-35B-A3B | `unsloth/Qwen3.6-35B-A3B-GGUF`, UD-IQ4_XS | 17,7 Go | 0.6 / 0.95 / top_k 20 |
+| Qwen4-35B-A3B | `unsloth/Qwen4-35B-A3B-GGUF`, UD-IQ3_XXS, en deux fichiers | 17,2 Go + 11,5 Go de table de n-grammes | 1.0 / 0.95 / top_k 20 |
+
+La liste, avec les empreintes sha256 vérifiées après téléchargement, est dans `models.tsv`. Un GGUF coupé en plusieurs fichiers y figure sous forme de listes séparées par des virgules.
+
+Les modèles plus gros que la mémoire laissée au GPU n'y tiennent pas entièrement. llama.cpp répartit alors seul les experts entre GPU et CPU (`--fit`, actif par défaut), et Ollama fait de même.
+
+Particularités :
+- **Colibri** ne prend en charge que les deux modèles Qwen3.
+- **Qwen4-35B-A3B** (publié le 4 décembre 2026) ajoute aux 35 milliards de paramètres une table de n-grammes de 20 milliards. C'est une simple recherche par ligne, que llama.cpp lit sur le disque à la demande. Il est pris en UD-IQ3_XXS pour occuper la même place que Qwen3.6 en IQ4_XS : en IQ4_XS, il dépasserait la RAM disponible. Il n'est pas testé sur Ollama, dont le seul tag pèse 36 Go, ni sur Colibri, qui ne le prend pas en charge.
+
+### Marge laissée au bureau
+
+Sur ce portable, la mémoire du GPU (GTT) est prise sur la RAM et partagée avec le bureau (gnome-shell, navigateur, IDE). Lors des premiers essais, le modèle a rempli toute la GTT : le noyau a écrit `amdgpu_vm_validate() failed` et `Not enough memory for command submission`, puis le GPU a été réinitialisé et la session graphique est tombée.
+
+Chaque moteur laisse donc **3 Gio libres** sur le GPU :
+
+| Moteur | Réglage |
+|---|---|
+| llama.cpp, Lemonade | `--fit-target 3072 --no-host` |
+| Ollama | `OLLAMA_GPU_OVERHEAD` = 3 Gio |
+| Colibri | `COLI_VK_TIER_GB=12` |
+
+Sans `--no-host`, le tampon hôte épinglé des poids laissés au CPU compte aussi dans la GTT, et la marge n'est pas tenue : GTT pleine à 15 432 Mio sur 15 438, mesuré sur Gemma 4.
+
+En plus de cette marge, un garde-fou de `run.sh` surveille la GTT toutes les demi-secondes. Au-delà du total moins 1,5 Gio, il tue le moteur et note le passage « arrêté par le garde-fou ». Un moteur qui ne respecte pas sa marge échoue donc proprement, sans faire tomber le bureau.
+
+Les mesures faites avant la marge sont gardées dans `runs/sans-marge-gpu/`. Elles ne figurent pas dans les résultats.
+
+### Mesure de vitesse (`bench/bench.py`)
+
+- **Client** : bibliothèque standard Python, dans un conteneur. Il interroge l'API compatible OpenAI de chaque moteur en streaming.
+- **Scénarios** : relecture d'un code Python réel (bibliothèque standard), avec un prompt d'environ 500 puis d'environ 8 000 tokens, et 256 tokens générés à température 0. Contexte de 16 384 tokens et un seul slot partout.
+- **Répétitions** : un tour de chauffe qui charge le modèle, puis 3 mesures par scénario, dont on retient la médiane. Chaque prompt commence par un identifiant aléatoire, pour qu'aucun moteur ne réutilise son cache.
+- **Mesures** :
+  - délai avant le premier token ;
+  - vitesse de lecture du prompt (tokens du prompt / délai avant le premier token) ;
+  - vitesse de génération (tokens / durée entre le premier et le dernier token).
+- **Recoupement** : avec les chiffres du serveur quand il en donne (llama.cpp, Lemonade). L'écart constaté reste sous 2 %.
+
+### Test de dev (`bench/devtest.py`, `bench/devtasks/`)
+
+Dix tâches courtes, notées sans intervention humaine :
+
+| # | Tâche | Notation |
+|---|---|---|
+| 01 | Implémenter `slugify` depuis une spécification | tests cachés |
+| 02 | Corriger un bug (fusion d'intervalles) | tests cachés |
+| 03 | Écrire les tests d'une fonction | les tests doivent passer, puis détecter au moins 4 mutants sur 5 |
+| 04 | Refactoriser sans changer le comportement | 3 000 cas aléatoires comparés à l'original |
+| 05 | Parser un format de configuration | tests cachés |
+| 06 | Requête SQL (SQLite, fonctions de fenêtrage) | comparaison avec le résultat attendu sur 3 jeux de données |
+| 07 | Cache LRU avec expiration | tests cachés, horloge simulée |
+| 08–10 | Appels d'outils d'agent (`read_file`, `grep`, savoir ne pas appeler d'outil) | outil et arguments attendus |
+
+- **Déroulement** : une seule tentative, avec l'échantillonnage recommandé par la fiche de chaque modèle et 8 192 tokens au plus, raisonnement compris. Une seule tentative varie d'un passage à l'autre : gpt-oss-20b a obtenu 9/10, 8/10 puis 7/10 sur trois passages. Un écart d'une tâche entre deux modèles n'est donc pas significatif.
+- **Isolation** : le modèle est interrogé par le conteneur `devtest`. Son code est exécuté à part, dans `devtest-sandbox` : sans réseau, en lecture seule, 2 CPU et 1 Go.
+- **Moteur** : le niveau dépend du modèle et du GGUF, pas du moteur. Le test tourne donc une fois par modèle, sur llama.cpp Vulkan.
+
+### Déroulé et traces
+
+```bash
+./run.sh                     # phase Vulkan et CPU, tous les modèles
+./run.sh --phase rocm        # phase ROCm (voir l'avertissement ci-dessous)
+./run.sh gpt-oss-20b         # un seul modèle
+ENGINE_MEMORY=20G ./run.sh qwen4-35b-a3b   # Qwen4 : conteneur plafonné à 20 Gio (voir Résultats)
+ENGINES="llamacpp-vulkan" ./run.sh
+docker compose -f compose.bench.yaml run --rm summary   # refaire results/RESULTS.md
+```
+
+Pour chaque modèle, `run.sh` procède ainsi :
+1. Il télécharge le GGUF et vérifie son empreinte.
+2. Pour chaque moteur :
+   - il démarre le moteur et attend qu'il soit sain, sous la surveillance du garde-fou de mémoire GPU ;
+   - il lance la mesure, plus le test de dev sur le moteur de référence ;
+   - il enregistre les journaux ;
+   - il arrête et supprime le conteneur, puis l'image si le banc l'avait téléchargée lui-même ;
+   - il laisse refroidir une minute.
+3. Il supprime le GGUF.
+
+Les images présentes avant le banc sont conservées.
+
+Tout ce que produit un couple modèle/moteur est versionné dans `runs/<modèle>/<moteur>/<horodatage>/` :
+- `meta.json` : image et empreinte, version du moteur, GGUF, profil d'alimentation, mémoire GPU utilisée, état du conteneur en fin de passage ;
+- `server.log` ;
+- `bench-*.jsonl` : mesures brutes ;
+- `devtest/<tâche>/` : prompt, réponse complète avec le raisonnement, code extrait et sortie des tests.
+
+`results/RESULTS.md` est régénéré à partir de ces dossiers.
+
+> **Avertissement ROCm.** Sur cette machine, le premier essai de Lemonade en ROCm a bloqué le GPU. Le noyau a écrit `MES failed to respond to msg=REMOVE_QUEUE`, puis `MES might be in unrecoverable state, issue a GPU reset`. Le GPU a été réinitialisé et la session graphique est tombée. Les moteurs ROCm sont donc isolés dans une phase lancée à part, en dernier, une fois le travail en cours enregistré.
+
+## Résultats
+
+Tous les chiffres, ainsi que l'état de chaque passage, sont dans [`results/RESULTS.md`](results/RESULTS.md). Les mesures ont été faites le 5 décembre 2026, sur secteur, avec la marge de 3 Gio.
+
+Qwen4 a été mesuré avec le conteneur moteur plafonné à 20 Gio (`ENGINE_MEMORY=20G`, au lieu de 26 Gio). Son chargement laissait sinon le système presque sans RAM. Les quatre autres modèles ont été mesurés avec le plafond par défaut de 26 Gio.
+
+### Vitesse (tokens/s, médiane de 3 mesures)
+
+Génération sur un prompt d'environ 500 tokens, puis d'environ 8 000 tokens, et lecture du prompt de 8 000 tokens :
+
+| Modèle | llama.cpp Vulkan | Lemonade Vulkan | Ollama Vulkan | Colibri CPU |
+|---|---|---|---|---|
+| gpt-oss-20b | **14,7** / 13,8 / **438** | 14,7 / 13,7 / 371 | 14,6 / 13,6 / 357 | — |
+| Gemma 4 26B-A4B | **12,6** / 11,5 / **244** | 12,6 / 11,5 / 223 | garde-fou | — |
+| Qwen3-Coder-30B-A3B | **12,7** / 10,3 / **158** | 12,6 / 10,1 / 149 | garde-fou | 11,1 / 7,2 / 32 |
+| Qwen3.6-35B-A3B | **11,2** / 10,6 / **192** | 10,8 / 10,5 / 186 | garde-fou | 8,8 / 7,2 / 79 |
+| Qwen4-35B-A3B | 10,1 / 9,9 / **166** | **11,6** / **12,0** / 148 | non testé | non pris en charge |
+
+Ce qu'on en retient :
+- **llama.cpp et Lemonade génèrent à la même vitesse.** Lemonade embarque llama.cpp, et l'écart reste sous 4 % sur les quatre premiers modèles. llama.cpp lit le prompt 3 à 18 % plus vite et charge le modèle en 1 à 2 s, contre 20 à 142 s pour Lemonade.
+- **Qwen4 fait exception : Lemonade y génère 15 à 21 % plus vite que llama.cpp.** La cause n'est pas établie. Le llama.cpp embarqué par Lemonade diffère peut-être de l'image `server-vulkan` (build 13004). Les deux mesures ont aussi été prises à la limite de la RAM (1,3 à 2,7 Gio disponibles, avec du swap), dans des états un peu différents.
+- **Ollama ne tient la marge que sur gpt-oss-20b.** Sur Gemma 4 (tag officiel `gemma4:26b`, l'import du GGUF de Google ayant échoué), Qwen3-Coder et Qwen3.6, il a dépassé la GTT autorisée malgré `OLLAMA_GPU_OVERHEAD`, et le garde-fou l'a arrêté. Sur gpt-oss, il génère aussi vite que llama.cpp mais lit le prompt 18 % moins vite.
+- **Colibri CPU fonctionne sans GPU, mais sa lecture du prompt est lente.** Il faut de 107 à 242 s avant le premier token sur 8 000 tokens, contre 44 à 49 s pour llama.cpp.
+- **Colibri Vulkan n'a donné aucune mesure.** Sur Qwen3-Coder, il a dépassé la marge malgré `COLI_VK_TIER_GB=12`. Sur Qwen3.6, le serveur cesse de répondre (connexion refusée) dès le premier prompt long, deux passages sur deux. Le conteneur reste en vie, sans manque de mémoire ni erreur du noyau.
+- **Les MoE à 3 milliards de paramètres actifs restent entre 10 et 15 tokens/s** sur cet iGPU. La bande passante mémoire, partagée avec le CPU, fixe ce plafond.
+
+### Test de dev (llama.cpp Vulkan)
+
+| Modèle | Réussies | Durée des 10 tâches | Échecs |
+|---|---|---|---|
+| Gemma 4 26B-A4B | 8/10 | 60 min | 01 slugify, 04 refactorisation |
+| gpt-oss-20b | 7/10 | 15 min | 01, 03 tests par mutation, 04 |
+| Qwen3-Coder-30B-A3B | 7/10 | 4 min | 01, 04, 09 arguments d'outil |
+| Qwen3.6-35B-A3B | 7/10 | 64 min | 01, 05 (plafond de 8 192 tokens atteint en raisonnant), 07 cache LRU |
+| Qwen4-35B-A3B | **9/10** | 40 min | 04 refactorisation |
+
+- **Les quatre premiers modèles sont à une tâche près**, ce qui reste dans la variance d'une seule tentative.
+- **Qwen4 se détache avec 9/10.** Il réussit les trois appels d'outils et la seule tâche que tous les autres ratent. Ce résultat reste à confirmer, car il repose sur une seule tentative.
+- **La durée sépare les modèles.** Qwen3-Coder répond sans raisonner et boucle le test en 4 minutes. Gemma 4 et Qwen3.6 raisonnent longuement, jusqu'à 13 minutes pour une seule tâche à 10 tokens/s.
+- **Qwen4 est le seul à réussir la tâche 01** (`slugify`). Les autres échouent, et pas tous pour la même raison :
+  - gpt-oss-20b et Qwen3-Coder rendent `"groe"` pour `"Größe"`, alors que l'énoncé écarte ce cas en toutes lettres (« ß » doit devenir « ss ») ;
+  - Qwen3.6 casse en plus les accents (`"e-quipe"`) ;
+  - Gemma 4 atteint le plafond de 8 192 tokens sans rendre de code.
+
+## Scores publiés
+
+Ces scores sont ceux des éditeurs ou de classements tiers. Ils ont été mesurés sur les modèles d'origine, pas sur les GGUF quantifiés testés ici, sauf pour gpt-oss-20b, publié directement en MXFP4. Les benchmarks diffèrent d'un éditeur à l'autre et ne se comparent qu'à benchmark égal.
+
+| Modèle | Code et agents | Source |
+|---|---|---|
+| Qwen3.6-35B-A3B | SWE-bench Verified 73,4 ; Terminal-Bench 2.0 51,5 ; LiveCodeBench v6 80,4 | fiche `Qwen/Qwen3.6-35B-A3B` |
+| Gemma 4 26B-A4B | LiveCodeBench v6 77,1 ; Codeforces 1718 ; τ²-bench 68,2 ; SWE-bench Verified 17,4 selon la fiche de Qwen3.6 | fiche `google/gemma-4-26B-A4B-it` |
+| gpt-oss-20b | SWE-bench Verified 60,7, valeur annoncée par OpenAI et contestée | arXiv 2508.10925 |
+| Qwen3-Coder-30B-A3B | SWE-bench Verified 51,6 selon Qwen, 60,4 sur le classement llmrun.dev | fiche `Qwen/Qwen3-Coder-30B-A3B-Instruct`, llmrun.dev |
+| Qwen4-35B-A3B | DeepSWE v1.1 61,8 ; Terminal Bench 4.1 21,2 ; NL2Repo 51,7. Aucun benchmark commun avec les autres modèles, ni comparaison avec Qwen3.6 | fiche `Qwen/Qwen4-35B-A3B` (graphique des scores) |
+
+## Recommandation
+
+_Phase Vulkan/CPU. La phase ROCm reste à faire et pourra compléter le choix du moteur._
+
+### Moteur : llama.cpp (`llama-server`) en Vulkan
+
+- **Le plus rapide sur 4 modèles sur 5** : génération au moins égale à Lemonade, prompt lu 3 à 18 % plus vite.
+- **Chargement en 1 à 2 s**, contre jusqu'à 142 s pour Lemonade.
+- **Reste sous la limite du garde-fou sur tous les modèles**, grâce à `--fit-target` et `--no-host` : au plus 13 319 Mio de GTT, bureau compris, pour une limite de 13 902 Mio.
+- **Lemonade est une alternative valable**, la plus rapide en génération sur Qwen4. Il charge plus lentement et ajoute une couche de plus.
+- **À éviter sur cette machine :**
+  - **Ollama**, qui dépasse la mémoire GPU allouée sur 3 modèles sur 4. Sans le garde-fou, il aurait fait tomber le bureau.
+  - **Colibri Vulkan**, qui n'a produit aucune mesure.
+  - **Colibri CPU**, qui reste une solution de repli sans GPU : de 1 min 47 à 4 min avant le premier token sur un prompt de 8 000 tokens.
+
+### Modèle, selon l'usage
+
+| Usage | Modèle | Pourquoi |
+|---|---|---|
+| Meilleur niveau, si la RAM le permet | **Qwen4-35B-A3B** (UD-IQ3_XXS) | 9/10 au test de dev, le seul à réussir les 3 appels d'outils et `slugify`. 10 à 12 tokens/s. Mais il ne laisse qu'environ 1,3 Gio de RAM au reste du système : il faut fermer les applications gourmandes. |
+| Agent de code au quotidien, réactif | **Qwen3-Coder-30B-A3B** | 12,7 tokens/s, sans raisonnement : les 10 tâches en 4 minutes, 7/10. Le plus agréable en interactif. |
+| Machine chargée, mémoire comptée | **gpt-oss-20b** | Le plus rapide (14,7 tokens/s, 438 tokens/s en lecture du prompt) et le moins gourmand (environ 12 Gio de GTT). 7/10 en 15 minutes. |
+| Meilleur score publié | Qwen3.6-35B-A3B | 73,4 sur SWE-bench Verified annoncé, mais seulement 7/10 ici, et un raisonnement long : 64 minutes pour les 10 tâches. |
+
+Gemma 4 26B-A4B obtient 8/10, mais raisonne aussi longtemps que Qwen3.6 (60 minutes pour les 10 tâches). Le seul SWE-bench Verified disponible pour lui, 17,4, est celui que cite la fiche de Qwen3.6.
