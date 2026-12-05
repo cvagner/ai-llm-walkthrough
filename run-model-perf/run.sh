@@ -85,7 +85,9 @@ prepare_engine() {
         dc exec -T engine ollama pull "$OLLAMA_TAG" >>"$LOG" 2>&1 || return 1
         MODEL_ID="$OLLAMA_TAG"; SOURCE="tag officiel Ollama $OLLAMA_TAG (quantification différente)"
       fi ;;
-    *) MODEL_ID="$ID"; [ "${1%%-*}" = lemonade ] && MODEL_ID=""; SOURCE="gguf" ;;
+    # Lemonade nomme les GGUF de extra_models_dir d'après leur fichier, sans l'extension.
+    lemonade-*) MODEL_ID="${GGUF_FILE%.gguf}"; SOURCE="gguf" ;;
+    *) MODEL_ID="$ID"; SOURCE="gguf" ;;
   esac
 }
 
