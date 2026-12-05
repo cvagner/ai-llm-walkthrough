@@ -161,13 +161,14 @@ write_meta() {
         --arg power "$(cat /sys/firmware/acpi/platform_profile 2>/dev/null || echo inconnu)" \
         --arg ac "$(cat /sys/class/power_supply/A*/online 2>/dev/null | head -1)" \
         --arg gtt_mib "${GTT_MIB:-}" --arg mem_avail_mib "${MEM_AVAIL_MIB:-}" --arg margin "$GPU_MARGIN_MIB" \
+        --arg state "${ENGINE_STATE:-}" \
         '{model:$model, engine:$engine, status:$status, image:$image, image_digest:$digest,
           engine_version:$version,
           gguf:{repo:$repo, file:$file, paths:($paths|split(",")), sha256:($sha|split(","))},
           model_source:$source,
           served_model_id:$model_id, ctx:($ctx|tonumber), date:$date, kernel:$kernel,
           platform_profile:$power, on_ac:$ac, gtt_used_mib_after_load:$gtt_mib,
-          mem_available_mib_before:$mem_avail_mib, gpu_margin_mib:($margin|tonumber)}' > "$out/meta.json"
+          mem_available_mib_before:$mem_avail_mib, gpu_margin_mib:($margin|tonumber), engine_state_at_end:$state}' > "$out/meta.json"
 }
 
 run_engine() {
@@ -177,7 +178,7 @@ run_engine() {
   out="$RUNS_ROOT/$ID/$engine/$stamp"; mkdir -p "$out"
   log "== $ID / $engine"
   MEM_AVAIL_MIB="$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)"
-  GTT_MIB=""; VERSION=""; SOURCE=""; MODEL_ID="$ID"
+  GTT_MIB=""; VERSION=""; SOURCE=""; MODEL_ID="$ID"; ENGINE_STATE=""
 
   if [ "${engine%%-*}" = lemonade ]; then
     rm -rf -- data/lemonade; mkdir -p data/lemonade/cache data/lemonade/config
@@ -213,6 +214,9 @@ run_engine() {
   fi
   kill "$guard_pid" 2>/dev/null; wait "$guard_pid" 2>/dev/null
   [ -f "$guard_flag" ] && status="arrêté par le garde-fou (GTT $(cat "$guard_flag") Mio)"
+  # État du moteur avant sa suppression : distingue un arrêt propre, un plantage et un OOM.
+  ENGINE_STATE="$(docker inspect -f '{{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' \
+                   run-model-perf-engine-1 2>/dev/null)"
   dc logs --no-color engine > "$out/server.log" 2>&1
   write_meta "$out" "$engine" "$status"
   log "  statut : $status"
