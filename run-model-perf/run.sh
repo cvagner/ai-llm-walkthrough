@@ -100,13 +100,16 @@ drop_image() {
   fi
 }
 
+# Sortie d'une commande ollama sans ses animations : séquences d'échappement retirées, 5 dernières lignes.
+ollama_out() { sed -E 's/\x1B\[[0-9;?]*[A-Za-z]//g; s/[⠀-⣿] ?//g' | tr '\r' '\n' | grep -v '^[[:space:]]*$' | tail -n 5 >>"$LOG"; }
+
 # Préparation propre au moteur, une fois le conteneur sain. Peut changer MODEL_ID et SOURCE.
 prepare_engine() {
   case "$1" in
     ollama-*)
       if [ "${#GGUF_FILES[@]}" -eq 1 ] \
-         && dc exec -T engine sh -c "printf 'FROM /models/%s\n' '$GGUF_FILE' > /tmp/Modelfile && ollama create '$ID' -f /tmp/Modelfile" >>"$LOG" 2>&1 \
-         && dc exec -T engine ollama run "$ID" "Reply with the word ok." >>"$LOG" 2>&1; then
+         && dc exec -T engine sh -c "printf 'FROM /models/%s\n' '$GGUF_FILE' > /tmp/Modelfile && ollama create '$ID' -f /tmp/Modelfile" 2>&1 | ollama_out \
+         && dc exec -T engine ollama run "$ID" "Reply with the word ok." 2>&1 | ollama_out; then
         MODEL_ID="$ID"; SOURCE="gguf importé"
       else
         if [ "${#GGUF_FILES[@]}" -gt 1 ]; then
@@ -117,8 +120,8 @@ prepare_engine() {
         # Le serveur peut être mort pendant l'essai (chargement du GGUF) : on le relance.
         dc up -d --wait engine >>"$LOG" 2>&1 || return 1
         dc exec -T engine ollama rm "$ID" >/dev/null 2>&1
-        dc exec -T engine ollama pull "$OLLAMA_TAG" >>"$LOG" 2>&1 || return 1
-        dc exec -T engine ollama run "$OLLAMA_TAG" "Reply with the word ok." >>"$LOG" 2>&1 || return 1
+        dc exec -T engine ollama pull "$OLLAMA_TAG" 2>&1 | ollama_out || return 1
+        dc exec -T engine ollama run "$OLLAMA_TAG" "Reply with the word ok." 2>&1 | ollama_out || return 1
         MODEL_ID="$OLLAMA_TAG"; SOURCE="tag officiel Ollama $OLLAMA_TAG (quantification différente)"
       fi ;;
     # Lemonade nomme les GGUF de extra_models_dir d'après leur fichier, sans l'extension. Pour un
