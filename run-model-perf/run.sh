@@ -5,6 +5,7 @@
 #   ./run.sh --phase rocm         phase rocm : peut bloquer le GPU et couper la session graphique
 #   ./run.sh gpt-oss-20b          un seul modèle (plusieurs ids possibles)
 #   ENGINES="llamacpp-vulkan" ./run.sh   restreindre les moteurs
+#   KEEP_GGUF=1 RUNS_ROOT=runs/_essai RUNS=1 COOLDOWN=5 ./run.sh …   essai sans effet de bord
 #
 # Chaque couple modèle/moteur écrit dans runs/<modèle>/<moteur>/<horodatage>/ :
 # meta.json, server.log, bench-*.jsonl, et devtest/ pour le moteur de référence.
@@ -18,7 +19,7 @@ MODELS=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --phase) PHASE="$2"; shift 2 ;;
-    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
     *) MODELS+=("$1"); shift ;;
   esac
 done
@@ -31,6 +32,7 @@ esac
 ENGINES="${ENGINES:-$DEFAULT_ENGINES}"
 DEVTEST_ENGINE="${DEVTEST_ENGINE:-llamacpp-vulkan}"   # le niveau dépend du modèle, pas du moteur
 COOLDOWN="${COOLDOWN:-60}"
+RUNS_ROOT="${RUNS_ROOT:-runs}"   # runs/_essai pour un essai non versionné
 
 export APP_UID APP_GID RENDER_GID CTX="${CTX:-16384}"
 APP_UID="$(id -u)"; APP_GID="$(id -g)"
@@ -125,7 +127,7 @@ run_engine() {
   local engine="$1" stamp out
   engine_conf "$engine" || { log "moteur inconnu : $engine"; return; }
   stamp="$(date +%Y%m%dT%H%M%S)"
-  out="runs/$ID/$engine/$stamp"; mkdir -p "$out"
+  out="$RUNS_ROOT/$ID/$engine/$stamp"; mkdir -p "$out"
   log "== $ID / $engine"
   MEM_AVAIL_MIB="$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)"
   GTT_MIB=""; VERSION=""; SOURCE=""; MODEL_ID="$ID"
@@ -189,8 +191,8 @@ while IFS=$'\t' read -r ID HF_REPO GGUF_FILE GGUF_SHA256 MODEL_ENGINES SAMPLING 
     fi
     run_engine "$engine" </dev/null
   done
-  rm -f -- "models/$GGUF_FILE"
-  log "  GGUF supprimé ; disque : $(df -h --output=avail . | tail -1 | tr -d ' ') libres"
+  [ -n "${KEEP_GGUF:-}" ] || rm -f -- "models/$GGUF_FILE"
+  log "  GGUF traité ; disque : $(df -h --output=avail . | tail -1 | tr -d ' ') libres"
 done < models.tsv
 
 docker compose -f compose.bench.yaml run --rm summary >>"$LOG" 2>&1 </dev/null && log "synthèse : results/RESULTS.md"
