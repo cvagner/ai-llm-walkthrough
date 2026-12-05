@@ -24,6 +24,12 @@ Cf. [handball-arena/glm-5.3-flash/README.md](handball-arena/glm-5.3-flash/README
 
 ![Handball Arena](handball-arena/glm-5.3-flash/handball-arena.gif)
 
+## Banc LLM auto-hébergés sur un portable (Ryzen 7 7840U, Radeon 780M)
+
+Quel moteur (llama.cpp, Ollama, Lemonade, Colibri) et quel modèle MoE (gpt-oss-20b, Gemma 4, Qwen3-Coder, Qwen3.6, Qwen4) choisir pour développer sur un GPU intégré, entièrement sous Docker : vitesse mesurée, test de dev noté automatiquement et scores publiés.
+
+Cf. [run-model-perf/README.md](run-model-perf/README.md)
+
 ## Open WebUI et Ollama (`docker` et intégration)
 
 Cf. [openwebui-with-ollama-in-docker/README.md](openwebui-with-ollama-in-docker/README.md)
