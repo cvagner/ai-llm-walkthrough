@@ -14,7 +14,7 @@ OUT = os.environ.get("RESULTS_DIR", "/results")
 
 ENGINE_ORDER = ["llamacpp-vulkan", "ollama-vulkan", "lemonade-vulkan", "colibri-vulkan", "colibri-cpu",
                 "llamacpp-rocm", "ollama-rocm", "lemonade-rocm"]
-MODEL_ORDER = ["gpt-oss-20b", "gemma-4-26b-a4b", "qwen3-coder-30b-a3b", "qwen3.6-35b-a3b"]
+MODEL_ORDER = ["gpt-oss-20b", "gemma-4-26b-a4b", "qwen3-coder-30b-a3b", "qwen3.6-35b-a3b", "qwen4-35b-a3b"]
 
 
 def med(values):
