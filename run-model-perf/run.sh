@@ -81,8 +81,11 @@ prepare_engine() {
         MODEL_ID="$ID"; SOURCE="gguf importé"
       else
         log "  import du GGUF refusé par Ollama : repli sur le tag officiel $OLLAMA_TAG"
+        # Le serveur peut être mort pendant l'essai (chargement du GGUF) : on le relance.
+        dc up -d --wait engine >>"$LOG" 2>&1 || return 1
         dc exec -T engine ollama rm "$ID" >/dev/null 2>&1
         dc exec -T engine ollama pull "$OLLAMA_TAG" >>"$LOG" 2>&1 || return 1
+        dc exec -T engine ollama run "$OLLAMA_TAG" "Reply with the word ok." >>"$LOG" 2>&1 || return 1
         MODEL_ID="$OLLAMA_TAG"; SOURCE="tag officiel Ollama $OLLAMA_TAG (quantification différente)"
       fi ;;
     # Lemonade nomme les GGUF de extra_models_dir d'après leur fichier, sans l'extension.
