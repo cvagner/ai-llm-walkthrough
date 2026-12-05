@@ -1,0 +1,32 @@
+# Ollama sur Vulkan (Mesa RADV) : même configuration que compose.ollama-rocm.yaml, sans ROCm.
+name: run-model-perf
+
+services:
+  engine:
+    extends:
+      file: compose.common.yaml
+      service: durci-vulkan
+    image: ollama/ollama:latest
+    volumes:
+      - ./data/ollama-vulkan:/data
+      - ./models:/models:ro
+    environment:
+      - HOME=/tmp
+      - OLLAMA_MODELS=/data/models
+      - OLLAMA_HOST=0.0.0.0:11434
+      - OLLAMA_CONTEXT_LENGTH=${CTX:-16384}
+      - OLLAMA_KEEP_ALIVE=-1
+      - OLLAMA_VULKAN=1
+      # Sans cette variable, l'iGPU est ignoré (total_vram="0 B")
+      - OLLAMA_IGPU_ENABLE=1
+    networks: [bench]
+    healthcheck:
+      # Ni curl, ni wget, ni bash dans l'image : on passe par le client ollama.
+      test: ["CMD", "/bin/ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+networks:
+  bench:

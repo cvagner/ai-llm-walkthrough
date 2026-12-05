@@ -1,0 +1,33 @@
+# Lemonade Server (AMD) : choisit et télécharge ses propres builds de llama.cpp.
+# LEMONADE_BACKEND=vulkan utilise le build Vulkan embarqué dans l'image ;
+# LEMONADE_BACKEND=rocm télécharge au premier chargement le build ROCm d'AMD (famille gfx110X).
+# Les GGUF de ./models sont vus par extra_models_dir (voir lemonade/config.json, écrit par run.sh).
+name: run-model-perf
+
+services:
+  engine:
+    extends:
+      file: compose.common.yaml
+      service: durci-rocm
+    image: ghcr.io/lemonade-sdk/lemonade-server:latest
+    volumes:
+      - ./data/lemonade/cache:/data/cache
+      - ./data/lemonade/config:/data/config
+      - ./models:/models:ro
+    tmpfs:
+      - /tmp
+      - /run/lemonade
+    environment:
+      - HOME=/data/cache
+      - XDG_RUNTIME_DIR=/run/lemonade
+    command: ["./lemond", "--host", "0.0.0.0", "--port", "13305", "--no-broadcast", "/data/cache", "/data/config"]
+    networks: [bench]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:13305/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+networks:
+  bench:

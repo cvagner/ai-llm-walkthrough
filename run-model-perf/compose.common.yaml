@@ -1,0 +1,38 @@
+# Modèles de services durcis, repris par `extends` dans chaque compose.<moteur>.yaml.
+# Ce fichier n'est jamais passé à `docker compose -f` : il ne déclare aucun service à lancer.
+services:
+  # Sans root, système de fichiers en lecture seule, aucune capacité, ressources bornées.
+  durci:
+    # Image de remplacement pour que ce fichier reste valide seul ; chaque moteur fixe la sienne.
+    image: busybox:stable
+    user: "${APP_UID:-10001}:${APP_GID:-10001}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    deploy:
+      resources:
+        limits:
+          cpus: "${ENGINE_CPUS:-14}"
+          memory: ${ENGINE_MEMORY:-26G}
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # iGPU par Vulkan (Mesa RADV) : /dev/dri et le groupe render de l'hôte (`getent group render`).
+  durci-vulkan:
+    extends: durci
+    group_add: ["${RENDER_GID:-991}"]
+    devices:
+      - /dev/dri:/dev/dri
+
+  # iGPU par ROCm : /dev/kfd en plus, gfx1103 présenté comme gfx1102 (pris en charge par rocBLAS).
+  durci-rocm:
+    extends: durci
+    group_add: ["${RENDER_GID:-991}"]
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    environment:
+      HSA_OVERRIDE_GFX_VERSION: ${HSA_OVERRIDE_GFX_VERSION:-11.0.2}

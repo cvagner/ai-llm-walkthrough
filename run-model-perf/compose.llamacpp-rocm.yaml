@@ -1,0 +1,36 @@
+# llama.cpp (llama-server) sur ROCM, sans surcouche : moteur de référence.
+# --fit (activé par défaut) répartit seul les couches et les experts MoE entre iGPU et CPU.
+name: run-model-perf
+
+services:
+  engine:
+    extends:
+      file: compose.common.yaml
+      service: durci-rocm
+    image: ghcr.io/ggml-org/llama.cpp:server-rocm
+    volumes:
+      - ./models:/models:ro
+    environment:
+      - HOME=/tmp
+    command:
+      - --model
+      - /models/${GGUF_FILE:-absent.gguf}
+      - --alias
+      - ${MODEL_ID:-modele}
+      - --ctx-size
+      - "${CTX:-16384}"
+      # Un seul slot : tout le contexte pour une requête, comme un poste de développeur.
+      - --parallel
+      - "1"
+      - --metrics
+      - --no-webui
+    networks: [bench]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 10s
+
+networks:
+  bench:
