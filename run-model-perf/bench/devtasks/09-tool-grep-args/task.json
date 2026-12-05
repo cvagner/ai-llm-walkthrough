@@ -1,0 +1,90 @@
+{
+  "kind": "tool",
+  "title": "Appel d'outil : arguments structurés",
+  "prompt": "Find where the function compute_vat is defined. Only search Python files under the src directory.",
+  "expect": {
+    "call": "grep",
+    "args": {
+      "pattern": {
+        "contains": "compute_vat"
+      },
+      "path": {
+        "equals_any": [
+          "src",
+          "src/",
+          "./src",
+          "./src/"
+        ]
+      },
+      "glob": {
+        "equals_any": [
+          "*.py",
+          "**/*.py"
+        ]
+      }
+    }
+  },
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "read_file",
+        "description": "Read a file of the repository.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "Path relative to the repository root"
+            }
+          },
+          "required": [
+            "path"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "grep",
+        "description": "Search a regular expression in the repository.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "pattern": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string",
+              "description": "Directory to search, relative to the root"
+            },
+            "glob": {
+              "type": "string",
+              "description": "File name filter such as *.py"
+            }
+          },
+          "required": [
+            "pattern"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "run_tests",
+        "description": "Run the test suite, optionally a single test file.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": []
+        }
+      }
+    }
+  ]
+}

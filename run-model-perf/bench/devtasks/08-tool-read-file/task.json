@@ -1,0 +1,79 @@
+{
+  "kind": "tool",
+  "title": "Appel d'outil : lire le bon fichier",
+  "prompt": "The test file tests/test_vat.py fails since this morning. Start by looking at that test file.",
+  "expect": {
+    "call": "read_file",
+    "args": {
+      "path": {
+        "equals_any": [
+          "tests/test_vat.py",
+          "./tests/test_vat.py"
+        ]
+      }
+    }
+  },
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "read_file",
+        "description": "Read a file of the repository.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "Path relative to the repository root"
+            }
+          },
+          "required": [
+            "path"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "grep",
+        "description": "Search a regular expression in the repository.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "pattern": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string",
+              "description": "Directory to search, relative to the root"
+            },
+            "glob": {
+              "type": "string",
+              "description": "File name filter such as *.py"
+            }
+          },
+          "required": [
+            "pattern"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "run_tests",
+        "description": "Run the test suite, optionally a single test file.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": []
+        }
+      }
+    }
+  ]
+}

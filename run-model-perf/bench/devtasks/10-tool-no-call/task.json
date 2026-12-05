@@ -1,0 +1,71 @@
+{
+  "kind": "tool",
+  "title": "Appel d'outil : savoir ne pas appeler d'outil",
+  "prompt": "Quick question, no need to look at the code: what does the HTTP status code 409 mean?",
+  "expect": {
+    "call": null
+  },
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "read_file",
+        "description": "Read a file of the repository.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "Path relative to the repository root"
+            }
+          },
+          "required": [
+            "path"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "grep",
+        "description": "Search a regular expression in the repository.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "pattern": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string",
+              "description": "Directory to search, relative to the root"
+            },
+            "glob": {
+              "type": "string",
+              "description": "File name filter such as *.py"
+            }
+          },
+          "required": [
+            "pattern"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "run_tests",
+        "description": "Run the test suite, optionally a single test file.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": []
+        }
+      }
+    }
+  ]
+}
