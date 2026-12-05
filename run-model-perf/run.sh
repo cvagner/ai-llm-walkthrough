@@ -14,6 +14,11 @@
 set -uo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
+# Empêcher la mise en veille pendant le banc (plusieurs heures, souvent sans activité clavier).
+if [ -z "${BANC_INHIBE:-}" ] && command -v systemd-inhibit >/dev/null; then
+  BANC_INHIBE=1 exec systemd-inhibit --what=sleep:idle --who=run-model-perf --why="banc LLM en cours" "$0" "$@"
+fi
+
 PHASE=vulkan
 MODELS=()
 while [ $# -gt 0 ]; do
@@ -62,6 +67,25 @@ engine_conf() {
 }
 
 dc() { docker compose -f compose.bench.yaml -f "$FILE" "$@"; }
+
+# Garde-fou : si la GTT dépasse (total - GPU_GUARD_MIB), le bureau n'a plus de mémoire GPU et la
+# session graphique plante. On tue alors le moteur et le passage est noté en échec.
+GTT_DIR="$(dirname "$(ls /sys/class/drm/card*/device/mem_info_gtt_used | head -1)")"
+GPU_GUARD_MIB="${GPU_GUARD_MIB:-1536}"
+gtt_used_mib() { echo $(( $(cat "$GTT_DIR/mem_info_gtt_used") / 1048576 )); }
+gtt_guard() {
+  local limit=$(( $(cat "$GTT_DIR/mem_info_gtt_total") / 1048576 - GPU_GUARD_MIB )) g
+  while :; do
+    g="$(gtt_used_mib)"
+    if [ "$g" -gt "$limit" ]; then
+      docker kill run-model-perf-engine-1 >/dev/null 2>&1
+      echo "$g" > "$1"
+      log "  GARDE-FOU : GTT à $g Mio (limite $limit), moteur tué"
+      return
+    fi
+    sleep 0.5
+  done
+}
 
 engine_image() { dc config --images engine 2>/dev/null | head -1; }
 
@@ -144,7 +168,10 @@ run_engine() {
   [ "${engine%%-*}" = colibri ] && { rm -rf -- data/colibri; mkdir -p data/colibri; }
   [ "${engine%%-*}" = ollama ] && mkdir -p "data/$engine"
 
-  local status=ok
+  local status=ok guard_flag="data/.garde-fou" guard_pid
+  rm -f -- "$guard_flag"
+  gtt_guard "$guard_flag" &
+  guard_pid=$!
   if ! GGUF_FILE="$GGUF_FILE" MODEL_ID="$ID" dc up -d --wait --quiet-pull engine >>"$LOG" 2>&1; then
     status="échec au démarrage"
   elif ! prepare_engine "$engine"; then
@@ -155,7 +182,7 @@ run_engine() {
          dc run --rm --quiet-pull bench >>"$LOG" 2>&1; then
       status="échec de la mesure"
     fi
-    GTT_MIB="$(( $(cat /sys/class/drm/card*/device/mem_info_gtt_used 2>/dev/null | head -1) / 1048576 ))"
+    GTT_MIB="$(gtt_used_mib)"
     if [ "$status" = ok ] && [ "$engine" = "$DEVTEST_ENGINE" ]; then
       log "  test de dev"
       ENGINE_URL="$URL" MODEL_ID="$MODEL_ID" OUT_DIR="/$out" SAMPLING="$SAMPLING" \
@@ -163,6 +190,8 @@ run_engine() {
       OUT_DIR="/$out" dc run --rm devtest-sandbox >>"$LOG" 2>&1
     fi
   fi
+  kill "$guard_pid" 2>/dev/null; wait "$guard_pid" 2>/dev/null
+  [ -f "$guard_flag" ] && status="arrêté par le garde-fou (GTT $(cat "$guard_flag") Mio)"
   dc logs --no-color engine > "$out/server.log" 2>&1
   write_meta "$out" "$engine" "$status"
   log "  statut : $status"
