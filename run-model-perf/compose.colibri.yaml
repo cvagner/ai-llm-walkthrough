@@ -17,6 +17,8 @@ services:
     environment:
       - HOME=/tmp
       - COLI_VULKAN=${COLI_VULKAN:-0}
+      # Budget des experts sur le GPU : 15,4 Gio de GTT moins 3 Gio laissés au bureau.
+      - COLI_VK_TIER_GB=${COLI_VK_TIER_GB:-12}
       - GGUF_FILE=${GGUF_FILE:-absent.gguf}
       - MODEL_ID=${MODEL_ID:-modele}
       - CTX=${CTX:-16384}

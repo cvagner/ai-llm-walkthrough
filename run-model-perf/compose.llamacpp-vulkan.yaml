@@ -1,5 +1,6 @@
 # llama.cpp (llama-server) sur VULKAN, sans surcouche : moteur de référence.
-# --fit (activé par défaut) répartit seul les couches et les experts MoE entre iGPU et CPU.
+# --fit (activé par défaut) répartit seul les couches et les experts MoE entre iGPU et CPU,
+# en laissant GPU_MARGIN_MIB libres pour le bureau.
 name: run-model-perf
 
 services:
@@ -23,6 +24,13 @@ services:
       - --parallel
       - "1"
       - --metrics
+      # Marge laissée libre sur le GPU pour le bureau (gnome-shell, navigateur, IDE) : sans elle,
+      # le modèle remplit la GTT et le bureau plante (« Not enough memory for command submission »).
+      - --fit-target
+      - "${GPU_MARGIN_MIB:-3072}"
+      # Sur un iGPU, le tampon hôte épinglé des poids laissés au CPU compte aussi dans la GTT :
+      # sans --no-host, la marge ci-dessus n'est pas tenue (GTT pleine, mesuré).
+      - --no-host
       - --no-webui
     networks: [bench]
     healthcheck:

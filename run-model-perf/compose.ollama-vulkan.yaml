@@ -19,6 +19,8 @@ services:
       - OLLAMA_VULKAN=1
       # Sans cette variable, l'iGPU est ignoré (total_vram="0 B")
       - OLLAMA_IGPU_ENABLE=1
+      # Réserve laissée au bureau sur le GPU (octets) : 3 Gio par défaut.
+      - OLLAMA_GPU_OVERHEAD=${OLLAMA_GPU_OVERHEAD:-3221225472}
     networks: [bench]
     healthcheck:
       # Ni curl, ni wget, ni bash dans l'image : on passe par le client ollama.

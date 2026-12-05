@@ -5,6 +5,7 @@
 #     conteneur et le port publié ne répond pas ;
 #   - sans root : modèles dans /data/models (bind ./data/ollama-rocm) au lieu de /root/.ollama ;
 #   - contexte 16384 par défaut (128k dans ia-dev) pour comparer les moteurs à contexte égal ;
+#   - réserve de 3 Gio laissée au bureau sur le GPU (OLLAMA_GPU_OVERHEAD, 0 à l'origine) ;
 #   - durcissement repris de compose.common.yaml.
 name: run-model-perf
 
@@ -31,8 +32,9 @@ services:
       - GPU_MAX_HEAP_SIZE=${GPU_MAX_HEAP_SIZE:-100}
       - GPU_MAX_ALLOC_PERCENT=${GPU_MAX_ALLOC_PERCENT:-100}
       - GPU_SINGLE_ALLOC_PERCENT=${GPU_SINGLE_ALLOC_PERCENT:-100}
-      # Réserve mémoire GPU en octets (0 = aucune réserve)
-      - OLLAMA_GPU_OVERHEAD=${OLLAMA_GPU_OVERHEAD:-0}
+      # Réserve mémoire GPU en octets : 3 Gio pour le bureau (0 dans la config d'origine, qui laissait
+      # le modèle remplir la GTT et faire planter la session graphique)
+      - OLLAMA_GPU_OVERHEAD=${OLLAMA_GPU_OVERHEAD:-3221225472}
     ports:
       - '127.0.0.1:11435:11434/tcp'
     networks: [bench]

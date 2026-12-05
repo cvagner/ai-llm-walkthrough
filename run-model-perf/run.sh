@@ -34,6 +34,8 @@ DEVTEST_ENGINE="${DEVTEST_ENGINE:-llamacpp-vulkan}"   # le niveau dépend du mod
 COOLDOWN="${COOLDOWN:-60}"
 RUNS_ROOT="${RUNS_ROOT:-runs}"   # runs/_essai pour un essai non versionné
 
+# Marge de mémoire GPU laissée au bureau, pour tous les moteurs.
+export GPU_MARGIN_MIB="${GPU_MARGIN_MIB:-3072}"
 export APP_UID APP_GID RENDER_GID CTX="${CTX:-16384}"
 APP_UID="$(id -u)"; APP_GID="$(id -g)"
 RENDER_GID="$(getent group render | cut -d: -f3)"
@@ -115,12 +117,12 @@ write_meta() {
         --arg date "$(date -Iseconds)" --arg kernel "$(uname -r)" \
         --arg power "$(cat /sys/firmware/acpi/platform_profile 2>/dev/null || echo inconnu)" \
         --arg ac "$(cat /sys/class/power_supply/A*/online 2>/dev/null | head -1)" \
-        --arg gtt_mib "${GTT_MIB:-}" --arg mem_avail_mib "${MEM_AVAIL_MIB:-}" \
+        --arg gtt_mib "${GTT_MIB:-}" --arg mem_avail_mib "${MEM_AVAIL_MIB:-}" --arg margin "$GPU_MARGIN_MIB" \
         '{model:$model, engine:$engine, status:$status, image:$image, image_digest:$digest,
           engine_version:$version, gguf:{repo:$repo, file:$file, sha256:$sha}, model_source:$source,
           served_model_id:$model_id, ctx:($ctx|tonumber), date:$date, kernel:$kernel,
           platform_profile:$power, on_ac:$ac, gtt_used_mib_after_load:$gtt_mib,
-          mem_available_mib_before:$mem_avail_mib}' > "$out/meta.json"
+          mem_available_mib_before:$mem_avail_mib, gpu_margin_mib:($margin|tonumber)}' > "$out/meta.json"
 }
 
 run_engine() {
@@ -134,9 +136,10 @@ run_engine() {
 
   if [ "${engine%%-*}" = lemonade ]; then
     rm -rf -- data/lemonade; mkdir -p data/lemonade/cache data/lemonade/config
-    jq -n --arg b "${engine#lemonade-}" --argjson ctx "$CTX" \
+    jq -n --arg b "${engine#lemonade-}" --argjson ctx "$CTX" --arg margin "$GPU_MARGIN_MIB" \
       '{config_version:2, host:"0.0.0.0", port:13305, broadcast:false, extra_models_dir:"/models",
-        ctx_size:$ctx, auto_check_model_updates:false, llamacpp:{backend:$b}}' > data/lemonade/config/config.json
+        ctx_size:$ctx, auto_check_model_updates:false,
+        llamacpp:{backend:$b, args:("--fit-target " + $margin + " --no-host")}}' > data/lemonade/config/config.json
   fi
   [ "${engine%%-*}" = colibri ] && { rm -rf -- data/colibri; mkdir -p data/colibri; }
   [ "${engine%%-*}" = ollama ] && mkdir -p "data/$engine"
