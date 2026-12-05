@@ -1,0 +1,42 @@
+# Colibri v2.3.0 (moteur qwen36), image construite par colibri/Dockerfile.
+# COLI_VULKAN=0 : CPU seul ; COLI_VULKAN=1 : experts et matrices sur l'iGPU par Vulkan.
+# Seules les architectures Qwen3 MoE / Qwen3.5-3.6 sont prises en charge parmi les modèles du banc.
+name: run-model-perf
+
+services:
+  engine:
+    extends:
+      file: compose.common.yaml
+      service: durci-vulkan
+    image: run-model-perf/colibri:v2.3.0
+    build:
+      context: ./colibri
+    volumes:
+      - ./data/colibri:/data
+      - ./models:/models:ro
+    environment:
+      - HOME=/tmp
+      - COLI_VULKAN=${COLI_VULKAN:-0}
+      - GGUF_FILE=${GGUF_FILE:-absent.gguf}
+      - MODEL_ID=${MODEL_ID:-modele}
+      - CTX=${CTX:-16384}
+      # Colibri refuse d'écouter hors de localhost sans clé ; le client du banc l'envoie à tous les moteurs.
+      - COLI_API_KEY=${BENCH_API_KEY:-banc-local}
+      # Garde contre le DNS rebinding : n'accepter que le nom du service sur le réseau du banc.
+      - COLI_ALLOWED_HOSTS=engine
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        [ -f /data/model/config.json ] || python3 /opt/colibri/coli import --out /data/model "/models/$$GGUF_FILE"
+        exec python3 /opt/colibri/coli serve --model /data/model --host 0.0.0.0 --port 8000 \
+          --model-id "$$MODEL_ID" --ctx "$$CTX"
+    networks: [bench]
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(urllib.request.Request('http://localhost:8000/v1/models', headers={'Authorization': 'Bearer ' + __import__('os').environ['COLI_API_KEY']}), timeout=5)"]
+      interval: 10s
+      timeout: 8s
+      retries: 90
+      start_period: 30s
+
+networks:
+  bench:
