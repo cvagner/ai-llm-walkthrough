@@ -104,11 +104,16 @@ drop_image() {
 prepare_engine() {
   case "$1" in
     ollama-*)
-      if dc exec -T engine sh -c "printf 'FROM /models/%s\n' '$GGUF_FILE' > /tmp/Modelfile && ollama create '$ID' -f /tmp/Modelfile" >>"$LOG" 2>&1 \
+      if [ "${#GGUF_FILES[@]}" -eq 1 ] \
+         && dc exec -T engine sh -c "printf 'FROM /models/%s\n' '$GGUF_FILE' > /tmp/Modelfile && ollama create '$ID' -f /tmp/Modelfile" >>"$LOG" 2>&1 \
          && dc exec -T engine ollama run "$ID" "Reply with the word ok." >>"$LOG" 2>&1; then
         MODEL_ID="$ID"; SOURCE="gguf importé"
       else
-        log "  import du GGUF refusé par Ollama : repli sur le tag officiel $OLLAMA_TAG"
+        if [ "${#GGUF_FILES[@]}" -gt 1 ]; then
+          log "  GGUF en ${#GGUF_FILES[@]} fichiers, non importé dans Ollama : tag officiel $OLLAMA_TAG"
+        else
+          log "  import du GGUF refusé par Ollama : repli sur le tag officiel $OLLAMA_TAG"
+        fi
         # Le serveur peut être mort pendant l'essai (chargement du GGUF) : on le relance.
         dc up -d --wait engine >>"$LOG" 2>&1 || return 1
         dc exec -T engine ollama rm "$ID" >/dev/null 2>&1
@@ -116,8 +121,18 @@ prepare_engine() {
         dc exec -T engine ollama run "$OLLAMA_TAG" "Reply with the word ok." >>"$LOG" 2>&1 || return 1
         MODEL_ID="$OLLAMA_TAG"; SOURCE="tag officiel Ollama $OLLAMA_TAG (quantification différente)"
       fi ;;
-    # Lemonade nomme les GGUF de extra_models_dir d'après leur fichier, sans l'extension.
-    lemonade-*) MODEL_ID="${GGUF_FILE%.gguf}"; SOURCE="gguf" ;;
+    # Lemonade nomme les GGUF de extra_models_dir d'après leur fichier, sans l'extension. Pour un
+    # GGUF en plusieurs fichiers, on prend l'id que le serveur annonce pour ce nom.
+    lemonade-*)
+      local first="${GGUF_FILE%.gguf}" stem listed
+      stem="${first%-00001-of-*}"
+      # Ordre de préférence : nom exact (avec ou sans préfixe), puis nom contenu dans l'id.
+      listed="$(dc exec -T engine curl -fsS http://127.0.0.1:13305/v1/models 2>/dev/null \
+        | jq -r --arg f "$first" --arg s "$stem" '[.data[]?.id] as $i
+            | ([$i[] | select(. == $f or endswith("." + $f))] + [$i[] | select(. == $s or endswith("." + $s))]
+               + [$i[] | select(contains($f))] + [$i[] | select(contains($s))])[0] // empty')"
+      MODEL_ID="${listed:-${GGUF_FILE%.gguf}}"; SOURCE="gguf"
+      log "  id Lemonade : $MODEL_ID" ;;
     *) MODEL_ID="$ID"; SOURCE="gguf" ;;
   esac
 }
@@ -137,13 +152,16 @@ write_meta() {
   digest="$(docker image inspect -f '{{join .RepoDigests ","}}' "$img" 2>/dev/null)"
   jq -n --arg model "$ID" --arg engine "$engine" --arg status "$status" --arg image "$img" \
         --arg digest "$digest" --arg version "${VERSION:-}" --arg repo "$HF_REPO" --arg file "$GGUF_FILE" \
+        --arg paths "$GGUF_PATHS" \
         --arg sha "$GGUF_SHA256" --arg source "${SOURCE:-}" --arg model_id "${MODEL_ID:-}" --arg ctx "$CTX" \
         --arg date "$(date -Iseconds)" --arg kernel "$(uname -r)" \
         --arg power "$(cat /sys/firmware/acpi/platform_profile 2>/dev/null || echo inconnu)" \
         --arg ac "$(cat /sys/class/power_supply/A*/online 2>/dev/null | head -1)" \
         --arg gtt_mib "${GTT_MIB:-}" --arg mem_avail_mib "${MEM_AVAIL_MIB:-}" --arg margin "$GPU_MARGIN_MIB" \
         '{model:$model, engine:$engine, status:$status, image:$image, image_digest:$digest,
-          engine_version:$version, gguf:{repo:$repo, file:$file, sha256:$sha}, model_source:$source,
+          engine_version:$version,
+          gguf:{repo:$repo, file:$file, paths:($paths|split(",")), sha256:($sha|split(","))},
+          model_source:$source,
           served_model_id:$model_id, ctx:($ctx|tonumber), date:$date, kernel:$kernel,
           platform_profile:$power, on_ac:$ac, gtt_used_mib_after_load:$gtt_mib,
           mem_available_mib_before:$mem_avail_mib, gpu_margin_mib:($margin|tonumber)}' > "$out/meta.json"
@@ -207,13 +225,18 @@ if [ -n "$(command -v ollama)" ] && [ -n "$(ollama ps 2>/dev/null | tail -n +2)"
 fi
 log "phase $PHASE, moteurs : $ENGINES"
 
-while IFS=$'\t' read -r ID HF_REPO GGUF_FILE GGUF_SHA256 MODEL_ENGINES SAMPLING _SRC OLLAMA_TAG; do
+while IFS=$'\t' read -r ID HF_REPO GGUF_PATHS GGUF_SHA256 MODEL_ENGINES SAMPLING _SRC OLLAMA_TAG; do
   [ -z "$ID" ] || [ "${ID:0:1}" = "#" ] && continue
   if [ ${#MODELS[@]} -gt 0 ] && ! printf '%s\n' "${MODELS[@]}" | grep -qx "$ID"; then continue; fi
-  export ID HF_REPO GGUF_FILE GGUF_SHA256 SAMPLING OLLAMA_TAG
+  # GGUF coupé en plusieurs fichiers : chemins et empreintes séparés par des virgules. Les moteurs
+  # reçoivent le premier fichier et trouvent les suivants à côté de lui.
+  IFS=, read -r -a GGUF_FILES <<<"$GGUF_PATHS"
+  GGUF_FILES=("${GGUF_FILES[@]##*/}")
+  GGUF_FILE="${GGUF_FILES[0]}"
+  export ID HF_REPO GGUF_PATHS GGUF_FILE GGUF_SHA256 SAMPLING OLLAMA_TAG
   log "#### modèle $ID ($GGUF_FILE)"
   FILE=compose.bench.yaml
-  if ! HF_REPO="$HF_REPO" GGUF_FILE="$GGUF_FILE" GGUF_SHA256="$GGUF_SHA256" \
+  if ! HF_REPO="$HF_REPO" GGUF_PATHS="$GGUF_PATHS" GGUF_SHA256="$GGUF_SHA256" \
        docker compose -f compose.bench.yaml run --rm --quiet-pull download >>"$LOG" 2>&1 </dev/null; then
     log "  téléchargement ou empreinte en échec : modèle ignoré"; continue
   fi
@@ -223,7 +246,7 @@ while IFS=$'\t' read -r ID HF_REPO GGUF_FILE GGUF_SHA256 MODEL_ENGINES SAMPLING 
     fi
     run_engine "$engine" </dev/null
   done
-  [ -n "${KEEP_GGUF:-}" ] || rm -f -- "models/$GGUF_FILE"
+  if [ -z "${KEEP_GGUF:-}" ]; then for f in "${GGUF_FILES[@]}"; do rm -f -- "models/$f"; done; fi
   log "  GGUF traité ; disque : $(df -h --output=avail . | tail -1 | tr -d ' ') libres"
 done < models.tsv
 

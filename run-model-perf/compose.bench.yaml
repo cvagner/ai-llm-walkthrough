@@ -2,7 +2,9 @@
 name: run-model-perf
 
 services:
-  # Télécharge un GGUF depuis Hugging Face et vérifie son empreinte.
+  # Télécharge un GGUF depuis Hugging Face et vérifie son empreinte. Un GGUF coupé en plusieurs
+  # fichiers est donné par des listes séparées par des virgules, dans le même ordre ; chaque
+  # fichier est rangé dans /models sous son seul nom, sans le dossier du dépôt.
   download:
     extends:
       file: compose.common.yaml
@@ -12,18 +14,22 @@ services:
       - ./models:/models
     environment:
       - HF_REPO=${HF_REPO:-}
-      - GGUF_FILE=${GGUF_FILE:-}
+      - GGUF_PATHS=${GGUF_PATHS:-}
       - GGUF_SHA256=${GGUF_SHA256:-}
     entrypoint: ["/bin/sh", "-ec"]
     command:
       - |
         cd /models
-        if [ ! -f "$$GGUF_FILE" ]; then
-          curl -fL --retry 5 --retry-delay 10 -C - -o "$$GGUF_FILE.part" \
-            "https://huggingface.co/$$HF_REPO/resolve/main/$$GGUF_FILE"
-          mv "$$GGUF_FILE.part" "$$GGUF_FILE"
-        fi
-        echo "$$GGUF_SHA256  $$GGUF_FILE" | sha256sum -c -
+        shas="$$GGUF_SHA256,"
+        for path in $$(echo "$$GGUF_PATHS" | tr ',' ' '); do
+          sha="$${shas%%,*}"; shas="$${shas#*,}"; f="$${path##*/}"
+          if [ ! -f "$$f" ]; then
+            curl -fL --retry 5 --retry-delay 10 -C - -o "$$f.part" \
+              "https://huggingface.co/$$HF_REPO/resolve/main/$$path"
+            mv "$$f.part" "$$f"
+          fi
+          echo "$$sha  $$f" | sha256sum -c -
+        done
     networks: [bench]
 
   # Mesure de vitesse : client HTTP en bibliothèque standard.
