@@ -1,0 +1,104 @@
+# Tâches ponctuelles du banc, lancées par run.sh avec `docker compose run --rm <service>`.
+name: run-model-perf
+
+services:
+  # Télécharge un GGUF depuis Hugging Face et vérifie son empreinte.
+  download:
+    extends:
+      file: compose.common.yaml
+      service: durci
+    image: curlimages/curl:8.17.0
+    volumes:
+      - ./models:/models
+    environment:
+      - HF_REPO=${HF_REPO:-}
+      - GGUF_FILE=${GGUF_FILE:-}
+      - GGUF_SHA256=${GGUF_SHA256:-}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        cd /models
+        if [ ! -f "$$GGUF_FILE" ]; then
+          curl -fL --retry 5 --retry-delay 10 -C - -o "$$GGUF_FILE.part" \
+            "https://huggingface.co/$$HF_REPO/resolve/main/$$GGUF_FILE"
+          mv "$$GGUF_FILE.part" "$$GGUF_FILE"
+        fi
+        echo "$$GGUF_SHA256  $$GGUF_FILE" | sha256sum -c -
+    networks: [bench]
+
+  # Mesure de vitesse : client HTTP en bibliothèque standard.
+  bench:
+    extends:
+      file: compose.common.yaml
+      service: durci
+    image: python:3.13-slim
+    volumes:
+      - ./bench:/bench:ro
+      - ./runs:/runs
+    environment:
+      - ENGINE_URL=${ENGINE_URL:-http://engine:8080}
+      - MODEL_ID=${MODEL_ID:-}
+      - OUT_DIR=${OUT_DIR:-}
+      - SAMPLING=${SAMPLING:-}
+      - API_KEY=${BENCH_API_KEY:-banc-local}
+      - RUNS=${RUNS:-3}
+    entrypoint: ["python3", "-I", "-u"]
+    command: ["/bench/bench.py"]
+    networks: [bench]
+
+  # Test de dev, phase 1 : interroge le modèle et enregistre ses réponses (aucun code exécuté).
+  devtest:
+    extends:
+      file: compose.common.yaml
+      service: durci
+    image: python:3.13-slim
+    volumes:
+      - ./bench:/bench:ro
+      - ./runs:/runs
+    environment:
+      - ENGINE_URL=${ENGINE_URL:-http://engine:8080}
+      - MODEL_ID=${MODEL_ID:-}
+      - OUT_DIR=${OUT_DIR:-}
+      - SAMPLING=${SAMPLING:-}
+      - API_KEY=${BENCH_API_KEY:-banc-local}
+    entrypoint: ["python3", "-I", "-u"]
+    command: ["/bench/devtest.py", "ask"]
+    networks: [bench]
+
+  # Test de dev, phase 2 : exécute le code produit contre les tests cachés, sans réseau.
+  devtest-sandbox:
+    extends:
+      file: compose.common.yaml
+      service: durci
+    image: python:3.13-slim
+    network_mode: none
+    volumes:
+      - ./bench:/bench:ro
+      - ./runs:/runs
+    environment:
+      - OUT_DIR=${OUT_DIR:-}
+      - PYTHONDONTWRITEBYTECODE=1
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 1G
+    entrypoint: ["python3", "-I", "-u"]
+    command: ["/bench/devtest.py", "grade"]
+
+  # Synthèse : lit runs/, écrit results/RESULTS.md et results/results.json.
+  summary:
+    extends:
+      file: compose.common.yaml
+      service: durci
+    image: python:3.13-slim
+    network_mode: none
+    volumes:
+      - ./bench:/bench:ro
+      - ./runs:/runs:ro
+      - ./results:/results
+    entrypoint: ["python3", "-I", "-u"]
+    command: ["/bench/summary.py"]
+
+networks:
+  bench:

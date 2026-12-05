@@ -1,0 +1,193 @@
+#!/usr/bin/env bash
+# Banc LLM sous Docker : pour chaque modèle de models.tsv, chaque moteur de la phase demandée.
+#
+#   ./run.sh                      phase vulkan (Vulkan et CPU), tous les modèles
+#   ./run.sh --phase rocm         phase rocm : peut bloquer le GPU et couper la session graphique
+#   ./run.sh gpt-oss-20b          un seul modèle (plusieurs ids possibles)
+#   ENGINES="llamacpp-vulkan" ./run.sh   restreindre les moteurs
+#
+# Chaque couple modèle/moteur écrit dans runs/<modèle>/<moteur>/<horodatage>/ :
+# meta.json, server.log, bench-*.jsonl, et devtest/ pour le moteur de référence.
+# Les images téléchargées par le banc et les conteneurs sont supprimés après usage ;
+# les images présentes avant le banc ne sont pas touchées.
+set -uo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+
+PHASE=vulkan
+MODELS=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --phase) PHASE="$2"; shift 2 ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    *) MODELS+=("$1"); shift ;;
+  esac
+done
+
+case "$PHASE" in
+  vulkan) DEFAULT_ENGINES="llamacpp-vulkan ollama-vulkan lemonade-vulkan colibri-cpu colibri-vulkan" ;;
+  rocm)   DEFAULT_ENGINES="ollama-rocm llamacpp-rocm lemonade-rocm" ;;
+  *) echo "phase inconnue : $PHASE" >&2; exit 2 ;;
+esac
+ENGINES="${ENGINES:-$DEFAULT_ENGINES}"
+DEVTEST_ENGINE="${DEVTEST_ENGINE:-llamacpp-vulkan}"   # le niveau dépend du modèle, pas du moteur
+COOLDOWN="${COOLDOWN:-60}"
+
+export APP_UID APP_GID RENDER_GID CTX="${CTX:-16384}"
+APP_UID="$(id -u)"; APP_GID="$(id -g)"
+RENDER_GID="$(getent group render | cut -d: -f3)"
+
+mkdir -p models data runs
+LOG="runs/run-$PHASE-$(date +%Y%m%dT%H%M%S).log"
+log() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*" | tee -a "$LOG"; }
+
+IMAGES_BEFORE="$(docker image ls -q --no-trunc | sort -u)"
+HELPERS="curlimages/curl:8.17.0 python:3.13-slim busybox:stable"
+
+# ---------------------------------------------------------------- moteurs
+# Fixe FILE (compose), URL (API OpenAI vue du réseau du banc) et l'environnement propre au moteur.
+engine_conf() {
+  unset COLI_VULKAN
+  case "$1" in
+    llamacpp-vulkan|llamacpp-rocm) FILE="compose.$1.yaml"; URL="http://engine:8080/v1" ;;
+    ollama-vulkan|ollama-rocm)     FILE="compose.$1.yaml"; URL="http://engine:11434/v1" ;;
+    lemonade-vulkan|lemonade-rocm) FILE="compose.lemonade.yaml"; URL="http://engine:13305/v1" ;;
+    colibri-cpu)    FILE="compose.colibri.yaml"; URL="http://engine:8000/v1"; export COLI_VULKAN=0 ;;
+    colibri-vulkan) FILE="compose.colibri.yaml"; URL="http://engine:8000/v1"; export COLI_VULKAN=1 ;;
+    *) return 1 ;;
+  esac
+}
+
+dc() { docker compose -f compose.bench.yaml -f "$FILE" "$@"; }
+
+engine_image() { dc config --images engine 2>/dev/null | head -1; }
+
+# Supprime l'image du moteur si elle n'existait pas avant le banc.
+drop_image() {
+  local img="$1" id
+  id="$(docker image inspect -f '{{.Id}}' "$img" 2>/dev/null)" || return 0
+  if grep -qx "$id" <<<"$IMAGES_BEFORE"; then
+    log "  image $img conservée (présente avant le banc)"
+  else
+    docker image rm "$img" >/dev/null 2>&1 && log "  image $img supprimée"
+  fi
+}
+
+# Préparation propre au moteur, une fois le conteneur sain. Peut changer MODEL_ID et SOURCE.
+prepare_engine() {
+  case "$1" in
+    ollama-*)
+      if dc exec -T engine sh -c "printf 'FROM /models/%s\n' '$GGUF_FILE' > /tmp/Modelfile && ollama create '$ID' -f /tmp/Modelfile" >>"$LOG" 2>&1 \
+         && dc exec -T engine ollama run "$ID" "Reply with the word ok." >>"$LOG" 2>&1; then
+        MODEL_ID="$ID"; SOURCE="gguf importé"
+      else
+        log "  import du GGUF refusé par Ollama : repli sur le tag officiel $OLLAMA_TAG"
+        dc exec -T engine ollama rm "$ID" >/dev/null 2>&1
+        dc exec -T engine ollama pull "$OLLAMA_TAG" >>"$LOG" 2>&1 || return 1
+        MODEL_ID="$OLLAMA_TAG"; SOURCE="tag officiel Ollama $OLLAMA_TAG (quantification différente)"
+      fi ;;
+    *) MODEL_ID="$ID"; [ "${1%%-*}" = lemonade ] && MODEL_ID=""; SOURCE="gguf" ;;
+  esac
+}
+
+engine_version() {
+  case "$1" in
+    llamacpp-*) dc exec -T engine /app/llama-server --version 2>&1 | grep -m1 version ;;
+    ollama-*)   dc exec -T engine ollama --version 2>&1 | tail -1 ;;
+    lemonade-*) dc exec -T engine ./lemond --version 2>&1 | tail -1 ;;
+    colibri-*)  dc exec -T engine python3 /opt/colibri/coli --version 2>&1 | tail -1 ;;
+  esac
+}
+
+write_meta() {
+  local out="$1" engine="$2" status="$3" img digest
+  img="$(engine_image)"
+  digest="$(docker image inspect -f '{{join .RepoDigests ","}}' "$img" 2>/dev/null)"
+  jq -n --arg model "$ID" --arg engine "$engine" --arg status "$status" --arg image "$img" \
+        --arg digest "$digest" --arg version "${VERSION:-}" --arg repo "$HF_REPO" --arg file "$GGUF_FILE" \
+        --arg sha "$GGUF_SHA256" --arg source "${SOURCE:-}" --arg model_id "${MODEL_ID:-}" --arg ctx "$CTX" \
+        --arg date "$(date -Iseconds)" --arg kernel "$(uname -r)" \
+        --arg power "$(cat /sys/firmware/acpi/platform_profile 2>/dev/null || echo inconnu)" \
+        --arg ac "$(cat /sys/class/power_supply/A*/online 2>/dev/null | head -1)" \
+        --arg gtt_mib "${GTT_MIB:-}" --arg mem_avail_mib "${MEM_AVAIL_MIB:-}" \
+        '{model:$model, engine:$engine, status:$status, image:$image, image_digest:$digest,
+          engine_version:$version, gguf:{repo:$repo, file:$file, sha256:$sha}, model_source:$source,
+          served_model_id:$model_id, ctx:($ctx|tonumber), date:$date, kernel:$kernel,
+          platform_profile:$power, on_ac:$ac, gtt_used_mib_after_load:$gtt_mib,
+          mem_available_mib_before:$mem_avail_mib}' > "$out/meta.json"
+}
+
+run_engine() {
+  local engine="$1" stamp out
+  engine_conf "$engine" || { log "moteur inconnu : $engine"; return; }
+  stamp="$(date +%Y%m%dT%H%M%S)"
+  out="runs/$ID/$engine/$stamp"; mkdir -p "$out"
+  log "== $ID / $engine"
+  MEM_AVAIL_MIB="$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)"
+  GTT_MIB=""; VERSION=""; SOURCE=""; MODEL_ID="$ID"
+
+  if [ "${engine%%-*}" = lemonade ]; then
+    rm -rf -- data/lemonade; mkdir -p data/lemonade/cache data/lemonade/config
+    jq -n --arg b "${engine#lemonade-}" --argjson ctx "$CTX" \
+      '{config_version:2, host:"0.0.0.0", port:13305, broadcast:false, extra_models_dir:"/models",
+        ctx_size:$ctx, auto_check_model_updates:false, llamacpp:{backend:$b}}' > data/lemonade/config/config.json
+  fi
+  [ "${engine%%-*}" = colibri ] && { rm -rf -- data/colibri; mkdir -p data/colibri; }
+  [ "${engine%%-*}" = ollama ] && mkdir -p "data/$engine"
+
+  local status=ok
+  if ! GGUF_FILE="$GGUF_FILE" MODEL_ID="$ID" dc up -d --wait --quiet-pull engine >>"$LOG" 2>&1; then
+    status="échec au démarrage"
+  elif ! prepare_engine "$engine"; then
+    status="échec de préparation"
+  else
+    VERSION="$(engine_version "$engine")"
+    if ! ENGINE_URL="$URL" MODEL_ID="$MODEL_ID" OUT_DIR="/$out" RUNS="${RUNS:-3}" \
+         dc run --rm --quiet-pull bench >>"$LOG" 2>&1; then
+      status="échec de la mesure"
+    fi
+    GTT_MIB="$(( $(cat /sys/class/drm/card*/device/mem_info_gtt_used 2>/dev/null | head -1) / 1048576 ))"
+    if [ "$status" = ok ] && [ "$engine" = "$DEVTEST_ENGINE" ]; then
+      log "  test de dev"
+      ENGINE_URL="$URL" MODEL_ID="$MODEL_ID" OUT_DIR="/$out" SAMPLING="$SAMPLING" \
+        dc run --rm devtest >>"$LOG" 2>&1 || status="échec du test de dev"
+      OUT_DIR="/$out" dc run --rm devtest-sandbox >>"$LOG" 2>&1
+    fi
+  fi
+  dc logs --no-color engine > "$out/server.log" 2>&1
+  write_meta "$out" "$engine" "$status"
+  log "  statut : $status"
+  dc down -v --remove-orphans >>"$LOG" 2>&1
+  drop_image "$(engine_image)"
+  rm -rf -- "data/$engine" data/lemonade data/colibri
+  sleep "$COOLDOWN"
+}
+
+# ---------------------------------------------------------------- boucle
+if [ -n "$(command -v ollama)" ] && [ -n "$(ollama ps 2>/dev/null | tail -n +2)" ]; then
+  log "ATTENTION : l'Ollama de l'hôte a un modèle chargé (ollama ps) : il occupe la mémoire du GPU"
+fi
+log "phase $PHASE, moteurs : $ENGINES"
+
+while IFS=$'\t' read -r ID HF_REPO GGUF_FILE GGUF_SHA256 MODEL_ENGINES SAMPLING _SRC OLLAMA_TAG; do
+  [ -z "$ID" ] || [ "${ID:0:1}" = "#" ] && continue
+  if [ ${#MODELS[@]} -gt 0 ] && ! printf '%s\n' "${MODELS[@]}" | grep -qx "$ID"; then continue; fi
+  export ID HF_REPO GGUF_FILE GGUF_SHA256 SAMPLING OLLAMA_TAG
+  log "#### modèle $ID ($GGUF_FILE)"
+  FILE=compose.bench.yaml
+  if ! HF_REPO="$HF_REPO" GGUF_FILE="$GGUF_FILE" GGUF_SHA256="$GGUF_SHA256" \
+       docker compose -f compose.bench.yaml run --rm --quiet-pull download >>"$LOG" 2>&1 </dev/null; then
+    log "  téléchargement ou empreinte en échec : modèle ignoré"; continue
+  fi
+  for engine in $ENGINES; do
+    if [ "$MODEL_ENGINES" != all ] && ! tr ',' '\n' <<<"$MODEL_ENGINES" | grep -qx "$engine"; then
+      log "  $engine : ne prend pas en charge $ID"; continue
+    fi
+    run_engine "$engine" </dev/null
+  done
+  rm -f -- "models/$GGUF_FILE"
+  log "  GGUF supprimé ; disque : $(df -h --output=avail . | tail -1 | tr -d ' ') libres"
+done < models.tsv
+
+docker compose -f compose.bench.yaml run --rm summary >>"$LOG" 2>&1 </dev/null && log "synthèse : results/RESULTS.md"
+for img in $HELPERS; do drop_image "$img"; done
+log "fin de la phase $PHASE"
