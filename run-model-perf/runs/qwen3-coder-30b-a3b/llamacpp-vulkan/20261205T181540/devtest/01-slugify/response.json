@@ -1,0 +1,22 @@
+{
+  "model": "qwen3-coder-30b-a3b",
+  "sampling": {
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20
+  },
+  "elapsed_s": 42.24970707900138,
+  "error": null,
+  "usage": {
+    "completion_tokens": 517,
+    "prompt_tokens": 229,
+    "total_tokens": 746,
+    "prompt_tokens_details": {
+      "cached_tokens": 3
+    }
+  },
+  "finish_reason": "stop",
+  "tool_calls": [],
+  "content": "```python\nimport re\nimport unicodedata\n\ndef slugify(text: str, max_len: int = 50) -> str:\n    # Normalize unicode characters and remove accents\n    normalized = unicodedata.normalize('NFKD', text)\n    ascii_text = ''.join(c for c in normalized if ord(c) < 128)\n    \n    # Replace accented characters with their base letters\n    # Handle special cases that need manual mapping\n    replacements = {\n        'ß': 'ss',\n        'æ': 'ae',\n        'œ': 'oe',\n        'à': 'a', 'á': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a', 'æ': 'ae',\n        'è': 'e', 'é': 'e', 'ê': 'e', 'ë': 'e',\n        'ì': 'i', 'í': 'i', 'î': 'i', 'ï': 'i',\n        'ò': 'o', 'ó': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o', 'ø': 'o',\n        'ù': 'u', 'ú': 'u', 'û': 'u', 'ü': 'u',\n        'ý': 'y', 'ÿ': 'y',\n        'ç': 'c',\n        'ñ': 'n'\n    }\n    \n    result = ''.join(replacements.get(c, c) for c in ascii_text)\n    \n    # Convert to lowercase\n    result = result.lower()\n    \n    # Replace runs of non-alphanumeric characters with single hyphens\n    result = re.sub(r'[^a-z0-9]+', '-', result)\n    \n    # Remove leading and trailing hyphens\n    result = result.strip('-')\n    \n    # If result is empty, return empty string\n    if not result:\n        return \"\"\n    \n    # Truncate if necessary\n    if len(result) > max_len:\n        # Try to find last hyphen within max_len\n        cutoff = max_len\n        while cutoff > 0 and result[cutoff] != '-':\n            cutoff -= 1\n        if cutoff > 0:\n            result = result[:cutoff]\n        else:\n            result = result[:max_len]\n        \n        # Ensure it doesn't end with a hyphen\n        result = result.rstrip('-')\n    \n    return result\n```",
+  "reasoning": ""
+}

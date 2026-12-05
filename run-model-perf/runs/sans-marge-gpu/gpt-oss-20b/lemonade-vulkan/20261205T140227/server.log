@@ -1,0 +1,93 @@
+engine-1  | 2026-12-05 13:02:27.985 [Info] (main) Starting Lemonade Server...
+engine-1  | 2026-12-05 13:02:27.985 [Info] (main)   Version: 2026.50.5
+engine-1  | 2026-12-05 13:02:27.985 [Info] (main)   Cache dir: /data/cache
+engine-1  | 2026-12-05 13:02:27.985 [Info] (main)   Config dir: /data/config
+engine-1  | 2026-12-05 13:02:27.985 [Info] (main)   Port: 13305
+engine-1  | 2026-12-05 13:02:27.985 [Info] (main)   Host: 0.0.0.0
+engine-1  | 2026-12-05 13:02:27.985 [Info] (main)   Log level: info
+engine-1  | 2026-12-05 13:02:27.985 [Info] (main)   Log file mode: auto
+engine-1  | 2026-12-05 13:02:27.985 [Info] (main)   Log max file size: 10 MB
+engine-1  | 2026-12-05 13:02:27.985 [Info] (main)   Log max files: 5
+engine-1  | 2026-12-05 13:02:27.985 [Info] (main)   Extra models dir: /models
+engine-1  | 2026-12-05 13:02:27.986 [Info] (main)   Telemetry: disabled
+engine-1  | 2026-12-05 13:02:27.988 [Info] (ModelManager) Extra models directory set to: /models
+engine-1  | 2026-12-05 13:02:27.990 [Info] (ModelStore) Building models cache...
+engine-1  | 2026-12-05 13:02:27.998 [Info] (ModelManager) Scanning for GGUF models in: /models
+engine-1  | 2026-12-05 13:02:27.998 [Info] (ModelManager) Discovered 2 models from extra directory
+engine-1  | 2026-12-05 13:02:28.036 [Info] (ModelManager) Backend availability:
+engine-1  | 2026-12-05 13:02:28.036 [Info] (ModelManager)   - NPU hardware: Yes
+engine-1  | 2026-12-05 13:02:28.036 [Info] (ModelManager)   - System RAM: 30.1 GB (max model size: 24.1 GB)
+engine-1  | 2026-12-05 13:02:28.036 [Info] (ModelManager)   - Largest memory pool: 15.1
+engine-1  | 2026-12-05 13:02:28.036 [Info] (ModelManager)   - NVIDIA GPU: detection error: No NVIDIA discrete GPU found
+engine-1  | 2026-12-05 13:02:28.064 [Info] (ModelStore) Cache built: 153 total, 2 downloaded
+engine-1  | 2026-12-05 13:02:28.074 [Info] (WebSocket) Configured port: 9000
+engine-1  | 2026-12-05 13:02:28.074 [Info] (Server) Starting HTTP server on 0.0.0.0:13305
+engine-1  | 2026-12-05 13:02:28.074 [Info] (Server) Model list cache warmup complete
+engine-1  | 2026-12-05 13:02:28.074 [Warn] (Server) resolution failed for 0.0.0.0 no IPv6 resolution found.
+engine-1  | 2026-12-05 13:02:28.074 [Info] (Server) Host resolution: IPv4=0.0.0.0, IPv6=(none)
+engine-1  | 2026-12-05 13:02:28.074 [Warn] (Server) Serving on non-loopback host '0.0.0.0' without an API key. All endpoints, including the /internal/* control endpoints, are reachable from other machines unauthenticated. Set LEMONADE_API_KEY to secure all endpoints; LEMONADE_ADMIN_API_KEY on its own only secures the /internal/* control endpoints.
+engine-1  | 2026-12-05 13:02:28.075 [Info] (WebSocket) Server started on port 9000
+engine-1  | 2026-12-05 13:02:28.075 [Info] (Server) WebSocket server started on port 9000
+engine-1  | 2026-12-05 13:02:28.075 [Info] (Server) Binding IPv4 HTTP server to 0.0.0.0:13305...
+engine-1  | 2026-12-05 13:02:28.076 [Info] (Server) IPv4 HTTP server listening on 0.0.0.0:13305
+engine-1  | 2026-12-05 13:02:28.086 [Info] (Server) Broadcasting disabled by configuration or CLI option
+engine-1  | 2026-12-05 13:02:34.155 [Info] (Server) Auto-loading model: Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL
+engine-1  | 2026-12-05 13:02:34.156 [Info] (LlamaCpp) Loading model: extra.Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL
+engine-1  | 2026-12-05 13:02:34.156 [Info] (LlamaCpp) Using LlamaCpp Backend: vulkan
+engine-1  | 2026-12-05 13:02:34.157 [Info] (llamacpp Server) Installing llama-server (version: b12973)
+engine-1  | 2026-12-05 13:02:36.870 [Info] (LlamaCpp) Starting llama-server...
+engine-1  | 2026-12-05 13:02:36.871 [Info] (ProcessManager) Process started successfully, PID: 113
+engine-1  | 2026-12-05 13:02:36.871 [Info] (ServerProcess) Started /data/cache/bin/llamacpp/vulkan/llama-server (PID 113)
+engine-1  | Waiting for llama-server to be ready (timeout: 600s)...
+engine-1  | 2026-12-05 13:02:36.880 [Info] (Process) 0.00.001.042 I srv  llama_server: initializing ...
+engine-1  | 2026-12-05 13:02:37.080 [Info] (Process) 0.00.201.290 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+engine-1  | 2026-12-05 13:02:37.081 [Info] (Process) 0.00.202.463 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+engine-1  | 2026-12-05 13:02:37.083 [Info] (Process) 0.00.204.267 I srv    load_model: loading model '/models/Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL.gguf'
+engine-1  | 2026-12-05 13:02:38.461 [Info] (Process) 0.01.582.687 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+engine-1  | 2026-12-05 13:02:41.641 [Info] (Process) radv/amdgpu: Not enough memory for command submission.
+engine-1  | 2026-12-05 13:02:41.642 [Info] (Process) 0.04.763.849 E ggml_vulkan: device lost on Vulkan0
+engine-1  | 2026-12-05 13:02:41.838 [Error] (Process) 0.04.959.322 E llama_model_load: error loading model: vk::Queue::submit: ErrorDeviceLost
+engine-1  | 2026-12-05 13:02:41.838 [Info] (Process) 0.04.959.339 E llama_model_load_from_file_impl: failed to load model
+engine-1  | 2026-12-05 13:02:41.839 [Info] (Process) 0.04.960.174 E cmn  common_init_: failed to load model '/models/Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL.gguf'
+engine-1  | 2026-12-05 13:02:41.839 [Info] (Process) 0.04.960.698 E srv    load_model: failed to load model, '/models/Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL.gguf'
+engine-1  | 2026-12-05 13:02:41.839 [Info] (Process) 0.04.960.719 I srv    operator(): operator(): cleaning up before exit...
+engine-1  | 2026-12-05 13:02:41.841 [Error] (Process) 0.04.962.411 E srv  server_run_i: exiting due to model loading error
+engine-1  | 2026-12-05 13:02:41.927 [Error] (WrappedServer) llama-server process has terminated
+engine-1  | 2026-12-05 13:02:41.927 [Error] (WrappedServer) This usually means:
+engine-1  | 2026-12-05 13:02:41.927 [Error] (WrappedServer)   - Missing required drivers or dependencies
+engine-1  | 2026-12-05 13:02:41.927 [Error] (WrappedServer)   - Incompatible model file
+engine-1  | 2026-12-05 13:02:41.927 [Error] (WrappedServer)   - Try running the server manually to see the actual error
+engine-1  | 2026-12-05 13:02:41.928 [Error] (ServerProcess) /data/cache/bin/llamacpp/vulkan/llama-server (PID 113) had exited with code 1
+engine-1  | 2026-12-05 13:02:41.929 [Error] (Router) Backend load failed: llama-server failed to start
+engine-1  | 2026-12-05 13:02:41.929 [Warn] (Router) Load failed with non-file-not-found error, evicting all models and retrying...
+engine-1  | 2026-12-05 13:02:41.929 [Info] (Router) Evicting all models (0 total)
+engine-1  | 2026-12-05 13:02:41.929 [Info] (Router) Evict all completed. Remaining tombstoned models: 0
+engine-1  | 2026-12-05 13:02:41.929 [Info] (LlamaCpp) Loading model: extra.Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL
+engine-1  | 2026-12-05 13:02:41.932 [Info] (LlamaCpp) Using LlamaCpp Backend: vulkan
+engine-1  | 2026-12-05 13:02:42.158 [Info] (LlamaCpp) Starting llama-server...
+engine-1  | 2026-12-05 13:02:42.159 [Info] (ProcessManager) Process started successfully, PID: 140
+engine-1  | 2026-12-05 13:02:42.159 [Info] (ServerProcess) Started /data/cache/bin/llamacpp/vulkan/llama-server (PID 140)
+engine-1  | Waiting for llama-server to be ready (timeout: 600s)...
+engine-1  | 2026-12-05 13:02:42.177 [Info] (Process) 0.00.001.849 I srv  llama_server: initializing ...
+engine-1  | 2026-12-05 13:02:42.237 [Info] (Process) 0.00.061.676 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+engine-1  | 2026-12-05 13:02:42.239 [Info] (Process) 0.00.063.287 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+engine-1  | 2026-12-05 13:02:42.241 [Info] (Process) 0.00.065.225 I srv    load_model: loading model '/models/Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL.gguf'
+engine-1  | 2026-12-05 13:02:43.618 [Info] (Process) 0.01.442.953 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+engine-1  | 2026-12-05 13:02:47.092 [Info] (Process) radv/amdgpu: Not enough memory for command submission.
+engine-1  | 2026-12-05 13:02:47.092 [Info] (Process) 0.04.916.599 E ggml_vulkan: device lost on Vulkan0
+engine-1  | 2026-12-05 13:02:47.260 [Error] (Process) 0.05.084.368 E llama_model_load: error loading model: vk::Queue::submit: ErrorDeviceLost
+engine-1  | 2026-12-05 13:02:47.260 [Info] (Process) 0.05.084.386 E llama_model_load_from_file_impl: failed to load model
+engine-1  | 2026-12-05 13:02:47.260 [Info] (Process) 0.05.084.394 E cmn  common_init_: failed to load model '/models/Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL.gguf'
+engine-1  | 2026-12-05 13:02:47.260 [Info] (Process) 0.05.084.402 E srv    load_model: failed to load model, '/models/Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL.gguf'
+engine-1  | 2026-12-05 13:02:47.260 [Info] (Process) 0.05.084.425 I srv    operator(): operator(): cleaning up before exit...
+engine-1  | 2026-12-05 13:02:47.260 [Error] (Process) 0.05.085.145 E srv  server_run_i: exiting due to model loading error
+engine-1  | 2026-12-05 13:02:47.318 [Error] (WrappedServer) llama-server process has terminated
+engine-1  | 2026-12-05 13:02:47.318 [Error] (WrappedServer) This usually means:
+engine-1  | 2026-12-05 13:02:47.318 [Error] (WrappedServer)   - Missing required drivers or dependencies
+engine-1  | 2026-12-05 13:02:47.318 [Error] (WrappedServer)   - Incompatible model file
+engine-1  | 2026-12-05 13:02:47.318 [Error] (WrappedServer)   - Try running the server manually to see the actual error
+engine-1  | 2026-12-05 13:02:47.318 [Error] (ServerProcess) /data/cache/bin/llamacpp/vulkan/llama-server (PID 140) had exited with code 1
+engine-1  | 2026-12-05 13:02:47.318 [Error] (Router) Retry also failed: llama-server failed to start
+engine-1  | 2026-12-05 13:02:47.318 [Error] (Router) Failed to load model: llama-server failed to start
+engine-1  | 2026-12-05 13:02:47.324 [Error] (Server) Failed to load model: llama-server failed to start
+engine-1  | 2026-12-05 13:02:47.324 [Error] (Server) Error 500: POST /v1/chat/completions

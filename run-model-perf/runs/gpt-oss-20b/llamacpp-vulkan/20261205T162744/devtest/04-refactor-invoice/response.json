@@ -1,0 +1,21 @@
+{
+  "model": "gpt-oss-20b",
+  "sampling": {
+    "temperature": 1.0,
+    "top_p": 1.0
+  },
+  "elapsed_s": 42.69945530199766,
+  "error": null,
+  "usage": {
+    "completion_tokens": 607,
+    "prompt_tokens": 385,
+    "total_tokens": 992,
+    "prompt_tokens_details": {
+      "cached_tokens": 97
+    }
+  },
+  "finish_reason": "stop",
+  "tool_calls": [],
+  "content": "```python\ndef _apply_tax(amount: float, rate: float) -> float:\n    \"\"\"Apply tax to a monetary amount.\"\"\"\n    return amount + amount * rate\n\n\ndef _apply_discount(amount: float, rate: float) -> float:\n    \"\"\"Apply discount to a monetary amount.\"\"\"\n    return amount - amount * rate\n\n\ndef _compute_line_total(line: dict) -> float:\n    \"\"\"Calculate the total for a single line item.\"\"\"\n    qty = line[\"qty\"]\n    if qty <= 0:\n        raise ValueError(\"bad qty\")\n\n    base = line[\"price\"] * qty\n\n    # Tax rates\n    if line[\"cat\"] in (\"book\", \"food\"):\n        base = _apply_tax(base, 0.055)\n    else:\n        base = _apply_tax(base, 0.20)\n\n    # Food discount for 10 or more items\n    if line[\"cat\"] == \"food\" and qty >= 10:\n        base = _apply_discount(base, 0.10)\n\n    return base\n\n\ndef compute_total(lines, coupon=None):\n    total = sum(_compute_line_total(l) for l in lines)\n\n    if coupon is not None:\n        if coupon == \"WELCOME10\":\n            if total >= 50:\n                total -= 10\n        elif coupon == \"HALF\":\n            total /= 2\n        else:\n            raise ValueError(\"unknown coupon\")\n\n    return round(total, 2)\n```",
+  "reasoning": "We need to refactor compute_total. Keep behavior, rounding to 2 decimal, error messages same. Use helpers. No duplicated logic. Avoid duplicates of computing base price and tax. Let's design:\n\nHelper: apply_tax(price, tax_rate). Helper: apply_discount(price, discount_rate). Helper: compute_line_total(line). In compute_line_total, get base = line[\"price\"] * line[\"qty\"]; if qty<=0 raise. Determine tax_rate: 0.055 for book, food, else 0.2. For food with qty>=10 apply additional 0.1 discount after tax? The original: compute p = price*qty; p = p + p*0.055; if qty>=10: p = p - p*0.1. That means 10% discount after tax. So implement: tax_total = base + base*0.055; if food and qty>=10: tax_total -= tax_total*0.1. Return tax_total.\n\nThen compute_total: iterate sum of compute_line_total. Then apply coupon: if coupon given: handle WELCOME10: if total >=50: total -=10; HALF: total /=2; else raise. Return round(total,2).\n\nEdge: coupon None no changes. Ensure same error messages: \"bad qty\" and \"unknown coupon\". Use same string.\n\nImplement module with compute_total and helpers.\n\nReturn complete module: only code block with the full module.\n\nLet's write code."
+}

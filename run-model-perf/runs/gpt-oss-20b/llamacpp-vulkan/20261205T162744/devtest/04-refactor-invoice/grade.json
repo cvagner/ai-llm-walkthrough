@@ -1,0 +1,8 @@
+{
+  "task": "04-refactor-invoice",
+  "title": "Refactoriser sans changer le comportement",
+  "kind": "python",
+  "passed": false,
+  "elapsed_s": 42.69945530199766,
+  "completion_tokens": 607
+}

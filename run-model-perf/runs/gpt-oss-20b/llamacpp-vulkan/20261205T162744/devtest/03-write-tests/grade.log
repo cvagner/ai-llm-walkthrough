@@ -1,0 +1,24 @@
+reference: ROUGE
+======================================================================
+ERROR: test_valid_durations (test_solution.TestParseDuration.test_valid_durations) (text='1h30m60s0d')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmplho829e4/test_solution.py", line 39, in test_valid_durations
+    self.assertEqual(parse_duration(text), expected)
+                     ~~~~~~~~~~~~~~^^^^^^
+  File "/tmp/tmplho829e4/durations.py", line 19, in parse_duration
+    raise ValueError(f"unit out of order: {text!r}")
+ValueError: unit out of order: '1h30m60s0d'
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+FAILED (errors=1)
+
+mutant secondes_par_heure: detecte
+mutant ordre_non_verifie: detecte
+mutant vide_accepte: detecte
+mutant fin_non_verifiee: detecte
+mutant trou_non_verifie: detecte
+mutants detectes: 5/5
+

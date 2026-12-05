@@ -1,0 +1,956 @@
+{
+  "qwen4-35b-a3b/lemonade-vulkan": {
+    "meta": {
+      "model": "qwen4-35b-a3b",
+      "engine": "lemonade-vulkan",
+      "status": "ok",
+      "image": "ghcr.io/lemonade-sdk/lemonade-server:latest",
+      "image_digest": "ghcr.io/lemonade-sdk/lemonade-server@sha256:bdcccaad6c6bcc76c9679f2c9734ae8d258ec50b82cdae53b1ae44649ada1f76",
+      "engine_version": "lemond version 2026.50.5",
+      "gguf": {
+        "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+        "file": "Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+        "paths": [
+          "UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+          "UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf"
+        ],
+        "sha256": [
+          "5dd9d1b30830d9573649aa1d2d2e5a6533e2f6c8eba27bd6e042c6a2adb50ecb",
+          "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+        ]
+      },
+      "model_source": "gguf",
+      "served_model_id": "Qwen4-35B-A3B-UD-IQ3_XXS",
+      "ctx": 16384,
+      "date": "2026-12-05T22:11:36+01:00",
+      "kernel": "7.0.0-44-generic",
+      "platform_profile": "balanced",
+      "on_ac": "1",
+      "gtt_used_mib_after_load": "13008",
+      "mem_available_mib_before": "28362",
+      "gpu_margin_mib": 3072,
+      "engine_state_at_end": "running exit=0 oom=false"
+    },
+    "dir": "/runs/qwen4-35b-a3b/lemonade-vulkan/20261205T220523",
+    "prompt-512": {
+      "n": 3,
+      "prompt_tokens": 613,
+      "gen_tps": 11.566562663125746,
+      "gen_tps_min": 11.352811653516406,
+      "gen_tps_max": 12.202671589484382,
+      "gen_tps_server": 11.56654626421194,
+      "prompt_tps": 109.91771075674835,
+      "ttft_s": 5.5768992619996425
+    },
+    "prompt-8k": {
+      "n": 3,
+      "prompt_tokens": 8390,
+      "gen_tps": 12.015811892422544,
+      "gen_tps_min": 11.885090104783192,
+      "gen_tps_max": 12.462262263078733,
+      "gen_tps_server": 12.015822434982384,
+      "prompt_tps": 147.64779872989442,
+      "ttft_s": 56.824416429997655
+    },
+    "load_s": 43.471598869000445
+  },
+  "qwen4-35b-a3b/llamacpp-vulkan": {
+    "meta": {
+      "model": "qwen4-35b-a3b",
+      "engine": "llamacpp-vulkan",
+      "status": "ok",
+      "image": "ghcr.io/ggml-org/llama.cpp:server-vulkan",
+      "image_digest": "ghcr.io/ggml-org/llama.cpp@sha256:9546dd0cc7a76963eb794407d915f461f1201ab9eee0a567a4461e49281ca1bf",
+      "engine_version": "version: 1.1.1-dev (build 13004, commit a105b1924)",
+      "gguf": {
+        "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+        "file": "Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+        "paths": [
+          "UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+          "UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf"
+        ],
+        "sha256": [
+          "5dd9d1b30830d9573649aa1d2d2e5a6533e2f6c8eba27bd6e042c6a2adb50ecb",
+          "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+        ]
+      },
+      "model_source": "gguf",
+      "served_model_id": "qwen4-35b-a3b",
+      "ctx": 16384,
+      "date": "2026-12-05T22:04:20+01:00",
+      "kernel": "7.0.0-44-generic",
+      "platform_profile": "balanced",
+      "on_ac": "1",
+      "gtt_used_mib_after_load": "12677",
+      "mem_available_mib_before": "27189",
+      "gpu_margin_mib": 3072,
+      "engine_state_at_end": "running exit=0 oom=false"
+    },
+    "dir": "/runs/qwen4-35b-a3b/llamacpp-vulkan/20261205T211835",
+    "prompt-512": {
+      "n": 3,
+      "prompt_tokens": 612,
+      "gen_tps": 10.088455784860084,
+      "gen_tps_min": 9.921228068340008,
+      "gen_tps_max": 10.127740350220513,
+      "gen_tps_server": 10.088454780261982,
+      "prompt_tps": 124.48449305323149,
+      "ttft_s": 4.884142474998953
+    },
+    "prompt-8k": {
+      "n": 3,
+      "prompt_tokens": 8390,
+      "gen_tps": 9.881315717258675,
+      "gen_tps_min": 9.813833985044793,
+      "gen_tps_max": 9.955258796001758,
+      "gen_tps_server": 9.881325283347001,
+      "prompt_tps": 166.45823919913042,
+      "ttft_s": 50.409039771002426
+    },
+    "load_s": 3.5144697620053194,
+    "devtest": {
+      "passed": 9,
+      "total": 10,
+      "tasks": {
+        "01-slugify": true,
+        "02-fix-merge-intervals": true,
+        "03-write-tests": true,
+        "04-refactor-invoice": false,
+        "05-parse-config": true,
+        "06-sql-top-customers": true,
+        "07-ttl-lru-cache": true,
+        "08-tool-read-file": true,
+        "09-tool-grep-args": true,
+        "10-tool-no-call": true
+      }
+    }
+  },
+  "gpt-oss-20b/lemonade-vulkan": {
+    "meta": {
+      "model": "gpt-oss-20b",
+      "engine": "lemonade-vulkan",
+      "status": "ok",
+      "image": "ghcr.io/lemonade-sdk/lemonade-server:latest",
+      "image_digest": "ghcr.io/lemonade-sdk/lemonade-server@sha256:bdcccaad6c6bcc76c9679f2c9734ae8d258ec50b82cdae53b1ae44649ada1f76",
+      "engine_version": "lemond version 2026.50.5",
+      "gguf": {
+        "repo": "ggml-org/gpt-oss-20b-GGUF",
+        "file": "gpt-oss-20b-MXFP4.gguf",
+        "sha256": "27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901"
+      },
+      "model_source": "gguf",
+      "served_model_id": "gpt-oss-20b-MXFP4",
+      "ctx": 16384,
+      "date": "2026-12-05T16:57:17+01:00",
+      "kernel": "7.0.0-44-generic",
+      "platform_profile": "balanced",
+      "on_ac": "1",
+      "gtt_used_mib_after_load": "11997",
+      "mem_available_mib_before": "28085",
+      "gpu_margin_mib": 3072
+    },
+    "dir": "/runs/gpt-oss-20b/lemonade-vulkan/20261205T165352",
+    "prompt-512": {
+      "n": 3,
+      "prompt_tokens": 630,
+      "gen_tps": 14.676572849307345,
+      "gen_tps_min": 14.667651505861699,
+      "gen_tps_max": 14.691277402466156,
+      "gen_tps_server": 14.505965222659457,
+      "prompt_tps": 268.1897828684229,
+      "ttft_s": 2.3565401830019255
+    },
+    "prompt-8k": {
+      "n": 3,
+      "prompt_tokens": 7816,
+      "gen_tps": 13.704472244177346,
+      "gen_tps_min": 13.70386020879133,
+      "gen_tps_max": 13.708745955026245,
+      "gen_tps_server": 13.541980378148386,
+      "prompt_tps": 370.7414838849517,
+      "ttft_s": 21.08747021799718
+    },
+    "load_s": 20.274063114000455
+  },
+  "gpt-oss-20b/llamacpp-vulkan": {
+    "meta": {
+      "model": "gpt-oss-20b",
+      "engine": "llamacpp-vulkan",
+      "status": "ok",
+      "image": "ghcr.io/ggml-org/llama.cpp:server-vulkan",
+      "image_digest": "ghcr.io/ggml-org/llama.cpp@sha256:9546dd0cc7a76963eb794407d915f461f1201ab9eee0a567a4461e49281ca1bf",
+      "engine_version": "version: 1.1.1-dev (build 13004, commit a105b1924)",
+      "gguf": {
+        "repo": "ggml-org/gpt-oss-20b-GGUF",
+        "file": "gpt-oss-20b-MXFP4.gguf",
+        "sha256": "27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901"
+      },
+      "model_source": "gguf",
+      "served_model_id": "gpt-oss-20b",
+      "ctx": 16384,
+      "date": "2026-12-05T16:45:59+01:00",
+      "kernel": "7.0.0-44-generic",
+      "platform_profile": "balanced",
+      "on_ac": "1",
+      "gtt_used_mib_after_load": "11993",
+      "mem_available_mib_before": "27316",
+      "gpu_margin_mib": 3072
+    },
+    "dir": "/runs/gpt-oss-20b/llamacpp-vulkan/20261205T162744",
+    "prompt-512": {
+      "n": 3,
+      "prompt_tokens": 630,
+      "gen_tps": 14.72527069650813,
+      "gen_tps_min": 14.719361203053658,
+      "gen_tps_max": 14.745772543692917,
+      "gen_tps_server": 14.549380025241748,
+      "prompt_tps": 329.8912997920508,
+      "ttft_s": 1.9127512619998015
+    },
+    "prompt-8k": {
+      "n": 3,
+      "prompt_tokens": 7817,
+      "gen_tps": 13.832529767477503,
+      "gen_tps_min": 13.826556751292538,
+      "gen_tps_max": 13.833035246242366,
+      "gen_tps_server": 13.667772469858141,
+      "prompt_tps": 438.38334458713484,
+      "ttft_s": 17.838268940999114
+    },
+    "load_s": 2.0463354579987936,
+    "devtest": {
+      "passed": 7,
+      "total": 10,
+      "tasks": {
+        "01-slugify": false,
+        "02-fix-merge-intervals": true,
+        "03-write-tests": false,
+        "04-refactor-invoice": false,
+        "05-parse-config": true,
+        "06-sql-top-customers": true,
+        "07-ttl-lru-cache": true,
+        "08-tool-read-file": true,
+        "09-tool-grep-args": true,
+        "10-tool-no-call": true
+      }
+    }
+  },
+  "gpt-oss-20b/ollama-vulkan": {
+    "meta": {
+      "model": "gpt-oss-20b",
+      "engine": "ollama-vulkan",
+      "status": "ok",
+      "image": "ollama/ollama:latest",
+      "image_digest": "ollama/ollama@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd",
+      "engine_version": "ollama version is 0.40.21",
+      "gguf": {
+        "repo": "ggml-org/gpt-oss-20b-GGUF",
+        "file": "gpt-oss-20b-MXFP4.gguf",
+        "sha256": "27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901"
+      },
+      "model_source": "gguf importé",
+      "served_model_id": "gpt-oss-20b",
+      "ctx": 16384,
+      "date": "2026-12-05T16:52:50+01:00",
+      "kernel": "7.0.0-44-generic",
+      "platform_profile": "balanced",
+      "on_ac": "1",
+      "gtt_used_mib_after_load": "11998",
+      "mem_available_mib_before": "27332",
+      "gpu_margin_mib": 3072
+    },
+    "dir": "/runs/gpt-oss-20b/ollama-vulkan/20261205T164700",
+    "prompt-512": {
+      "n": 3,
+      "prompt_tokens": 630,
+      "gen_tps": 14.578141814066242,
+      "gen_tps_min": 14.537079003809712,
+      "gen_tps_max": 14.580909076845746,
+      "gen_tps_server": 14.461642752231386,
+      "prompt_tps": 278.1672378304349,
+      "ttft_s": 2.262247787002707
+    },
+    "prompt-8k": {
+      "n": 3,
+      "prompt_tokens": 7815,
+      "gen_tps": 13.611653193285976,
+      "gen_tps_min": 13.592786403223494,
+      "gen_tps_max": 13.625873525915754,
+      "gen_tps_server": 13.50210970464135,
+      "prompt_tps": 357.4025186443191,
+      "ttft_s": 21.857708305000415
+    },
+    "load_s": 2.03722963600012
+  },
+  "qwen3.6-35b-a3b/colibri-vulkan": {
+    "meta": {
+      "model": "qwen3.6-35b-a3b",
+      "engine": "colibri-vulkan",
+      "status": "échec de la mesure",
+      "image": "run-model-perf/colibri:v2.3.0",
+      "image_digest": "run-model-perf/colibri@sha256:bb5342f9637cc95446c49e9d01e69c26e4708fe97499012ca55bb33a11a1e0e5",
+      "engine_version": "colibri 2.3.0",
+      "gguf": {
+        "repo": "unsloth/Qwen3.6-35B-A3B-GGUF",
+        "file": "Qwen3.6-35B-A3B-UD-IQ4_XS.gguf",
+        "paths": [
+          "Qwen3.6-35B-A3B-UD-IQ4_XS.gguf"
+        ],
+        "sha256": [
+          "649d7508507b84638732c4f52c24c8b15843c6dca2f3ff793ae07c14a67ebbb3"
+        ]
+      },
+      "model_source": "gguf",
+      "served_model_id": "qwen3.6-35b-a3b",
+      "ctx": 16384,
+      "date": "2026-12-05T22:27:06+01:00",
+      "kernel": "7.0.0-44-generic",
+      "platform_profile": "balanced",
+      "on_ac": "1",
+      "gtt_used_mib_after_load": "14519",
+      "mem_available_mib_before": "28595",
+      "gpu_margin_mib": 3072,
+      "engine_state_at_end": "running exit=0 oom=false"
+    },
+    "dir": "/runs/qwen3.6-35b-a3b/colibri-vulkan/20261205T222626",
+    "prompt-512": {
+      "n": 1,
+      "prompt_tokens": null,
+      "gen_tps": null,
+      "gen_tps_min": null,
+      "gen_tps_max": null,
+      "gen_tps_server": null,
+      "prompt_tps": null,
+      "ttft_s": null
+    },
+    "prompt-8k": {
+      "n": 0,
+      "prompt_tokens": null,
+      "gen_tps": null,
+      "gen_tps_min": null,
+      "gen_tps_max": null,
+      "gen_tps_server": null,
+      "prompt_tps": null,
+      "ttft_s": null
+    },
+    "load_s": 10.067744874999335
+  },
+  "qwen3.6-35b-a3b/colibri-cpu": {
+    "meta": {
+      "model": "qwen3.6-35b-a3b",
+      "engine": "colibri-cpu",
+      "status": "ok",
+      "image": "run-model-perf/colibri:v2.3.0",
+      "image_digest": "run-model-perf/colibri@sha256:bb5342f9637cc95446c49e9d01e69c26e4708fe97499012ca55bb33a11a1e0e5",
+      "engine_version": "colibri 2.3.0",
+      "gguf": {
+        "repo": "unsloth/Qwen3.6-35B-A3B-GGUF",
+        "file": "Qwen3.6-35B-A3B-UD-IQ4_XS.gguf",
+        "sha256": "649d7508507b84638732c4f52c24c8b15843c6dca2f3ff793ae07c14a67ebbb3"
+      },
+      "model_source": "gguf",
+      "served_model_id": "qwen3.6-35b-a3b",
+      "ctx": 16384,
+      "date": "2026-12-05T20:40:57+01:00",
+      "kernel": "7.0.0-44-generic",
+      "platform_profile": "balanced",
+      "on_ac": "1",
+      "gtt_used_mib_after_load": "368",
+      "mem_available_mib_before": "26927",
+      "gpu_margin_mib": 3072
+    },
+    "dir": "/runs/qwen3.6-35b-a3b/colibri-cpu/20261205T203147",
+    "prompt-512": {
+      "n": 3,
+      "prompt_tokens": 601,
+      "gen_tps": 8.764728329396862,
+      "gen_tps_min": 8.34032867607663,
+      "gen_tps_max": 8.917769392896433,
+      "gen_tps_server": null,
+      "prompt_tps": 92.79655913276521,
+      "ttft_s": 6.487309503994766
+    },
+    "prompt-8k": {
+      "n": 3,
+      "prompt_tokens": 8381,
+      "gen_tps": 7.1975914353965855,
+      "gen_tps_min": 7.17643990328238,
+      "gen_tps_max": 7.260933427555454,
+      "gen_tps_server": null,
+      "prompt_tps": 78.55873048275534,
+      "ttft_s": 106.68451422900398
+    },
+    "load_s": 4.632086336001521
+  },
+  "qwen3.6-35b-a3b/lemonade-vulkan": {
+    "meta": {
+      "model": "qwen3.6-35b-a3b",
+      "engine": "lemonade-vulkan",
+      "status": "ok",
+      "image": "ghcr.io/lemonade-sdk/lemonade-server:latest",
+      "image_digest": "ghcr.io/lemonade-sdk/lemonade-server@sha256:bdcccaad6c6bcc76c9679f2c9734ae8d258ec50b82cdae53b1ae44649ada1f76",
+      "engine_version": "lemond version 2026.50.5",
+      "gguf": {
+        "repo": "unsloth/Qwen3.6-35B-A3B-GGUF",
+        "file": "Qwen3.6-35B-A3B-UD-IQ4_XS.gguf",
+        "sha256": "649d7508507b84638732c4f52c24c8b15843c6dca2f3ff793ae07c14a67ebbb3"
+      },
+      "model_source": "gguf",
+      "served_model_id": "Qwen3.6-35B-A3B-UD-IQ4_XS",
+      "ctx": 16384,
+      "date": "2026-12-05T20:30:42+01:00",
+      "kernel": "7.0.0-44-generic",
+      "platform_profile": "balanced",
+      "on_ac": "1",
+      "gtt_used_mib_after_load": "12807",
+      "mem_available_mib_before": "26861",
+      "gpu_margin_mib": 3072
+    },
+    "dir": "/runs/qwen3.6-35b-a3b/lemonade-vulkan/20261205T202320",
+    "prompt-512": {
+      "n": 3,
+      "prompt_tokens": 602,
+      "gen_tps": 10.762799114501824,
+      "gen_tps_min": 10.750179528463104,
+      "gen_tps_max": 11.108419410885865,
+      "gen_tps_server": 10.762758374259601,
+      "prompt_tps": 124.56924003587493,
+      "ttft_s": 4.808570717999828
+    },
+    "prompt-8k": {
+      "n": 3,
+      "prompt_tokens": 8379,
+      "gen_tps": 10.520120101425343,
+      "gen_tps_min": 10.4970741292878,
+      "gen_tps_max": 10.536854990629175,
+      "gen_tps_server": 10.52008060609526,
+      "prompt_tps": 185.62363865732112,
+      "ttft_s": 45.11817600699578
+    },
+    "load_s": 141.67331169499812
+  },
+  "qwen3.6-35b-a3b/llamacpp-vulkan": {
+    "meta": {
+      "model": "qwen3.6-35b-a3b",
+      "engine": "llamacpp-vulkan",
+      "status": "ok",
+      "image": "ghcr.io/ggml-org/llama.cpp:server-vulkan",
+      "image_digest": "ghcr.io/ggml-org/llama.cpp@sha256:9546dd0cc7a76963eb794407d915f461f1201ab9eee0a567a4461e49281ca1bf",
+      "engine_version": "version: 1.1.1-dev (build 13004, commit a105b1924)",
+      "gguf": {
+        "repo": "unsloth/Qwen3.6-35B-A3B-GGUF",
+        "file": "Qwen3.6-35B-A3B-UD-IQ4_XS.gguf",
+        "sha256": "649d7508507b84638732c4f52c24c8b15843c6dca2f3ff793ae07c14a67ebbb3"
+      },
+      "model_source": "gguf",
+      "served_model_id": "qwen3.6-35b-a3b",
+      "ctx": 16384,
+      "date": "2026-12-05T20:20:45+01:00",
+      "kernel": "7.0.0-44-generic",
+      "platform_profile": "balanced",
+      "on_ac": "1",
+      "gtt_used_mib_after_load": "12844",
+      "mem_available_mib_before": "15051",
+      "gpu_margin_mib": 3072
+    },
+    "dir": "/runs/qwen3.6-35b-a3b/llamacpp-vulkan/20261205T191145",
+    "prompt-512": {
+      "n": 3,
+      "prompt_tokens": 600,
+      "gen_tps": 11.2491805866917,
+      "gen_tps_min": 11.210896860136803,
+      "gen_tps_max": 11.265597445140427,
+      "gen_tps_server": 11.249197336684153,
+      "prompt_tps": 135.38953257749253,
+      "ttft_s": 4.446429413997976
+    },
+    "prompt-8k": {
+      "n": 3,
+      "prompt_tokens": 8380,
+      "gen_tps": 10.64778273418502,
+      "gen_tps_min": 10.609555184688661,
+      "gen_tps_max": 10.651629534962934,
+      "gen_tps_server": 10.647733798971954,
+      "prompt_tps": 191.97795971000426,
+      "ttft_s": 43.62479949599947
+    },
+    "load_s": 2.0124015790024714,
+    "devtest": {
+      "passed": 7,
+      "total": 10,
+      "tasks": {
+        "01-slugify": false,
+        "02-fix-merge-intervals": true,
+        "03-write-tests": true,
+        "04-refactor-invoice": true,
+        "05-parse-config": false,
+        "06-sql-top-customers": true,
+        "07-ttl-lru-cache": false,
+        "08-tool-read-file": true,
+        "09-tool-grep-args": true,
+        "10-tool-no-call": true
+      }
+    }
+  },
+  "qwen3.6-35b-a3b/ollama-vulkan": {
+    "meta": {
+      "model": "qwen3.6-35b-a3b",
+      "engine": "ollama-vulkan",
+      "status": "arrêté par le garde-fou (GTT 14006 Mio)",
+      "image": "ollama/ollama:latest",
+      "image_digest": "ollama/ollama@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd",
+      "engine_version": "",
+      "gguf": {
+        "repo": "unsloth/Qwen3.6-35B-A3B-GGUF",
+        "file": "Qwen3.6-35B-A3B-UD-IQ4_XS.gguf",
+        "paths": [
+          "Qwen3.6-35B-A3B-UD-IQ4_XS.gguf"
+        ],
+        "sha256": [
+          "649d7508507b84638732c4f52c24c8b15843c6dca2f3ff793ae07c14a67ebbb3"
+        ]
+      },
+      "model_source": "",
+      "served_model_id": "qwen3.6-35b-a3b",
+      "ctx": 16384,
+      "date": "2026-12-05T22:25:24+01:00",
+      "kernel": "7.0.0-44-generic",
+      "platform_profile": "balanced",
+      "on_ac": "1",
+      "gtt_used_mib_after_load": "",
+      "mem_available_mib_before": "28468",
+      "gpu_margin_mib": 3072,
+      "engine_state_at_end": "exited exit=137 oom=false"
+    },
+    "dir": "/runs/qwen3.6-35b-a3b/ollama-vulkan/20261205T222227",
+    "prompt-512": {
+      "n": 0,
+      "prompt_tokens": null,
+      "gen_tps": null,
+      "gen_tps_min": null,
+      "gen_tps_max": null,
+      "gen_tps_server": null,
+      "prompt_tps": null,
+      "ttft_s": null
+    },
+    "prompt-8k": {
+      "n": 0,
+      "prompt_tokens": null,
+      "gen_tps": null,
+      "gen_tps_min": null,
+      "gen_tps_max": null,
+      "gen_tps_server": null,
+      "prompt_tps": null,
+      "ttft_s": null
+    },
+    "load_s": null
+  },
+  "gemma-4-26b-a4b/lemonade-vulkan": {
+    "meta": {
+      "model": "gemma-4-26b-a4b",
+      "engine": "lemonade-vulkan",
+      "status": "ok",
+      "image": "ghcr.io/lemonade-sdk/lemonade-server:latest",
+      "image_digest": "ghcr.io/lemonade-sdk/lemonade-server@sha256:bdcccaad6c6bcc76c9679f2c9734ae8d258ec50b82cdae53b1ae44649ada1f76",
+      "engine_version": "lemond version 2026.50.5",
+      "gguf": {
+        "repo": "google/gemma-4-26B-A4B-it-qat-q4_0-gguf",
+        "file": "gemma-4-26B_q4_0-it.gguf",
+        "sha256": "3eca3b8f6d7baf218a7dd6bba5fb59a56ee25fe2d567b6f5f589b4f697eca51d"
+      },
+      "model_source": "gguf",
+      "served_model_id": "gemma-4-26B_q4_0-it",
+      "ctx": 16384,
+      "date": "2026-12-05T18:13:28+01:00",
+      "kernel": "7.0.0-44-generic",
+      "platform_profile": "balanced",
+      "on_ac": "1",
+      "gtt_used_mib_after_load": "12838",
+      "mem_available_mib_before": "28354",
+      "gpu_margin_mib": 3072
+    },
+    "dir": "/runs/gemma-4-26b-a4b/lemonade-vulkan/20261205T180822",
+    "prompt-512": {
+      "n": 3,
+      "prompt_tokens": 646,
+      "gen_tps": 12.563652760093106,
+      "gen_tps_min": 12.553159116435342,
+      "gen_tps_max": 12.661326121428145,
+      "gen_tps_server": 12.417209473210844,
+      "prompt_tps": 173.8653730453167,
+      "ttft_s": 3.692512136000005
+    },
+    "prompt-8k": {
+      "n": 3,
+      "prompt_tokens": 9318,
+      "gen_tps": 11.461322008916708,
+      "gen_tps_min": 11.456129723288335,
+      "gen_tps_max": 11.603796438654994,
+      "gen_tps_server": 11.32735249121797,
+      "prompt_tps": 222.63858876324196,
+      "ttft_s": 41.85707451599956
+    },
+    "load_s": 33.67747888199665
+  },
+  "gemma-4-26b-a4b/llamacpp-vulkan": {
+    "meta": {
+      "model": "gemma-4-26b-a4b",
+      "engine": "llamacpp-vulkan",
+      "status": "ok",
+      "image": "ghcr.io/ggml-org/llama.cpp:server-vulkan",
+      "image_digest": "ghcr.io/ggml-org/llama.cpp@sha256:9546dd0cc7a76963eb794407d915f461f1201ab9eee0a567a4461e49281ca1bf",
+      "engine_version": "version: 1.1.1-dev (build 13004, commit a105b1924)",
+      "gguf": {
+        "repo": "google/gemma-4-26B-A4B-it-qat-q4_0-gguf",
+        "file": "gemma-4-26B_q4_0-it.gguf",
+        "sha256": "3eca3b8f6d7baf218a7dd6bba5fb59a56ee25fe2d567b6f5f589b4f697eca51d"
+      },
+      "model_source": "gguf",
+      "served_model_id": "gemma-4-26b-a4b",
+      "ctx": 16384,
+      "date": "2026-12-05T18:03:33+01:00",
+      "kernel": "7.0.0-44-generic",
+      "platform_profile": "balanced",
+      "on_ac": "1",
+      "gtt_used_mib_after_load": "12825",
+      "mem_available_mib_before": "28091",
+      "gpu_margin_mib": 3072
+    },
+    "dir": "/runs/gemma-4-26b-a4b/llamacpp-vulkan/20261205T165914",
+    "prompt-512": {
+      "n": 3,
+      "prompt_tokens": 645,
+      "gen_tps": 12.625022312840695,
+      "gen_tps_min": 12.59611025263083,
+      "gen_tps_max": 12.702553852101591,
+      "gen_tps_server": 12.477981256408423,
+      "prompt_tps": 193.02855412675467,
+      "ttft_s": 3.3518357060020207
+    },
+    "prompt-8k": {
+      "n": 3,
+      "prompt_tokens": 9317,
+      "gen_tps": 11.53481597396474,
+      "gen_tps_min": 11.530610741613982,
+      "gen_tps_max": 11.61078753075204,
+      "gen_tps_server": 11.401401218796376,
+      "prompt_tps": 243.9755251941097,
+      "ttft_s": 38.18825676299821
+    },
+    "load_s": 2.391142431002663,
+    "devtest": {
+      "passed": 8,
+      "total": 10,
+      "tasks": {
+        "01-slugify": false,
+        "02-fix-merge-intervals": true,
+        "03-write-tests": true,
+        "04-refactor-invoice": false,
+        "05-parse-config": true,
+        "06-sql-top-customers": true,
+        "07-ttl-lru-cache": true,
+        "08-tool-read-file": true,
+        "09-tool-grep-args": true,
+        "10-tool-no-call": true
+      }
+    }
+  },
+  "gemma-4-26b-a4b/ollama-vulkan": {
+    "meta": {
+      "model": "gemma-4-26b-a4b",
+      "engine": "ollama-vulkan",
+      "status": "arrêté par le garde-fou (GTT 14366 Mio)",
+      "image": "ollama/ollama:latest",
+      "image_digest": "ollama/ollama@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd",
+      "engine_version": "",
+      "gguf": {
+        "repo": "google/gemma-4-26B-A4B-it-qat-q4_0-gguf",
+        "file": "gemma-4-26B_q4_0-it.gguf",
+        "sha256": "3eca3b8f6d7baf218a7dd6bba5fb59a56ee25fe2d567b6f5f589b4f697eca51d"
+      },
+      "model_source": "",
+      "served_model_id": "gemma-4-26b-a4b",
+      "ctx": 16384,
+      "date": "2026-12-05T18:07:20+01:00",
+      "kernel": "7.0.0-44-generic",
+      "platform_profile": "balanced",
+      "on_ac": "1",
+      "gtt_used_mib_after_load": "",
+      "mem_available_mib_before": "28148",
+      "gpu_margin_mib": 3072
+    },
+    "dir": "/runs/gemma-4-26b-a4b/ollama-vulkan/20261205T180434",
+    "prompt-512": {
+      "n": 0,
+      "prompt_tokens": null,
+      "gen_tps": null,
+      "gen_tps_min": null,
+      "gen_tps_max": null,
+      "gen_tps_server": null,
+      "prompt_tps": null,
+      "ttft_s": null
+    },
+    "prompt-8k": {
+      "n": 0,
+      "prompt_tokens": null,
+      "gen_tps": null,
+      "gen_tps_min": null,
+      "gen_tps_max": null,
+      "gen_tps_server": null,
+      "prompt_tps": null,
+      "ttft_s": null
+    },
+    "load_s": null
+  },
+  "qwen3-coder-30b-a3b/colibri-vulkan": {
+    "meta": {
+      "model": "qwen3-coder-30b-a3b",
+      "engine": "colibri-vulkan",
+      "status": "arrêté par le garde-fou (GTT 13928 Mio)",
+      "image": "run-model-perf/colibri:v2.3.0",
+      "image_digest": "run-model-perf/colibri@sha256:bb5342f9637cc95446c49e9d01e69c26e4708fe97499012ca55bb33a11a1e0e5",
+      "engine_version": "",
+      "gguf": {
+        "repo": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+        "file": "Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL.gguf",
+        "sha256": "2841aa314d916434860cfb8990347528dcdfe5c350dbcb9d1461dbee88ff2533"
+      },
+      "model_source": "",
+      "served_model_id": "qwen3-coder-30b-a3b",
+      "ctx": 16384,
+      "date": "2026-12-05T18:55:39+01:00",
+      "kernel": "7.0.0-44-generic",
+      "platform_profile": "balanced",
+      "on_ac": "1",
+      "gtt_used_mib_after_load": "",
+      "mem_available_mib_before": "28464",
+      "gpu_margin_mib": 3072
+    },
+    "dir": "/runs/qwen3-coder-30b-a3b/colibri-vulkan/20261205T185521",
+    "prompt-512": {
+      "n": 0,
+      "prompt_tokens": null,
+      "gen_tps": null,
+      "gen_tps_min": null,
+      "gen_tps_max": null,
+      "gen_tps_server": null,
+      "prompt_tps": null,
+      "ttft_s": null
+    },
+    "prompt-8k": {
+      "n": 0,
+      "prompt_tokens": null,
+      "gen_tps": null,
+      "gen_tps_min": null,
+      "gen_tps_max": null,
+      "gen_tps_server": null,
+      "prompt_tps": null,
+      "ttft_s": null
+    },
+    "load_s": null
+  },
+  "qwen3-coder-30b-a3b/colibri-cpu": {
+    "meta": {
+      "model": "qwen3-coder-30b-a3b",
+      "engine": "colibri-cpu",
+      "status": "ok",
+      "image": "run-model-perf/colibri:v2.3.0",
+      "image_digest": "run-model-perf/colibri@sha256:bb5342f9637cc95446c49e9d01e69c26e4708fe97499012ca55bb33a11a1e0e5",
+      "engine_version": "colibri 2.3.0",
+      "gguf": {
+        "repo": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+        "file": "Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL.gguf",
+        "sha256": "2841aa314d916434860cfb8990347528dcdfe5c350dbcb9d1461dbee88ff2533"
+      },
+      "model_source": "gguf",
+      "served_model_id": "qwen3-coder-30b-a3b",
+      "ctx": 16384,
+      "date": "2026-12-05T18:54:19+01:00",
+      "kernel": "7.0.0-44-generic",
+      "platform_profile": "balanced",
+      "on_ac": "1",
+      "gtt_used_mib_after_load": "411",
+      "mem_available_mib_before": "28496",
+      "gpu_margin_mib": 3072
+    },
+    "dir": "/runs/qwen3-coder-30b-a3b/colibri-cpu/20261205T183843",
+    "prompt-512": {
+      "n": 3,
+      "prompt_tokens": 575,
+      "gen_tps": 11.072935617770744,
+      "gen_tps_min": 10.83202203664046,
+      "gen_tps_max": 11.163672824161644,
+      "gen_tps_server": null,
+      "prompt_tps": 76.81483874202105,
+      "ttft_s": 7.485532866001449
+    },
+    "prompt-8k": {
+      "n": 3,
+      "prompt_tokens": 7735,
+      "gen_tps": 7.234029224107897,
+      "gen_tps_min": 7.215033527842224,
+      "gen_tps_max": 7.415317744407991,
+      "gen_tps_server": null,
+      "prompt_tps": 31.94387712247126,
+      "ttft_s": 242.14343081600236
+    },
+    "load_s": 3.7154007280005317
+  },
+  "qwen3-coder-30b-a3b/lemonade-vulkan": {
+    "meta": {
+      "model": "qwen3-coder-30b-a3b",
+      "engine": "lemonade-vulkan",
+      "status": "ok",
+      "image": "ghcr.io/lemonade-sdk/lemonade-server:latest",
+      "image_digest": "ghcr.io/lemonade-sdk/lemonade-server@sha256:bdcccaad6c6bcc76c9679f2c9734ae8d258ec50b82cdae53b1ae44649ada1f76",
+      "engine_version": "lemond version 2026.50.5",
+      "gguf": {
+        "repo": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+        "file": "Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL.gguf",
+        "sha256": "2841aa314d916434860cfb8990347528dcdfe5c350dbcb9d1461dbee88ff2533"
+      },
+      "model_source": "gguf",
+      "served_model_id": "Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL",
+      "ctx": 16384,
+      "date": "2026-12-05T18:37:34+01:00",
+      "kernel": "7.0.0-44-generic",
+      "platform_profile": "balanced",
+      "on_ac": "1",
+      "gtt_used_mib_after_load": "13298",
+      "mem_available_mib_before": "28259",
+      "gpu_margin_mib": 3072
+    },
+    "dir": "/runs/qwen3-coder-30b-a3b/lemonade-vulkan/20261205T183150",
+    "prompt-512": {
+      "n": 3,
+      "prompt_tokens": 577,
+      "gen_tps": 12.648761445968324,
+      "gen_tps_min": 12.638707543419832,
+      "gen_tps_max": 12.68755284942934,
+      "gen_tps_server": 12.64871415652025,
+      "prompt_tps": 156.8438794614897,
+      "ttft_s": 3.666065912002523
+    },
+    "prompt-8k": {
+      "n": 3,
+      "prompt_tokens": 7738,
+      "gen_tps": 10.128651807255144,
+      "gen_tps_min": 10.080176003535295,
+      "gen_tps_max": 10.129317336359176,
+      "gen_tps_server": 10.128671062351026,
+      "prompt_tps": 148.89291567332518,
+      "ttft_s": 51.95680375400116
+    },
+    "load_s": 33.24653278000187
+  },
+  "qwen3-coder-30b-a3b/llamacpp-vulkan": {
+    "meta": {
+      "model": "qwen3-coder-30b-a3b",
+      "engine": "llamacpp-vulkan",
+      "status": "ok",
+      "image": "ghcr.io/ggml-org/llama.cpp:server-vulkan",
+      "image_digest": "ghcr.io/ggml-org/llama.cpp@sha256:9546dd0cc7a76963eb794407d915f461f1201ab9eee0a567a4461e49281ca1bf",
+      "engine_version": "version: 1.1.1-dev (build 13004, commit a105b1924)",
+      "gguf": {
+        "repo": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+        "file": "Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL.gguf",
+        "sha256": "2841aa314d916434860cfb8990347528dcdfe5c350dbcb9d1461dbee88ff2533"
+      },
+      "model_source": "gguf",
+      "served_model_id": "qwen3-coder-30b-a3b",
+      "ctx": 16384,
+      "date": "2026-12-05T18:24:54+01:00",
+      "kernel": "7.0.0-44-generic",
+      "platform_profile": "balanced",
+      "on_ac": "1",
+      "gtt_used_mib_after_load": "13319",
+      "mem_available_mib_before": "28440",
+      "gpu_margin_mib": 3072
+    },
+    "dir": "/runs/qwen3-coder-30b-a3b/llamacpp-vulkan/20261205T181540",
+    "prompt-512": {
+      "n": 3,
+      "prompt_tokens": 576,
+      "gen_tps": 12.711911563153626,
+      "gen_tps_min": 12.639315208778433,
+      "gen_tps_max": 12.726323488998363,
+      "gen_tps_server": 12.711848564495805,
+      "prompt_tps": 173.39560210680307,
+      "ttft_s": 3.3173448920024384
+    },
+    "prompt-8k": {
+      "n": 3,
+      "prompt_tokens": 7736,
+      "gen_tps": 10.305045093400809,
+      "gen_tps_min": 10.290828445706136,
+      "gen_tps_max": 10.306160700028393,
+      "gen_tps_server": 10.305017610062741,
+      "prompt_tps": 157.64234119576471,
+      "ttft_s": 49.08579726300013
+    },
+    "load_s": 1.4103630970021186,
+    "devtest": {
+      "passed": 7,
+      "total": 10,
+      "tasks": {
+        "01-slugify": false,
+        "02-fix-merge-intervals": true,
+        "03-write-tests": true,
+        "04-refactor-invoice": false,
+        "05-parse-config": true,
+        "06-sql-top-customers": true,
+        "07-ttl-lru-cache": true,
+        "08-tool-read-file": true,
+        "09-tool-grep-args": false,
+        "10-tool-no-call": true
+      }
+    }
+  },
+  "qwen3-coder-30b-a3b/ollama-vulkan": {
+    "meta": {
+      "model": "qwen3-coder-30b-a3b",
+      "engine": "ollama-vulkan",
+      "status": "arrêté par le garde-fou (GTT 13926 Mio)",
+      "image": "ollama/ollama:latest",
+      "image_digest": "ollama/ollama@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd",
+      "engine_version": "",
+      "gguf": {
+        "repo": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+        "file": "Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL.gguf",
+        "sha256": "2841aa314d916434860cfb8990347528dcdfe5c350dbcb9d1461dbee88ff2533"
+      },
+      "model_source": "",
+      "served_model_id": "qwen3-coder-30b-a3b",
+      "ctx": 16384,
+      "date": "2026-12-05T18:30:49+01:00",
+      "kernel": "7.0.0-44-generic",
+      "platform_profile": "balanced",
+      "on_ac": "1",
+      "gtt_used_mib_after_load": "",
+      "mem_available_mib_before": "28453",
+      "gpu_margin_mib": 3072
+    },
+    "dir": "/runs/qwen3-coder-30b-a3b/ollama-vulkan/20261205T182555",
+    "prompt-512": {
+      "n": 0,
+      "prompt_tokens": null,
+      "gen_tps": null,
+      "gen_tps_min": null,
+      "gen_tps_max": null,
+      "gen_tps_server": null,
+      "prompt_tps": null,
+      "ttft_s": null
+    },
+    "prompt-8k": {
+      "n": 0,
+      "prompt_tokens": null,
+      "gen_tps": null,
+      "gen_tps_min": null,
+      "gen_tps_max": null,
+      "gen_tps_server": null,
+      "prompt_tps": null,
+      "ttft_s": null
+    },
+    "load_s": null
+  }
+}

@@ -1,0 +1,33 @@
+F....F...
+======================================================================
+FAIL: test_accents (__main__.T.test_accents)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp4rwoh4vi/hidden_test.py", line 8, in test_accents
+    self.assertEqual(slugify("Équipe d'été à Noël"), "equipe-d-ete-a-noel")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'e-quipe-d-e-te-a-noe-l' != 'equipe-d-ete-a-noel'
+- e-quipe-d-e-te-a-noe-l
+?  -         -        -
++ equipe-d-ete-a-noel
+
+
+======================================================================
+FAIL: test_eszett (__main__.T.test_eszett)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp4rwoh4vi/hidden_test.py", line 10, in test_eszett
+    self.assertEqual(slugify("Größe"), "grosse")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'gro-e' != 'grosse'
+- gro-e
+?    ^
++ grosse
+?    ^^
+
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.002s
+
+FAILED (failures=2)
+

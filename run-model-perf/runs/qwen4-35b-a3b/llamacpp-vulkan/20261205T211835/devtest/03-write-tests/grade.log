@@ -1,0 +1,8 @@
+reference: vert
+mutant secondes_par_heure: detecte
+mutant ordre_non_verifie: detecte
+mutant vide_accepte: detecte
+mutant fin_non_verifiee: detecte
+mutant trou_non_verifie: detecte
+mutants detectes: 5/5
+

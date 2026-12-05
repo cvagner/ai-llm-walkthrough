@@ -1,0 +1,22 @@
+{
+  "model": "qwen3-coder-30b-a3b",
+  "sampling": {
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20
+  },
+  "elapsed_s": 27.517158663999,
+  "error": null,
+  "usage": {
+    "completion_tokens": 336,
+    "prompt_tokens": 257,
+    "total_tokens": 593,
+    "prompt_tokens_details": {
+      "cached_tokens": 38
+    }
+  },
+  "finish_reason": "stop",
+  "tool_calls": [],
+  "content": "```python\nimport re\n\ndef parse_config(text: str) -> dict:\n    sections = {}\n    current_section = \"\"\n    sections[\"\"] = {}\n    \n    for line in text.splitlines():\n        line = line.strip()\n        if not line or line.startswith(('#', ';')):\n            continue\n            \n        if line.startswith('[') and line.endswith(']'):\n            current_section = line[1:-1]\n            if current_section not in sections:\n                sections[current_section] = {}\n            continue\n            \n        if '=' not in line:\n            raise ValueError(\"Malformed line\")\n            \n        key, value = line.split('=', 1)\n        key = key.strip()\n        if not key:\n            raise ValueError(\"Malformed line\")\n            \n        value = value.strip()\n        if value.startswith('\"') and value.endswith('\"'):\n            # Process quoted string\n            value = value[1:-1]\n            value = value.replace('\\\\\\\\', '\\x00').replace('\\\\n', '\\n').replace('\\\\\"', '\"').replace('\\x00', '\\\\')\n        else:\n            # Process unquoted value\n            if ' #' in value:\n                value = value.split(' #', 1)[0]\n            value = value.strip()\n            if value.lower() == 'true':\n                value = True\n            elif value.lower() == 'false':\n                value = False\n            elif value.isdigit() or (value.startswith('-') and value[1:].isdigit()):\n                value = int(value)\n        \n        if key in sections[current_section]:\n            raise ValueError(\"Duplicate key\")\n        sections[current_section][key] = value\n    \n    return sections\n```",
+  "reasoning": ""
+}

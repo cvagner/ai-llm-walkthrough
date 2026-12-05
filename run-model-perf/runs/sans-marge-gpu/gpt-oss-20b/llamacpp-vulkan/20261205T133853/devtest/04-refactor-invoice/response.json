@@ -1,0 +1,21 @@
+{
+  "model": "gpt-oss-20b",
+  "sampling": {
+    "temperature": 1.0,
+    "top_p": 1.0
+  },
+  "elapsed_s": 38.12593238199952,
+  "error": null,
+  "usage": {
+    "completion_tokens": 537,
+    "prompt_tokens": 385,
+    "total_tokens": 922,
+    "prompt_tokens_details": {
+      "cached_tokens": 97
+    }
+  },
+  "finish_reason": "stop",
+  "tool_calls": [],
+  "content": "```python\ndef compute_total(lines, coupon=None):\n    \"\"\"\n    Calculate the total price for a list of order lines with optional coupon discounts.\n    \"\"\"\n    total = 0.0\n    for line in lines:\n        total += _line_total(line)\n\n    if coupon is not None:\n        total = _apply_coupon(total, coupon)\n\n    return round(total, 2)\n\n\n# Helper constants\n_TAX_RATE = 0.055\n_BOOK_DISCOUNT = 0.0   # books only have tax\n_FOOD_DISCOUNT_THRESHOLD = 10\n_FOOD_DISCOUNT_RATE = 0.1\n_GENERAL_TAX_RATE = 0.20\n\n# Helper functions\ndef _line_total(line):\n    \"\"\"\n    Compute the subtotal for a single line after applying tax and category-specific discounts.\n    Raises ValueError for invalid quantity.\n    \"\"\"\n    qty = line[\"qty\"]\n    if qty <= 0:\n        raise ValueError(\"bad qty\")\n\n    base = line[\"price\"] * qty\n\n    if line[\"cat\"] == \"book\":\n        return base * (1 + _TAX_RATE)\n\n    if line[\"cat\"] == \"food\":\n        taxed = base * (1 + _TAX_RATE)\n        if qty >= _FOOD_DISCOUNT_THRESHOLD:\n            taxed -= taxed * _FOOD_DISCOUNT_RATE\n        return taxed\n\n    # other categories\n    return base * (1 + _GENERAL_TAX_RATE)\n\n\ndef _apply_coupon(total, coupon):\n    \"\"\"\n    Adjust the total based on the provided coupon code.\n    Raises ValueError for unknown coupons.\n    \"\"\"\n    if coupon == \"WELCOME10\":\n        if total >= 50:\n            return total - 10\n    elif coupon == \"HALF\":\n        return total / 2\n    else:\n        raise ValueError(\"unknown coupon\")\n\n    return total\n```",
+  "reasoning": "We need to refactor function compute_total keeping behavior. Introduce helper functions: calculate_item_total, apply_coupons. Use clear names. Keep rounding same. Also maintain signature compute_total(lines, coupon=None). We must not add explanations outside code block. Output full module (just the function and helpers). Let's craft code:\n\n- import typing maybe, but not necessary.\n- Use constants for tax rates, discount thresholds.\n\nImplementation: calculate_item_total(line): validate qty>0, compute base price, apply tax and discounts.\n\nBetter: compute_tax_and_discount.\n\nLet's produce.\n\nAlso maintain error messages exactly same? \"bad qty\" and \"unknown coupon\". So keep.\n\nReturn round(t,2).\n\nLet's produce final code block."
+}

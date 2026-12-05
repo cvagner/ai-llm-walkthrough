@@ -1,0 +1,23 @@
+{
+  "model": "qwen3.6-35b-a3b",
+  "engine": "colibri-cpu",
+  "status": "ok",
+  "image": "run-model-perf/colibri:v2.3.0",
+  "image_digest": "run-model-perf/colibri@sha256:bb5342f9637cc95446c49e9d01e69c26e4708fe97499012ca55bb33a11a1e0e5",
+  "engine_version": "colibri 2.3.0",
+  "gguf": {
+    "repo": "unsloth/Qwen3.6-35B-A3B-GGUF",
+    "file": "Qwen3.6-35B-A3B-UD-IQ4_XS.gguf",
+    "sha256": "649d7508507b84638732c4f52c24c8b15843c6dca2f3ff793ae07c14a67ebbb3"
+  },
+  "model_source": "gguf",
+  "served_model_id": "qwen3.6-35b-a3b",
+  "ctx": 16384,
+  "date": "2026-12-05T20:40:57+01:00",
+  "kernel": "7.0.0-44-generic",
+  "platform_profile": "balanced",
+  "on_ac": "1",
+  "gtt_used_mib_after_load": "368",
+  "mem_available_mib_before": "26927",
+  "gpu_margin_mib": 3072
+}

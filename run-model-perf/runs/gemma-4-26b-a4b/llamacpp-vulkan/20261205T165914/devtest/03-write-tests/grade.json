@@ -1,0 +1,8 @@
+{
+  "task": "03-write-tests",
+  "title": "Écrire les tests d'une fonction (notés par mutation)",
+  "kind": "python",
+  "passed": true,
+  "elapsed_s": 691.6021978309982,
+  "completion_tokens": 8104
+}

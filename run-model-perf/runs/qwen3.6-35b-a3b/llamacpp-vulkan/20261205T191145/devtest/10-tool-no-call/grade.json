@@ -1,0 +1,8 @@
+{
+  "task": "10-tool-no-call",
+  "title": "Appel d'outil : savoir ne pas appeler d'outil",
+  "kind": "tool",
+  "passed": true,
+  "elapsed_s": 62.92303892200289,
+  "completion_tokens": 686
+}

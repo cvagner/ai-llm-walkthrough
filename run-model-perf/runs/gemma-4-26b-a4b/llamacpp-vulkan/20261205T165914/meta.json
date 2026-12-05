@@ -1,0 +1,23 @@
+{
+  "model": "gemma-4-26b-a4b",
+  "engine": "llamacpp-vulkan",
+  "status": "ok",
+  "image": "ghcr.io/ggml-org/llama.cpp:server-vulkan",
+  "image_digest": "ghcr.io/ggml-org/llama.cpp@sha256:9546dd0cc7a76963eb794407d915f461f1201ab9eee0a567a4461e49281ca1bf",
+  "engine_version": "version: 1.1.1-dev (build 13004, commit a105b1924)",
+  "gguf": {
+    "repo": "google/gemma-4-26B-A4B-it-qat-q4_0-gguf",
+    "file": "gemma-4-26B_q4_0-it.gguf",
+    "sha256": "3eca3b8f6d7baf218a7dd6bba5fb59a56ee25fe2d567b6f5f589b4f697eca51d"
+  },
+  "model_source": "gguf",
+  "served_model_id": "gemma-4-26b-a4b",
+  "ctx": 16384,
+  "date": "2026-12-05T18:03:33+01:00",
+  "kernel": "7.0.0-44-generic",
+  "platform_profile": "balanced",
+  "on_ac": "1",
+  "gtt_used_mib_after_load": "12825",
+  "mem_available_mib_before": "28091",
+  "gpu_margin_mib": 3072
+}

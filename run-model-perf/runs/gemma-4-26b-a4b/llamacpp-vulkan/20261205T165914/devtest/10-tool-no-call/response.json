@@ -1,0 +1,22 @@
+{
+  "model": "gemma-4-26b-a4b",
+  "sampling": {
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 64
+  },
+  "elapsed_s": 20.829562293998606,
+  "error": null,
+  "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 237,
+    "total_tokens": 493,
+    "prompt_tokens_details": {
+      "cached_tokens": 205
+    }
+  },
+  "finish_reason": "stop",
+  "tool_calls": [],
+  "content": "The HTTP **409 Conflict** status code means that the request could not be completed because it conflicts with the current state of the target resource.\n\nIt is most commonly used in scenarios like:\n* **Concurrency issues:** Two users try to update the same resource at the exact same time (often handled via \"optimistic locking\").\n* **Data integrity violations:** Trying to create a resource that already exists (e.g., registering a username that is already taken).\n* **State conflicts:** Attempting an action that is not valid for the resource's current state (e.g., trying to delete a resource that is currently being processed or locked).",
+  "reasoning": "The user is asking for the meaning of the HTTP status code 409.\nThis is a general knowledge question about HTTP status codes and does not require searching the repository or running tests.\n\nHTTP 409 is \"Conflict\".\nIt indicates that the request could not be completed due to a conflict with the current state of the target resource.\nCommon examples:\n- Optimistic concurrency control (e.g., two users trying to update the same resource simultaneously).\n- File upload conflicts (e.g., trying to create a user that already exists)."
+}

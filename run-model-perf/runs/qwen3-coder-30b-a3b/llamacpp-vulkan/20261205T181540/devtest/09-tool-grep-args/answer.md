@@ -1,0 +1,1 @@
+I need to find where the function `compute_vat` is defined in the Python files under the `src` directory.

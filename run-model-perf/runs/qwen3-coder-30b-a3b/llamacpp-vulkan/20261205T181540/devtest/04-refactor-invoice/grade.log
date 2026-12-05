@@ -1,0 +1,15 @@
+..F
+======================================================================
+FAIL: test_random_equivalence (__main__.T.test_random_equivalence)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmpaqizpb2o/hidden_test.py", line 35, in test_random_equivalence
+    self.assertEqual(compute_total(lines, coupon), ref(lines, coupon), (lines, coupon))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 235.74 != 235.75 : ([{'cat': 'book', 'qty': 9, 'price': 14.2}, {'cat': 'tool', 'qty': 9, 'price': 10.27}], 'WELCOME10')
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.014s
+
+FAILED (failures=1)
+

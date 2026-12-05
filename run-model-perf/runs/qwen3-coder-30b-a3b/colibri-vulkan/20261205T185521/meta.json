@@ -1,0 +1,23 @@
+{
+  "model": "qwen3-coder-30b-a3b",
+  "engine": "colibri-vulkan",
+  "status": "arrêté par le garde-fou (GTT 13928 Mio)",
+  "image": "run-model-perf/colibri:v2.3.0",
+  "image_digest": "run-model-perf/colibri@sha256:bb5342f9637cc95446c49e9d01e69c26e4708fe97499012ca55bb33a11a1e0e5",
+  "engine_version": "",
+  "gguf": {
+    "repo": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+    "file": "Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL.gguf",
+    "sha256": "2841aa314d916434860cfb8990347528dcdfe5c350dbcb9d1461dbee88ff2533"
+  },
+  "model_source": "",
+  "served_model_id": "qwen3-coder-30b-a3b",
+  "ctx": 16384,
+  "date": "2026-12-05T18:55:39+01:00",
+  "kernel": "7.0.0-44-generic",
+  "platform_profile": "balanced",
+  "on_ac": "1",
+  "gtt_used_mib_after_load": "",
+  "mem_available_mib_before": "28464",
+  "gpu_margin_mib": 3072
+}

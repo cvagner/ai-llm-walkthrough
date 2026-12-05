@@ -1,0 +1,1 @@
+appel correct : {'pattern': 'def compute_vat', 'path': 'src', 'glob': '*.py'}

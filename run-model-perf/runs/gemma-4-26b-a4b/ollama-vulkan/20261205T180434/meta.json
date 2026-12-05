@@ -1,0 +1,23 @@
+{
+  "model": "gemma-4-26b-a4b",
+  "engine": "ollama-vulkan",
+  "status": "arrêté par le garde-fou (GTT 14366 Mio)",
+  "image": "ollama/ollama:latest",
+  "image_digest": "ollama/ollama@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd",
+  "engine_version": "",
+  "gguf": {
+    "repo": "google/gemma-4-26B-A4B-it-qat-q4_0-gguf",
+    "file": "gemma-4-26B_q4_0-it.gguf",
+    "sha256": "3eca3b8f6d7baf218a7dd6bba5fb59a56ee25fe2d567b6f5f589b4f697eca51d"
+  },
+  "model_source": "",
+  "served_model_id": "gemma-4-26b-a4b",
+  "ctx": 16384,
+  "date": "2026-12-05T18:07:20+01:00",
+  "kernel": "7.0.0-44-generic",
+  "platform_profile": "balanced",
+  "on_ac": "1",
+  "gtt_used_mib_after_load": "",
+  "mem_available_mib_before": "28148",
+  "gpu_margin_mib": 3072
+}

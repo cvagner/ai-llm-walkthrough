@@ -1,0 +1,22 @@
+{
+  "model": "qwen3-coder-30b-a3b",
+  "sampling": {
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20
+  },
+  "elapsed_s": 16.185398327001167,
+  "error": null,
+  "usage": {
+    "completion_tokens": 189,
+    "prompt_tokens": 256,
+    "total_tokens": 445,
+    "prompt_tokens_details": {
+      "cached_tokens": 22
+    }
+  },
+  "finish_reason": "stop",
+  "tool_calls": [],
+  "content": "```sql\nWITH customer_totals AS (\n    SELECT \n        c.country,\n        c.name AS customer,\n        c.id AS customer_id,\n        ROUND(SUM(ol.qty * ol.unit_price), 2) AS total\n    FROM customers c\n    JOIN orders o ON c.id = o.customer_id\n    JOIN order_lines ol ON o.id = ol.order_id\n    WHERE o.status = 'paid' \n        AND o.ordered_at LIKE '2025%'\n    GROUP BY c.country, c.name, c.id\n),\nranked_customers AS (\n    SELECT \n        country,\n        customer,\n        total,\n        customer_id,\n        ROW_NUMBER() OVER (PARTITION BY country ORDER BY total DESC, customer_id ASC) AS rn\n    FROM customer_totals\n)\nSELECT country, customer, total\nFROM ranked_customers\nWHERE rn = 1\nORDER BY total DESC, country ASC;\n```",
+  "reasoning": ""
+}

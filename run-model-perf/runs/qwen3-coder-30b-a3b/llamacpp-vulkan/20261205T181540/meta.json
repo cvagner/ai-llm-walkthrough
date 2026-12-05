@@ -1,0 +1,23 @@
+{
+  "model": "qwen3-coder-30b-a3b",
+  "engine": "llamacpp-vulkan",
+  "status": "ok",
+  "image": "ghcr.io/ggml-org/llama.cpp:server-vulkan",
+  "image_digest": "ghcr.io/ggml-org/llama.cpp@sha256:9546dd0cc7a76963eb794407d915f461f1201ab9eee0a567a4461e49281ca1bf",
+  "engine_version": "version: 1.1.1-dev (build 13004, commit a105b1924)",
+  "gguf": {
+    "repo": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+    "file": "Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL.gguf",
+    "sha256": "2841aa314d916434860cfb8990347528dcdfe5c350dbcb9d1461dbee88ff2533"
+  },
+  "model_source": "gguf",
+  "served_model_id": "qwen3-coder-30b-a3b",
+  "ctx": 16384,
+  "date": "2026-12-05T18:24:54+01:00",
+  "kernel": "7.0.0-44-generic",
+  "platform_profile": "balanced",
+  "on_ac": "1",
+  "gtt_used_mib_after_load": "13319",
+  "mem_available_mib_before": "28440",
+  "gpu_margin_mib": 3072
+}

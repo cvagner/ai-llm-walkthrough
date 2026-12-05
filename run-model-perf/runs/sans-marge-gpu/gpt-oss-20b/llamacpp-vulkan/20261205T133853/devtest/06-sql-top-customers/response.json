@@ -1,0 +1,21 @@
+{
+  "model": "gpt-oss-20b",
+  "sampling": {
+    "temperature": 1.0,
+    "top_p": 1.0
+  },
+  "elapsed_s": 41.4804308570001,
+  "error": null,
+  "usage": {
+    "completion_tokens": 592,
+    "prompt_tokens": 311,
+    "total_tokens": 903,
+    "prompt_tokens_details": {
+      "cached_tokens": 59
+    }
+  },
+  "finish_reason": "stop",
+  "tool_calls": [],
+  "content": "```sql\nWITH totals AS (\n    SELECT\n        c.country,\n        c.id      AS customer_id,\n        c.name    AS customer,\n        SUM(ol.qty * ol.unit_price) AS total\n    FROM customers c\n    JOIN orders o      ON o.customer_id = c.id\n    JOIN order_lines ol ON ol.order_id   = o.id\n    WHERE o.status = 'paid'\n      AND o.ordered_at BETWEEN '2025-01-01' AND '2025-12-31'\n    GROUP BY c.country, c.id, c.name\n)\nSELECT\n    country,\n    customer,\n    ROUND(total, 2) AS total\nFROM (\n    SELECT\n        t.*,\n        ROW_NUMBER() OVER (PARTITION BY country ORDER BY total DESC, customer_id ASC) AS rn\n    FROM totals t\n) t\nWHERE rn = 1\nORDER BY total DESC, country ASC;\n```",
+  "reasoning": "We need to write SQL query. Steps: compute per customer totals of paid orders in 2025. Use date filter: ordered_at between '2025-01-01' and '2025-12-31' inclusive. Sum qty*unit_price per customer. Join with customers to get country. Then find max per country, with tie-breaking smallest id. So we need to partition by country and order by total desc, id asc, pick first. Or use window function row_number partition by country order by total desc, id asc.\n\nCompute totals: join orders, order_lines, filter status='paid', year filter. Then group by order.customer_id. Sum(qty*unit_price). Then join customers. Then compute row_number per country. Then filter row_number=1. Then output country, customer name, round(total,2). Order result by total desc, country asc. Note: round to 2 decimals. Use round(total, 2). For SQLite, round( ,2). Use alias. Implementation: \n\nWITH totals AS (\n SELECT c.country, c.id as customer_id, c.name as customer, \n        SUM(ol.qty * ol.unit_price) AS total\n FROM customers c\n JOIN orders o ON o.customer_id = c.id\n JOIN order_lines ol ON ol.order_id = o.id\n WHERE o.status='paid' AND o.ordered_at BETWEEN '2025-01-01' AND '2025-12-31'\n GROUP BY c.country, c.id, c.name\n)\nSELECT country, customer, ROUND(total,2) AS total\nFROM (\n SELECT t.*, ROW_NUMBER() OVER (PARTITION BY country ORDER BY total DESC, customer_id ASC) AS rn\n FROM totals t\n) t2\nWHERE rn = 1\nORDER BY total DESC, country ASC;\n\nReturn. Ensure round alias. In SQLite round returns numeric. Ok. Ensure integer tie. Works."
+}

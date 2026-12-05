@@ -1,0 +1,22 @@
+{
+  "model": "qwen3-coder-30b-a3b",
+  "sampling": {
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20
+  },
+  "elapsed_s": 44.73244793399863,
+  "error": null,
+  "usage": {
+    "completion_tokens": 554,
+    "prompt_tokens": 249,
+    "total_tokens": 803,
+    "prompt_tokens_details": {
+      "cached_tokens": 22
+    }
+  },
+  "finish_reason": "stop",
+  "tool_calls": [],
+  "content": "```python\nimport time\nfrom collections import OrderedDict\nfrom typing import Any, Callable, Optional\n\nclass TTLCache:\n    def __init__(self, capacity: int, ttl: float, clock: Callable[[], float] = time.monotonic):\n        if capacity < 1:\n            raise ValueError(\"Capacity must be at least 1\")\n        self.capacity = capacity\n        self.ttl = ttl\n        self.clock = clock\n        self.cache = {}  # key -> (value, expiry_time)\n        self.access_order = OrderedDict()  # key -> None (for LRU tracking)\n    \n    def _cleanup_expired(self):\n        now = self.clock()\n        # Remove expired entries\n        expired_keys = [key for key, (_, expiry) in self.cache.items() if now >= expiry]\n        for key in expired_keys:\n            del self.cache[key]\n            self.access_order.pop(key, None)\n    \n    def _evict_lru(self):\n        # Remove the least recently used entry (the first one in access_order)\n        if self.access_order:\n            lru_key = next(iter(self.access_order))\n            del self.cache[lru_key]\n            self.access_order.pop(lru_key)\n    \n    def get(self, key: Any, default=None) -> Any:\n        if key not in self.cache:\n            return default\n        \n        value, expiry = self.cache[key]\n        now = self.clock()\n        \n        if now >= expiry:\n            # Entry expired, remove it\n            del self.cache[key]\n            self.access_order.pop(key, None)\n            return default\n        \n        # Mark as most recently used\n        self.access_order.move_to_end(key)\n        return value\n    \n    def set(self, key: Any, value: Any) -> None:\n        now = self.clock()\n        expiry = now + self.ttl\n        \n        if key in self.cache:\n            # Update existing entry\n            self.cache[key] = (value, expiry)\n            self.access_order.move_to_end(key)\n        else:\n            # Check if we need to make space\n            if len(self.cache) >= self.capacity:\n                self._cleanup_expired()\n                if len(self.cache) >= self.capacity:\n                    self._evict_lru()\n            \n            # Add new entry\n            self.cache[key] = (value, expiry)\n            self.access_order[key] = None\n    \n    def __len__(self) -> int:\n        self._cleanup_expired()\n        return len(self.cache)\n    \n    def __contains__(self, key: Any) -> bool:\n        if key not in self.cache:\n            return False\n        now = self.clock()\n        _, expiry = self.cache[key]\n        return now < expiry\n```",
+  "reasoning": ""
+}

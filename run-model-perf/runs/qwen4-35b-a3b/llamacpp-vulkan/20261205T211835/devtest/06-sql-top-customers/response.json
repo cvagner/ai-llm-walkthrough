@@ -1,0 +1,22 @@
+{
+  "model": "qwen4-35b-a3b",
+  "sampling": {
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20
+  },
+  "elapsed_s": 61.40241005500138,
+  "error": null,
+  "usage": {
+    "completion_tokens": 589,
+    "prompt_tokens": 278,
+    "total_tokens": 867,
+    "prompt_tokens_details": {
+      "cached_tokens": 13
+    }
+  },
+  "finish_reason": "stop",
+  "tool_calls": [],
+  "content": "```sql\nWITH paid_totals AS (\n    SELECT o.customer_id            AS customer_id,\n           SUM(ol.qty * ol.unit_price) AS total\n    FROM orders AS o\n    JOIN order_lines AS ol ON ol.order_id = o.id\n    WHERE o.status = 'paid'\n      AND o.ordered_at >= '2025-01-01'\n      AND o.ordered_at <= '2025-12-31'\n    GROUP BY o.customer_id\n),\nranked AS (\n    SELECT c.country            AS country,\n           c.name               AS customer,\n           c.id                 AS customer_id,\n           ROUND(p.total, 2)    AS total,\n           ROW_NUMBER() OVER (\n               PARTITION BY c.country\n               ORDER BY p.total DESC, c.id ASC\n           )                    AS rn\n    FROM paid_totals AS p\n    JOIN customers  AS c ON c.id = p.customer_id\n)\nSELECT country,\n       customer,\n       total\nFROM ranked\nWHERE rn = 1\nORDER BY total DESC, country ASC;\n```",
+  "reasoning": "We need a single SQL query. Use CTE computing totals per customer, then rank with ROW_NUMBER over (partition by country order by total desc, id asc), pick rn=1.\n\nNote: rounding to 2 decimals — total should be rounded. But ordering by total descending — order by rounded total probably fine. Let's round in the CTE final select.\n\nCareful: ties on total — smallest id wins. Use ROW_NUMBER.\n\nLet's write:\n\nWITH paid AS (\n  SELECT o.customer_id, SUM(ol.qty * ol.unit_price) AS total\n  FROM orders o JOIN order_lines ol ON ol.order_id = o.id\n  WHERE o.status = 'paid' AND o.ordered_at >= '2025-01-01' AND o.ordered_at < '2026-01-01'\n  GROUP BY o.customer_id\n),\nranked AS (\n  SELECT c.country, c.name AS customer, c.id AS customer_id, ROUND(p.total, 2) AS total,\n         ROW_NUMBER() OVER (PARTITION BY c.country ORDER BY p.total DESC, c.id ASC) AS rn\n  FROM paid p JOIN customers c ON c.id = p.customer_id\n)\nSELECT country, customer, total FROM ranked WHERE rn = 1\nORDER BY total DESC, country ASC;\n\nNote ordered_at is TEXT ISO date, so string comparison works. Use LIKE '2025%' alternatively. I'll use BETWEEN '2025-01-01' AND '2025-12-31'.\n\nOutput exactly one fenced code block with sql."
+}

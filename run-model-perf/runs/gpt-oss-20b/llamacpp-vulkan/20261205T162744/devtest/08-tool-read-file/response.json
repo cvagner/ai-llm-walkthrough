@@ -1,0 +1,26 @@
+{
+  "model": "gpt-oss-20b",
+  "sampling": {
+    "temperature": 1.0,
+    "top_p": 1.0
+  },
+  "elapsed_s": 3.545886817999417,
+  "error": null,
+  "usage": {
+    "completion_tokens": 38,
+    "prompt_tokens": 241,
+    "total_tokens": 279,
+    "prompt_tokens_details": {
+      "cached_tokens": 57
+    }
+  },
+  "finish_reason": "tool_calls",
+  "tool_calls": [
+    {
+      "name": "read_file",
+      "arguments": "{\"path\":\"tests/test_vat.py\"}"
+    }
+  ],
+  "content": "",
+  "reasoning": "We need to read tests/test_vat.py."
+}

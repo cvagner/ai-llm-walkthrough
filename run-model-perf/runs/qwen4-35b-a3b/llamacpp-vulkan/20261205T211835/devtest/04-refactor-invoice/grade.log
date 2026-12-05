@@ -1,0 +1,15 @@
+..F
+======================================================================
+FAIL: test_random_equivalence (__main__.T.test_random_equivalence)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmpvxzjs45e/hidden_test.py", line 35, in test_random_equivalence
+    self.assertEqual(compute_total(lines, coupon), ref(lines, coupon), (lines, coupon))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 816.24 != 816.23 : ([{'cat': 'toy', 'qty': 2, 'price': 36.02}, {'cat': 'tool', 'qty': 10, 'price': 6.36}, {'cat': 'food', 'qty': 5, 'price': 25.16}, {'cat': 'tool', 'qty': 7, 'price': 39.79}, {'cat': 'tool', 'qty': 8, 'price': 20.47}], 'WELCOME10')
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+FAILED (failures=1)
+

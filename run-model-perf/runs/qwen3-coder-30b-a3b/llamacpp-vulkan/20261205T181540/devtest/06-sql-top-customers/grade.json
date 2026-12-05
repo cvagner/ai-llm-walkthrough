@@ -1,0 +1,8 @@
+{
+  "task": "06-sql-top-customers",
+  "title": "Écrire une requête SQL (SQLite)",
+  "kind": "sql",
+  "passed": true,
+  "elapsed_s": 16.185398327001167,
+  "completion_tokens": 189
+}

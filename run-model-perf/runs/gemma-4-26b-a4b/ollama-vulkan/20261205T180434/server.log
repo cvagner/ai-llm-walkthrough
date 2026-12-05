@@ -1,0 +1,303 @@
+engine-1  | Couldn't find '/tmp/.ollama/id_ed25519'. Generating new private key.
+engine-1  | Your new public key is: 
+engine-1  | 
+engine-1  | ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGFCgD6uTarizuAyzq6PmO/+L5qb98xFkcbpQCLfpU8q
+engine-1  | 
+engine-1  | time=2026-12-05T17:06:25.093Z level=INFO source=routes.go:2514 msg="server config" env="map[CUDA_VISIBLE_DEVICES: GGML_VK_VISIBLE_DEVICES: GPU_DEVICE_ORDINAL: HIP_VISIBLE_DEVICES: HSA_OVERRIDE_GFX_VERSION: HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:16384 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:INFO OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:3221225472 OLLAMA_HOST:http://0.0.0.0:11434 OLLAMA_IGPU_ENABLE:1 OLLAMA_KEEP_ALIVE:2562047h47m16.854775807s OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY: OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:/data/models OLLAMA_NOHISTORY:false OLLAMA_NOPRUNE:false OLLAMA_NO_CLOUD:false OLLAMA_NUM_PARALLEL:0 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false OLLAMA_VULKAN:true ROCR_VISIBLE_DEVICES: http_proxy: https_proxy: no_proxy:]"
+engine-1  | time=2026-12-05T17:06:25.093Z level=INFO source=routes.go:2516 msg="Ollama cloud disabled: false"
+engine-1  | time=2026-12-05T17:06:25.094Z level=INFO source=images.go:1033 msg="total blobs: 0"
+engine-1  | time=2026-12-05T17:06:25.094Z level=INFO source=images.go:1042 msg="total unused blobs removed: 0"
+engine-1  | time=2026-12-05T17:06:25.094Z level=INFO source=routes.go:2574 msg="Listening on [::]:11434 (version 0.40.21)"
+engine-1  | time=2026-12-05T17:06:25.095Z level=INFO source=runner.go:60 msg="discovering available GPUs..."
+engine-1  | time=2026-12-05T17:06:25.328Z level=INFO source=model_recommendations.go:177 msg="model recommendations cache sleep scheduled" wait=3h34m22.880093508s consecutive_failures=0
+engine-1  | time=2026-12-05T17:06:25.465Z level=INFO source=types.go:32 msg="inference compute" id=0 filter_id=0 library=Vulkan compute=0.0 name=Vulkan0 description="AMD Radeon 780M Graphics (RADV PHOENIX)" libdirs=ollama,vulkan driver=0.0 pci_id=0000:c1:00.0 type=iGPU total="15.6 GiB" available="15.0 GiB"
+engine-1  | time=2026-12-05T17:06:25.465Z level=INFO source=routes.go:2624 msg="vram-based default context" total_vram="12.6 GiB" default_num_ctx=4096
+engine-1  | [GIN] 2026/12/05 - 17:06:30 | 200 | 39.182µs |       127.0.0.1 | HEAD     "/"
+engine-1  | [GIN] 2026/12/05 - 17:06:30 | 200 |   2.58ms |       127.0.0.1 | GET      "/api/tags"
+engine-1  | [GIN] 2026/12/05 - 17:06:40 | 200 | 20.184µs |       127.0.0.1 | HEAD     "/"
+engine-1  | [GIN] 2026/12/05 - 17:06:40 | 200 |   74.8µs |       127.0.0.1 | GET      "/api/tags"
+engine-1  | [GIN] 2026/12/05 - 17:06:45 | 200 | 39.181µs |       127.0.0.1 | HEAD     "/"
+engine-1  | [GIN] 2026/12/05 - 17:06:45 | 200 |  26.12µs |       127.0.0.1 | HEAD     "/api/blobs/sha256:fe7b15f25107168661ceef57759a0bca447a7c48beecf6be471f926a4857a744"
+engine-1  | [GIN] 2026/12/05 - 17:06:45 | 404 | 43.931µs |       127.0.0.1 | HEAD     "/api/blobs/sha256:3eca3b8f6d7baf218a7dd6bba5fb59a56ee25fe2d567b6f5f589b4f697eca51d"
+engine-1  | [GIN] 2026/12/05 - 17:06:50 | 200 | 29.683µs |       127.0.0.1 | HEAD     "/"
+engine-1  | [GIN] 2026/12/05 - 17:06:50 | 200 | 115.17µs |       127.0.0.1 | GET      "/api/tags"
+engine-1  | [GIN] 2026/12/05 - 17:07:00 | 200 | 21.371µs |       127.0.0.1 | HEAD     "/"
+engine-1  | [GIN] 2026/12/05 - 17:07:00 | 200 |  79.55µs |       127.0.0.1 | GET      "/api/tags"
+engine-1  | [GIN] 2026/12/05 - 17:07:05 | 200 |  685.2ms |       127.0.0.1 | POST     "/api/create"
+engine-1  | [GIN] 2026/12/05 - 17:07:05 | 200 | 27.309µs |       127.0.0.1 | HEAD     "/"
+engine-1  | [GIN] 2026/12/05 - 17:07:05 | 200 | 139.99ms |       127.0.0.1 | POST     "/api/show"
+engine-1  | time=2026-12-05T17:07:05.797Z level=INFO source=server.go:108 msg="using llama-server for model" model=/data/models/blobs/sha256-3eca3b8f6d7baf218a7dd6bba5fb59a56ee25fe2d567b6f5f589b4f697eca51d
+engine-1  | time=2026-12-05T17:07:05.797Z level=INFO source=llama_server.go:494 msg="starting llama-server" cmd="/usr/lib/ollama/llama-server --model /data/models/blobs/sha256-3eca3b8f6d7baf218a7dd6bba5fb59a56ee25fe2d567b6f5f589b4f697eca51d --port 42753 --host 127.0.0.1 --no-webui --offline -c 16384 -np 1 --log-verbosity 4 --no-log-prefix --no-log-timestamps --no-jinja --chat-template chatml --load-mode mmap --flash-attn auto -b 512 -ub 512 --context-shift --keep 4"
+engine-1  | time=2026-12-05T17:07:05.798Z level=INFO source=sched.go:657 msg="system memory" total="26.0 GiB" free="7.7 GiB" free_swap="7.0 GiB"
+engine-1  | time=2026-12-05T17:07:05.798Z level=INFO source=sched.go:664 msg="gpu memory" id=0 library=Vulkan available="11.5 GiB" free="15.0 GiB" minimum="457.0 MiB" overhead="3.0 GiB"
+engine-1  | time=2026-12-05T17:07:05.798Z level=INFO source=llama_server.go:1147 msg="loading model via llama-server" model=/data/models/blobs/sha256-3eca3b8f6d7baf218a7dd6bba5fb59a56ee25fe2d567b6f5f589b4f697eca51d
+engine-1  | time=2026-12-05T17:07:05.798Z level=INFO source=llama_server.go:1400 msg="waiting for llama-server to start responding"
+engine-1  | time=2026-12-05T17:07:05.798Z level=INFO source=llama_server.go:1455 msg="waiting for llama-server to become available" status="llm server not responding"
+engine-1  | srv  llama_server: initializing ...
+engine-1  | load_backend: loaded CPU backend from /usr/lib/ollama/libggml-cpu-zen4.so
+engine-1  | load_backend: loaded Vulkan backend from /usr/lib/ollama/vulkan/libggml-vulkan.so
+engine-1  | cmn  common_param: common_params_print_info: build 1 (59b716523) with GNU 13.3.1 for Linux x86_64
+engine-1  | cmn  common_param: common_params_print_info: verbosity = 4 (adjust with the `-lv N` CLI arg)
+engine-1  | cmn  common_param: device_info:
+engine-1  | cmn  common_param:   - CPU     : AMD Ryzen 7 7840U w/ Radeon  780M Graphics (30876 MiB, 30876 MiB free)
+engine-1  | cmn  common_param:   - Vulkan0 : AMD Radeon 780M Graphics (RADV PHOENIX) (15950 MiB, 15337 MiB free)
+engine-1  | cmn  common_param: system_info: n_threads = 8 (n_threads_batch = 8) / 16 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VBMI = 1 | AVX512_VNNI = 1 | AVX512_BF16 = 1 | LLAMAFILE = 1 | REPACK = 1 | 
+engine-1  | srv  init_listene: The UI is disabled
+engine-1  | srv  init_listene: Use --ui/--no-ui (or deprecated --webui/--no-webui) to enable/disable
+engine-1  | srv          init: using 15 threads for HTTP server
+engine-1  | srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+engine-1  | srv    load_model: loading model '/data/models/blobs/sha256-3eca3b8f6d7baf218a7dd6bba5fb59a56ee25fe2d567b6f5f589b4f697eca51d'
+engine-1  | srv    load_model: local path '/data/models/blobs/sha256-3eca3b8f6d7baf218a7dd6bba5fb59a56ee25fe2d567b6f5f589b4f697eca51d'
+engine-1  | cmn  common_fit_a: fitting params to device memory ...
+engine-1  | cmn  common_fit_a: (for bugs during this step try to reproduce them with -fit off, or provide --verbose logs if the bug only occurs with -fit on)
+engine-1  | common_params_fit_impl: getting device memory data for initial parameters:
+engine-1  | time=2026-12-05T17:07:06.050Z level=INFO source=llama_server.go:1455 msg="waiting for llama-server to become available" status="llm server loading model"
+engine-1  | common_memory_breakdown_print: | memory breakdown [MiB]                     | total    free     self   model   context   compute    unaccounted |
+engine-1  | common_memory_breakdown_print: |   - Vulkan0 (780M Graphics (RADV PHOENIX)) | 15950 = 15336 + (14491 = 13755 +     620 +     116) +      -13877 |
+engine-1  | common_memory_breakdown_print: |   - Host                                   |                    617 =   577 +       0 +      39                |
+engine-1  | common_params_fit_impl: projected to use 14491 MiB of device memory vs. 15336 MiB of free device memory
+engine-1  | common_params_fit_impl: cannot meet free memory target of 1024 MiB, need to reduce device memory by 179 MiB
+engine-1  | common_params_fit_impl: context size set by user to 16384 -> no change
+engine-1  | common_params_fit_impl: getting device memory data with all MoE tensors moved to system memory:
+engine-1  | common_memory_breakdown_print: | memory breakdown [MiB]                     | total    free     self   model   context   compute    unaccounted |
+engine-1  | common_memory_breakdown_print: |   - Vulkan0 (780M Graphics (RADV PHOENIX)) | 15950 = 15336 + ( 2577 =  1504 +     620 +     453) +       -1963 |
+engine-1  | common_memory_breakdown_print: |   - Host                                   |                  12868 = 12828 +       0 +      39                |
+engine-1  | common_params_fit_impl: with only dense weights in device memory there is a total surplus of 11734 MiB
+engine-1  | common_params_fit_impl: id=0, target=14312 MiB
+engine-1  | common_memory_breakdown_print: | memory breakdown [MiB]                     | total    free     self   model   context   compute    unaccounted |
+engine-1  | common_memory_breakdown_print: |   - Vulkan0 (780M Graphics (RADV PHOENIX)) | 15950 = 15337 + (  345 =     0 +       0 +     345) +         267 |
+engine-1  | common_memory_breakdown_print: |   - Host                                   |                  14415 = 13756 +     620 +      39                |
+engine-1  | common_params_fit_impl: memory for test allocation by device:
+engine-1  | common_params_fit_impl: id=0, n_layer= 0, n_part= 0, overflow_type=4, mem=   345 MiB
+engine-1  | common_params_fit_impl: filling dense-only layers back-to-front:
+engine-1  | common_memory_breakdown_print: | memory breakdown [MiB]                     | total    free     self   model   context   compute    unaccounted |
+engine-1  | common_memory_breakdown_print: |   - Vulkan0 (780M Graphics (RADV PHOENIX)) | 15950 = 15336 + ( 2985 =  1912 +     620 +     453) +       -2371 |
+engine-1  | common_memory_breakdown_print: |   - Host                                   |                  12460 = 12420 +       0 +      39                |
+engine-1  | common_params_fit_impl: memory for test allocation by device:
+engine-1  | common_params_fit_impl: id=0, n_layer=31, n_part=30, overflow_type=4, mem=  2985 MiB
+engine-1  | common_params_fit_impl: set ngl_per_device[0].n_layer=31
+engine-1  | common_params_fit_impl:   - Vulkan0 (AMD Radeon 780M Graphics (RADV PHOENIX)): 31 layers,   2985 MiB used,  12350 MiB free
+engine-1  | common_params_fit_impl: converting dense-only layers to full layers and filling them front-to-back with overflow to next device/system memory:
+engine-1  | common_memory_breakdown_print: | memory breakdown [MiB]                     | total    free     self   model   context   compute    unaccounted |
+engine-1  | common_memory_breakdown_print: |   - Vulkan0 (780M Graphics (RADV PHOENIX)) | 15950 = 15336 + (14491 = 13755 +     620 +     116) +      -13877 |
+engine-1  | common_memory_breakdown_print: |   - Host                                   |                    617 =   577 +       0 +      39                |
+engine-1  | common_params_fit_impl: memory for test allocation by device:
+engine-1  | common_params_fit_impl: id=0, n_layer=31, n_part= 0, overflow_type=4, mem= 14491 MiB
+engine-1  | common_memory_breakdown_print: | memory breakdown [MiB]                     | total    free     self   model   context   compute    unaccounted |
+engine-1  | common_memory_breakdown_print: |   - Vulkan0 (780M Graphics (RADV PHOENIX)) | 15950 = 15336 + (14491 = 13755 +     620 +     116) +      -13877 |
+engine-1  | common_memory_breakdown_print: |   - Host                                   |                    617 =   577 +       0 +      39                |
+engine-1  | common_params_fit_impl: memory for test allocation by device:
+engine-1  | common_params_fit_impl: id=0, n_layer=31, n_part= 1, overflow_type=4, mem= 14491 MiB
+engine-1  | common_params_fit_impl: set ngl_per_device_high[0].(n_layer, n_part)=(31, 1), id_dense_start_high=0
+engine-1  | common_memory_breakdown_print: | memory breakdown [MiB]                     | total    free     self   model   context   compute    unaccounted |
+engine-1  | common_memory_breakdown_print: |   - Vulkan0 (780M Graphics (RADV PHOENIX)) | 15950 = 15336 + (14083 = 13346 +     620 +     116) +      -13469 |
+engine-1  | common_memory_breakdown_print: |   - Host                                   |                   1025 =   985 +       0 +      39                |
+engine-1  | common_params_fit_impl: memory for test allocation by device:
+engine-1  | common_params_fit_impl: id=0, n_layer=31, n_part= 2, overflow_type=4, mem= 14083 MiB
+engine-1  | common_params_fit_impl: set ngl_per_device[0].(n_layer, n_part)=(31, 2), id_dense_start=0
+engine-1  | common_params_fit_impl: trying to fit one extra layer with overflow_type=LAYER_FRACTION_UP
+engine-1  | common_memory_breakdown_print: | memory breakdown [MiB]                     | total    free     self   model   context   compute    unaccounted |
+engine-1  | common_memory_breakdown_print: |   - Vulkan0 (780M Graphics (RADV PHOENIX)) | 15950 = 15336 + (14075 = 13339 +     620 +     116) +      -13461 |
+engine-1  | common_memory_breakdown_print: |   - Host                                   |                   1033 =   993 +       0 +      39                |
+engine-1  | common_params_fit_impl: memory for test allocation by device:
+engine-1  | common_params_fit_impl: id=0, n_layer=31, n_part= 2, overflow_type=2, mem= 14075 MiB
+engine-1  | common_params_fit_impl: set ngl_per_device[0].(n_layer, n_part, overflow_type)=(31, 2, UP), id_dense_start=0
+engine-1  | common_params_fit_impl: trying to fit one extra layer with overflow_type=LAYER_FRACTION_GATE
+engine-1  | common_memory_breakdown_print: | memory breakdown [MiB]                     | total    free     self   model   context   compute    unaccounted |
+engine-1  | common_memory_breakdown_print: |   - Vulkan0 (780M Graphics (RADV PHOENIX)) | 15950 = 15336 + (14352 = 13616 +     620 +     116) +      -13738 |
+engine-1  | common_memory_breakdown_print: |   - Host                                   |                    756 =   716 +       0 +      39                |
+engine-1  | common_params_fit_impl: memory for test allocation by device:
+engine-1  | common_params_fit_impl: id=0, n_layer=31, n_part= 2, overflow_type=3, mem= 14352 MiB
+engine-1  | common_params_fit_impl:   - Vulkan0 (AMD Radeon 780M Graphics (RADV PHOENIX)): 31 layers ( 2 overflowing),  14075 MiB used,   1260 MiB free
+engine-1  | common_fit_params: successfully fit params to free device memory
+engine-1  | common_fit_params: fitting params to free memory took 2.89 seconds
+engine-1  | llama_model_loader: loaded meta data with 52 key-value pairs and 658 tensors from /data/models/blobs/sha256-3eca3b8f6d7baf218a7dd6bba5fb59a56ee25fe2d567b6f5f589b4f697eca51d (version GGUF V3 (latest))
+engine-1  | llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+engine-1  | llama_model_loader: - kv   0:                       general.architecture str              = gemma4
+engine-1  | llama_model_loader: - kv   1:                               general.type str              = model
+engine-1  | llama_model_loader: - kv   2:                     general.sampling.top_k i32              = 64
+engine-1  | llama_model_loader: - kv   3:                     general.sampling.top_p f32              = 0.950000
+engine-1  | llama_model_loader: - kv   4:                      general.sampling.temp f32              = 1.000000
+engine-1  | llama_model_loader: - kv   5:                               general.name str              = Hf
+engine-1  | llama_model_loader: - kv   6:                         general.size_label str              = 128x2.6B
+engine-1  | llama_model_loader: - kv   7:                            general.license str              = apache-2.0
+engine-1  | llama_model_loader: - kv   8:                       general.license.link str              = https://ai.google.dev/gemma/docs/gemm...
+engine-1  | llama_model_loader: - kv   9:                   general.base_model.count u32              = 1
+engine-1  | llama_model_loader: - kv  10:                  general.base_model.0.name str              = Gemma 4 26B A4B It
+engine-1  | llama_model_loader: - kv  11:          general.base_model.0.organization str              = Google
+engine-1  | llama_model_loader: - kv  12:              general.base_model.0.repo_url str              = https://huggingface.co/google/gemma-4...
+engine-1  | llama_model_loader: - kv  13:                               general.tags arr[str,1]       = ["image-text-to-text"]
+engine-1  | llama_model_loader: - kv  14:                         gemma4.block_count u32              = 30
+engine-1  | llama_model_loader: - kv  15:                      gemma4.context_length u32              = 262144
+engine-1  | llama_model_loader: - kv  16:                    gemma4.embedding_length u32              = 2816
+engine-1  | llama_model_loader: - kv  17:                 gemma4.feed_forward_length u32              = 2112
+engine-1  | llama_model_loader: - kv  18:                gemma4.attention.head_count u32              = 16
+engine-1  | llama_model_loader: - kv  19:             gemma4.attention.head_count_kv arr[i32,30]      = [8, 8, 8, 8, 8, 2, 8, 8, 8, 8, 8, 2, ...
+engine-1  | llama_model_loader: - kv  20:                      gemma4.rope.freq_base f32              = 1000000.000000
+engine-1  | llama_model_loader: - kv  21:                  gemma4.rope.freq_base_swa f32              = 10000.000000
+engine-1  | llama_model_loader: - kv  22:    gemma4.attention.layer_norm_rms_epsilon f32              = 0.000001
+engine-1  | llama_model_loader: - kv  23:                        gemma4.expert_count u32              = 128
+engine-1  | llama_model_loader: - kv  24:                   gemma4.expert_used_count u32              = 8
+engine-1  | llama_model_loader: - kv  25:                gemma4.attention.key_length u32              = 512
+engine-1  | llama_model_loader: - kv  26:              gemma4.attention.value_length u32              = 512
+engine-1  | llama_model_loader: - kv  27:             gemma4.final_logit_softcapping f32              = 30.000000
+engine-1  | llama_model_loader: - kv  28:            gemma4.attention.sliding_window u32              = 1024
+engine-1  | llama_model_loader: - kv  29:          gemma4.attention.shared_kv_layers u32              = 0
+engine-1  | llama_model_loader: - kv  30:    gemma4.embedding_length_per_layer_input u32              = 0
+engine-1  | llama_model_loader: - kv  31:    gemma4.attention.sliding_window_pattern arr[bool,30]     = [true, true, true, true, true, false,...
+engine-1  | llama_model_loader: - kv  32:            gemma4.attention.key_length_swa u32              = 256
+engine-1  | llama_model_loader: - kv  33:          gemma4.attention.value_length_swa u32              = 256
+engine-1  | llama_model_loader: - kv  34:          gemma4.expert_feed_forward_length u32              = 704
+engine-1  | llama_model_loader: - kv  35:                gemma4.rope.dimension_count u32              = 512
+engine-1  | llama_model_loader: - kv  36:            gemma4.rope.dimension_count_swa u32              = 256
+engine-1  | llama_model_loader: - kv  37:                       tokenizer.ggml.model str              = gemma4
+engine-1  | llama_model_loader: - kv  38:                      tokenizer.ggml.tokens arr[str,262144]  = ["<pad>", "<eos>", "<bos>", "<unk>", ...
+engine-1  | llama_model_loader: - kv  39:                      tokenizer.ggml.scores arr[f32,262144]  = [-1000.000000, -1000.000000, -1000.00...
+engine-1  | llama_model_loader: - kv  40:                  tokenizer.ggml.token_type arr[i32,262144]  = [3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, ...
+engine-1  | llama_model_loader: - kv  41:                      tokenizer.ggml.merges arr[str,514906]  = ["\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n \n", ...
+engine-1  | llama_model_loader: - kv  42:                tokenizer.ggml.bos_token_id u32              = 2
+engine-1  | llama_model_loader: - kv  43:                tokenizer.ggml.eos_token_id u32              = 1
+engine-1  | llama_model_loader: - kv  44:            tokenizer.ggml.unknown_token_id u32              = 3
+engine-1  | llama_model_loader: - kv  45:            tokenizer.ggml.padding_token_id u32              = 0
+engine-1  | llama_model_loader: - kv  46:               tokenizer.ggml.mask_token_id u32              = 4
+engine-1  | llama_model_loader: - kv  47:                    tokenizer.chat_template str              = {#\n  Template: Google Gemma 4 Canonic...
+engine-1  | llama_model_loader: - kv  48:            tokenizer.ggml.add_space_prefix bool             = false
+engine-1  | llama_model_loader: - kv  49:               tokenizer.ggml.add_bos_token bool             = true
+engine-1  | llama_model_loader: - kv  50:               general.quantization_version u32              = 2
+engine-1  | llama_model_loader: - kv  51:                          general.file_type u32              = 2
+engine-1  | llama_model_loader: - type  f32:  392 tensors
+engine-1  | llama_model_loader: - type q4_0:  265 tensors
+engine-1  | llama_model_loader: - type q6_K:    1 tensors
+engine-1  | print_info: file format = GGUF V3 (latest)
+engine-1  | print_info: file type   = Q4_0
+engine-1  | print_info: file size   = 13.43 GiB (4.57 BPW) 
+engine-1  | llama_prepare_model_devices: using device Vulkan0 (AMD Radeon 780M Graphics (RADV PHOENIX)) (0000:c1:00.0) - 15337 MiB free
+engine-1  | load: 0 unused tokens
+engine-1  | load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+engine-1  | load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+engine-1  | load: printing all EOG tokens:
+engine-1  | load:   - 1 ('<eos>')
+engine-1  | load:   - 50 ('<|tool_response>')
+engine-1  | load:   - 106 ('<turn|>')
+engine-1  | load:   - 212 ('</s>')
+engine-1  | load: '</s>' is a normal token here, removing it from EOG list
+engine-1  | load: special tokens cache size = 24
+engine-1  | load: token to piece cache size = 1.9445 MB
+engine-1  | print_info: arch                  = gemma4
+engine-1  | print_info: vocab_only            = 0
+engine-1  | print_info: no_alloc              = 0
+engine-1  | print_info: n_ctx_train           = 262144
+engine-1  | print_info: n_embd_inp            = 2816
+engine-1  | print_info: n_embd                = 2816
+engine-1  | print_info: n_embd_out            = 2816
+engine-1  | print_info: n_layer               = 30
+engine-1  | print_info: n_layer_all           = 30
+engine-1  | print_info: n_head                = 16
+engine-1  | print_info: n_head_kv             = [8, 8, 8, 8, 8, 2, 8, 8, 8, 8, 8, 2, 8, 8, 8, 8, 8, 2, 8, 8, 8, 8, 8, 2, 8, 8, 8, 8, 8, 2]
+engine-1  | print_info: n_rot                 = 512
+engine-1  | print_info: n_swa                 = 1024
+engine-1  | print_info: is_swa_any            = 1
+engine-1  | print_info: non_causal_type       = 1
+engine-1  | print_info: n_embd_head_k         = 512
+engine-1  | print_info: n_embd_head_v         = 512
+engine-1  | print_info: n_gqa                 = [2, 2, 2, 2, 2, 8, 2, 2, 2, 2, 2, 8, 2, 2, 2, 2, 2, 8, 2, 2, 2, 2, 2, 8, 2, 2, 2, 2, 2, 8]
+engine-1  | print_info: n_embd_k_gqa          = [2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024]
+engine-1  | print_info: n_embd_v_gqa          = [2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024]
+engine-1  | print_info: f_norm_eps            = 0.0e+00
+engine-1  | print_info: f_norm_rms_eps        = 1.0e-06
+engine-1  | print_info: f_clamp_kqv           = 0.0e+00
+engine-1  | print_info: f_max_alibi_bias      = 0.0e+00
+engine-1  | print_info: f_logit_scale         = 0.0e+00
+engine-1  | print_info: f_attn_scale          = 1.0e+00
+engine-1  | print_info: f_attn_value_scale    = 0.0000
+engine-1  | print_info: n_ff                  = 2112
+engine-1  | print_info: n_expert              = 128
+engine-1  | print_info: n_expert_used         = 8
+engine-1  | print_info: n_expert_groups       = 0
+engine-1  | print_info: n_group_used          = 0
+engine-1  | print_info: causal attn           = 1
+engine-1  | print_info: pooling type          = -1
+engine-1  | print_info: rope type             = 2
+engine-1  | print_info: rope scaling          = linear
+engine-1  | print_info: freq_base_train       = 1000000.0
+engine-1  | print_info: freq_scale_train      = 1
+engine-1  | print_info: freq_base_swa         = 10000.0
+engine-1  | print_info: freq_scale_swa        = 1
+engine-1  | print_info: n_embd_head_k_swa     = 256
+engine-1  | print_info: n_embd_head_v_swa     = 256
+engine-1  | print_info: n_rot_swa             = 256
+engine-1  | print_info: n_ctx_orig_yarn       = 262144
+engine-1  | print_info: rope_yarn_log_mul     = 0.0000
+engine-1  | print_info: rope_finetuned        = unknown
+engine-1  | print_info: model type            = 26B.A4B
+engine-1  | print_info: model params          = 25.23 B
+engine-1  | print_info: general.name          = Hf
+engine-1  | print_info: vocab type            = BPE
+engine-1  | print_info: n_vocab               = 262144
+engine-1  | print_info: n_merges              = 514906
+engine-1  | print_info: BOS token             = 2 '<bos>'
+engine-1  | print_info: EOS token             = 1 '<eos>'
+engine-1  | print_info: UNK token             = 3 '<unk>'
+engine-1  | print_info: PAD token             = 0 '<pad>'
+engine-1  | print_info: MASK token            = 4 '<mask>'
+engine-1  | print_info: LF token              = 107 '
+engine-1  | '
+engine-1  | print_info: EOG token             = 1 '<eos>'
+engine-1  | print_info: EOG token             = 50 '<|tool_response>'
+engine-1  | print_info: EOG token             = 106 '<turn|>'
+engine-1  | print_info: max token length      = 93
+engine-1  | load_tensors: loading model tensors, this can take a while... (load_mode = mmap)
+engine-1  | llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+engine-1  | time=2026-12-05T17:07:09.269Z level=INFO source=llama_server.go:1455 msg="waiting for llama-server to become available" status="llm server not responding"
+engine-1  | time=2026-12-05T17:07:09.534Z level=INFO source=llama_server.go:1455 msg="waiting for llama-server to become available" status="llm server loading model"
+engine-1  | [GIN] 2026/12/05 - 17:07:10 | 200 |  30.87µs |       127.0.0.1 | HEAD     "/"
+engine-1  | [GIN] 2026/12/05 - 17:07:10 | 200 |   1.24ms |       127.0.0.1 | GET      "/api/tags"
+engine-1  | load_tensors: offloading output layer to GPU
+engine-1  | load_tensors: offloading 29 repeating layers to GPU
+engine-1  | load_tensors: offloaded 31/31 layers to GPU
+engine-1  | load_tensors:   CPU_Mapped model buffer size =   577.50 MiB
+engine-1  | load_tensors:   CPU_Mapped model buffer size =   416.14 MiB
+engine-1  | load_tensors:      Vulkan0 model buffer size = 13339.22 MiB
+engine-1  | cmn  common_init_: added <eos> logit bias = -inf
+engine-1  | cmn  common_init_: added <|tool_response> logit bias = -inf
+engine-1  | cmn  common_init_: added <turn|> logit bias = -inf
+engine-1  | llama_context: constructing llama_context
+engine-1  | llama_context: n_seq_max             = 1
+engine-1  | llama_context: n_ctx                 = 16384
+engine-1  | llama_context: n_ctx_seq             = 16384
+engine-1  | llama_context: n_batch               = 512
+engine-1  | llama_context: n_ubatch              = 512
+engine-1  | llama_context: causal_attn           = 1
+engine-1  | llama_context: flash_attn            = auto
+engine-1  | llama_context: kv_unified            = false
+engine-1  | llama_context: freq_base             = 1000000.0
+engine-1  | llama_context: freq_scale            = 1
+engine-1  | llama_context: n_rs_seq              = 0
+engine-1  | llama_context: rs_replay             = false
+engine-1  | llama_context: n_outputs_max         = 1
+engine-1  | llama_context: n_outputs_max_per_seq = 1
+engine-1  | llama_context: n_ctx_seq (16384) < n_ctx_train (262144) -- the full capacity of the model will not be utilized
+engine-1  | llama_context: Vulkan_Host  output buffer size =     1.00 MiB
+engine-1  | llama_kv_cache_iswa: creating non-SWA KV cache, size = 16384 cells
+engine-1  | llama_kv_cache:    Vulkan0 KV buffer size =   320.00 MiB
+engine-1  | llama_kv_cache: size =  320.00 MiB ( 16384 cells,   5 layers,  1/1 seqs), K (f16):  160.00 MiB, V (f16):  160.00 MiB
+engine-1  | llama_kv_cache: n_rot_k = 0, n_embd_head_k_all = 512
+engine-1  | llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 512
+engine-1  | llama_kv_cache_iswa: creating     SWA KV cache, size = 1536 cells
+engine-1  | llama_kv_cache:    Vulkan0 KV buffer size =   300.00 MiB
+engine-1  | llama_kv_cache: size =  300.00 MiB (  1536 cells,  25 layers,  1/1 seqs), K (f16):  150.00 MiB, V (f16):  150.00 MiB
+engine-1  | llama_kv_cache: n_rot_k = 0, n_embd_head_k_all = 256
+engine-1  | llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 256
+engine-1  | sched_reserve: reserving ...
+engine-1  | resolve_fused_ops: Flash Attention enabled
+engine-1  | resolve_fused_ops: resolving fused DeepSeek V4 HC support:
+engine-1  | resolve_fused_ops: fused DeepSeek V4 HC pre enabled
+engine-1  | resolve_fused_ops: fused DeepSeek V4 HC comb enabled
+engine-1  | resolve_fused_ops: fused DeepSeek V4 HC post enabled
+engine-1  | sched_reserve:    Vulkan0 compute buffer size =   116.52 MiB
+engine-1  | sched_reserve: Vulkan_Host compute buffer size =    39.54 MiB
+engine-1  | sched_reserve: graph: nodes = 2528, splits = 10, input objects = 4, input tensors = 13
+engine-1  | sched_reserve: reserve took 47.07 ms, sched copies = 1
+engine-1  | cmn          init: llama threadpool init, n_threads = 8
+engine-1  | cmn  common_init_: KV cache shifting is not supported for this context, disabling KV cache shifting
+engine-1  | cmn  common_init_: warming up the model with an empty run - please wait ... (--no-warmup to disable)

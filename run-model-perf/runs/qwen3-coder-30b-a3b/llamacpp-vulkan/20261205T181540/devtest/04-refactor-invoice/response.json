@@ -1,0 +1,22 @@
+{
+  "model": "qwen3-coder-30b-a3b",
+  "sampling": {
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20
+  },
+  "elapsed_s": 21.137307862001762,
+  "error": null,
+  "usage": {
+    "completion_tokens": 248,
+    "prompt_tokens": 331,
+    "total_tokens": 579,
+    "prompt_tokens_details": {
+      "cached_tokens": 38
+    }
+  },
+  "finish_reason": "stop",
+  "tool_calls": [],
+  "content": "```python\ndef compute_total(lines, coupon=None):\n    total = 0\n    for line in lines:\n        if line[\"qty\"] <= 0:\n            raise ValueError(\"bad qty\")\n        price = _calculate_line_price(line)\n        total += price\n    total = _apply_coupon(total, coupon)\n    return round(total, 2)\n\n\ndef _calculate_line_price(line):\n    base_price = line[\"price\"] * line[\"qty\"]\n    category = line[\"cat\"]\n    \n    if category in (\"book\", \"food\"):\n        price_with_tax = base_price * 1.055\n        if category == \"food\" and line[\"qty\"] >= 10:\n            return price_with_tax * 0.9\n        return price_with_tax\n    else:\n        return base_price * 1.2\n\n\ndef _apply_coupon(total, coupon):\n    if coupon is None:\n        return total\n    \n    if coupon == \"WELCOME10\":\n        if total >= 50:\n            return total - 10\n    elif coupon == \"HALF\":\n        return total / 2\n    else:\n        raise ValueError(\"unknown coupon\")\n    \n    return total\n```",
+  "reasoning": ""
+}

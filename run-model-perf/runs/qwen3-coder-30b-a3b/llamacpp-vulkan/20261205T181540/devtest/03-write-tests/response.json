@@ -1,0 +1,22 @@
+{
+  "model": "qwen3-coder-30b-a3b",
+  "sampling": {
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20
+  },
+  "elapsed_s": 49.67303881100088,
+  "error": null,
+  "usage": {
+    "completion_tokens": 608,
+    "prompt_tokens": 383,
+    "total_tokens": 991,
+    "prompt_tokens_details": {
+      "cached_tokens": 38
+    }
+  },
+  "finish_reason": "stop",
+  "tool_calls": [],
+  "content": "```python\nimport unittest\nfrom durations import parse_duration\n\nclass TestParseDuration(unittest.TestCase):\n    def test_single_units(self):\n        self.assertEqual(parse_duration(\"1d\"), 86400)\n        self.assertEqual(parse_duration(\"1h\"), 3600)\n        self.assertEqual(parse_duration(\"1m\"), 60)\n        self.assertEqual(parse_duration(\"1s\"), 1)\n\n    def test_combined_units(self):\n        self.assertEqual(parse_duration(\"1h30m\"), 5400)\n        self.assertEqual(parse_duration(\"2d\"), 172800)\n        self.assertEqual(parse_duration(\"1d2h3m4s\"), 93784)\n\n    def test_ordering(self):\n        self.assertEqual(parse_duration(\"1d2h3m4s\"), 93784)\n        self.assertEqual(parse_duration(\"2h30m\"), 9000)\n        self.assertEqual(parse_duration(\"45s\"), 45)\n\n    def test_empty_input(self):\n        with self.assertRaises(ValueError) as cm:\n            parse_duration(\"\")\n        self.assertEqual(str(cm.exception), \"empty duration\")\n\n    def test_invalid_input(self):\n        with self.assertRaises(ValueError) as cm:\n            parse_duration(\"1x\")\n        self.assertEqual(str(cm.exception), \"invalid duration: '1x'\")\n\n    def test_whitespace_not_allowed(self):\n        with self.assertRaises(ValueError) as cm:\n            parse_duration(\"1h 30m\")\n        self.assertEqual(str(cm.exception), \"invalid duration: '1h 30m'\")\n\n    def test_units_out_of_order(self):\n        with self.assertRaises(ValueError) as cm:\n            parse_duration(\"1m2h\")\n        self.assertEqual(str(cm.exception), \"unit out of order: '1m2h'\")\n\n    def test_invalid_units(self):\n        with self.assertRaises(ValueError) as cm:\n            parse_duration(\"1x\")\n        self.assertEqual(str(cm.exception), \"invalid duration: '1x'\")\n\n    def test_partial_match(self):\n        with self.assertRaises(ValueError) as cm:\n            parse_duration(\"1h30\")\n        self.assertEqual(str(cm.exception), \"invalid duration: '1h30'\")\n\n    def test_multiple_digits(self):\n        self.assertEqual(parse_duration(\"123d45h67m89s\"), 123*86400 + 45*3600 + 67*60 + 89)\n\n    def test_zero_values(self):\n        self.assertEqual(parse_duration(\"0d1h0m0s\"), 3600)\n\n    def test_single_digit(self):\n        self.assertEqual(parse_duration(\"5s\"), 5)\n        self.assertEqual(parse_duration(\"5m\"), 300)\n        self.assertEqual(parse_duration(\"5h\"), 18000)\n        self.assertEqual(parse_duration(\"5d\"), 432000)\n```",
+  "reasoning": ""
+}

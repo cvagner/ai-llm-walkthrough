@@ -1,0 +1,23 @@
+{
+  "model": "gpt-oss-20b",
+  "engine": "ollama-vulkan",
+  "status": "ok",
+  "image": "ollama/ollama:latest",
+  "image_digest": "ollama/ollama@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd",
+  "engine_version": "ollama version is 0.40.21",
+  "gguf": {
+    "repo": "ggml-org/gpt-oss-20b-GGUF",
+    "file": "gpt-oss-20b-MXFP4.gguf",
+    "sha256": "27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901"
+  },
+  "model_source": "gguf importé",
+  "served_model_id": "gpt-oss-20b",
+  "ctx": 16384,
+  "date": "2026-12-05T16:52:50+01:00",
+  "kernel": "7.0.0-44-generic",
+  "platform_profile": "balanced",
+  "on_ac": "1",
+  "gtt_used_mib_after_load": "11998",
+  "mem_available_mib_before": "27332",
+  "gpu_margin_mib": 3072
+}

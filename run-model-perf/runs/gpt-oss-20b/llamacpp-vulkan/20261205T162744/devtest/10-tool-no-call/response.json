@@ -1,0 +1,21 @@
+{
+  "model": "gpt-oss-20b",
+  "sampling": {
+    "temperature": 1.0,
+    "top_p": 1.0
+  },
+  "elapsed_s": 17.009056184997462,
+  "error": null,
+  "usage": {
+    "completion_tokens": 243,
+    "prompt_tokens": 241,
+    "total_tokens": 484,
+    "prompt_tokens_details": {
+      "cached_tokens": 217
+    }
+  },
+  "finish_reason": "stop",
+  "tool_calls": [],
+  "content": "HTTP status code **409 Conflict** means that the request could not be completed because it would create a conflict with the current state of the target resource.  \n\nTypical scenarios where a server returns 409:\n\n- **Duplicate resource creation** – attempting to POST a resource that already exists (e.g., creating a username that’s taken).  \n- **Concurrent modification** – updating a document that has been changed by someone else (optimistic locking), so the client’s version no longer matches.  \n- **Business‑rule conflict** – the operation would violate a rule that the resource must remain in a consistent state (e.g., canceling a reservation that’s already been cancelled).\n\nIn short, 409 signals that the request is syntactically correct but semantically conflicts with the current state of the target resource.",
+  "reasoning": "The user asks: \"Quick question, no need to look at the code: what does the HTTP status code 409 mean?\" They want explanation of 409 status code. Should answer: conflict. Explain when used, typical usage like when a request conflicts with current state of resource, e.g., duplicate resource, version conflict. So answer accordingly."
+}

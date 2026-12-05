@@ -1,0 +1,22 @@
+{
+  "model": "qwen3-coder-30b-a3b",
+  "sampling": {
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20
+  },
+  "elapsed_s": 8.08453460400051,
+  "error": null,
+  "usage": {
+    "completion_tokens": 99,
+    "prompt_tokens": 491,
+    "total_tokens": 590,
+    "prompt_tokens_details": {
+      "cached_tokens": 463
+    }
+  },
+  "finish_reason": "stop",
+  "tool_calls": [],
+  "content": "The HTTP status code 409 (Conflict) indicates that the request could not be completed due to a conflict with the current state of the target resource. This often occurs when a request attempts to modify a resource that has been modified by another process or user in the meantime, or when the server cannot fulfill the request due to a conflict in the request's semantics. It's commonly seen in scenarios like concurrent updates to the same resource or when trying to create a resource that already exists.",
+  "reasoning": ""
+}

@@ -1,0 +1,172 @@
+engine-1  | 2026-12-05 15:53:52.753 [Info] (main) Starting Lemonade Server...
+engine-1  | 2026-12-05 15:53:52.753 [Info] (main)   Version: 2026.50.5
+engine-1  | 2026-12-05 15:53:52.753 [Info] (main)   Cache dir: /data/cache
+engine-1  | 2026-12-05 15:53:52.753 [Info] (main)   Config dir: /data/config
+engine-1  | 2026-12-05 15:53:52.753 [Info] (main)   Port: 13305
+engine-1  | 2026-12-05 15:53:52.753 [Info] (main)   Host: 0.0.0.0
+engine-1  | 2026-12-05 15:53:52.753 [Info] (main)   Log level: info
+engine-1  | 2026-12-05 15:53:52.753 [Info] (main)   Log file mode: auto
+engine-1  | 2026-12-05 15:53:52.753 [Info] (main)   Log max file size: 10 MB
+engine-1  | 2026-12-05 15:53:52.753 [Info] (main)   Log max files: 5
+engine-1  | 2026-12-05 15:53:52.753 [Info] (main)   Extra models dir: /models
+engine-1  | 2026-12-05 15:53:52.753 [Info] (main)   Telemetry: disabled
+engine-1  | 2026-12-05 15:53:52.756 [Info] (ModelManager) Extra models directory set to: /models
+engine-1  | 2026-12-05 15:53:52.757 [Info] (ModelStore) Building models cache...
+engine-1  | 2026-12-05 15:53:52.766 [Info] (ModelManager) Scanning for GGUF models in: /models
+engine-1  | 2026-12-05 15:53:52.766 [Info] (ModelManager) Discovered 3 models from extra directory
+engine-1  | 2026-12-05 15:53:52.806 [Info] (ModelManager) Backend availability:
+engine-1  | 2026-12-05 15:53:52.806 [Info] (ModelManager)   - NPU hardware: Yes
+engine-1  | 2026-12-05 15:53:52.806 [Info] (ModelManager)   - System RAM: 30.1 GB (max model size: 24.1 GB)
+engine-1  | 2026-12-05 15:53:52.806 [Info] (ModelManager)   - Largest memory pool: 15.1
+engine-1  | 2026-12-05 15:53:52.806 [Info] (ModelManager)   - NVIDIA GPU: detection error: No NVIDIA discrete GPU found
+engine-1  | 2026-12-05 15:53:52.864 [Info] (ModelStore) Cache built: 154 total, 3 downloaded
+engine-1  | 2026-12-05 15:53:52.874 [Info] (WebSocket) Configured port: 9000
+engine-1  | 2026-12-05 15:53:52.874 [Warn] (Server) resolution failed for 0.0.0.0 no IPv6 resolution found.
+engine-1  | 2026-12-05 15:53:52.874 [Info] (Server) Host resolution: IPv4=0.0.0.0, IPv6=(none)
+engine-1  | 2026-12-05 15:53:52.874 [Warn] (Server) Serving on non-loopback host '0.0.0.0' without an API key. All endpoints, including the /internal/* control endpoints, are reachable from other machines unauthenticated. Set LEMONADE_API_KEY to secure all endpoints; LEMONADE_ADMIN_API_KEY on its own only secures the /internal/* control endpoints.
+engine-1  | 2026-12-05 15:53:52.875 [Info] (WebSocket) Server started on port 9000
+engine-1  | 2026-12-05 15:53:52.875 [Info] (Server) WebSocket server started on port 9000
+engine-1  | 2026-12-05 15:53:52.876 [Info] (Server) Binding IPv4 HTTP server to 0.0.0.0:13305...
+engine-1  | 2026-12-05 15:53:52.876 [Info] (Server) IPv4 HTTP server listening on 0.0.0.0:13305
+engine-1  | 2026-12-05 15:53:52.886 [Info] (Server) Broadcasting disabled by configuration or CLI option
+engine-1  | 2026-12-05 15:53:58.921 [Info] (Server) Auto-loading model: gpt-oss-20b-MXFP4
+engine-1  | 2026-12-05 15:53:58.921 [Info] (LlamaCpp) Loading model: extra.gpt-oss-20b-MXFP4
+engine-1  | 2026-12-05 15:53:58.921 [Info] (LlamaCpp) Using LlamaCpp Backend: vulkan
+engine-1  | 2026-12-05 15:53:58.922 [Info] (llamacpp Server) Installing llama-server (version: b12973)
+engine-1  | 2026-12-05 15:54:01.183 [Info] (LlamaCpp) Starting llama-server...
+engine-1  | 2026-12-05 15:54:01.184 [Info] (ProcessManager) Process started successfully, PID: 113
+engine-1  | 2026-12-05 15:54:01.184 [Info] (ServerProcess) Started /data/cache/bin/llamacpp/vulkan/llama-server (PID 113)
+engine-1  | Waiting for llama-server to be ready (timeout: 600s)...
+engine-1  | 2026-12-05 15:54:01.192 [Info] (Process) 0.00.001.068 I srv  llama_server: initializing ...
+engine-1  | 2026-12-05 15:54:01.392 [Info] (Process) 0.00.201.266 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+engine-1  | 2026-12-05 15:54:01.393 [Info] (Process) 0.00.202.443 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+engine-1  | 2026-12-05 15:54:01.395 [Info] (Process) 0.00.204.228 I srv    load_model: loading model '/models/gpt-oss-20b-MXFP4.gguf'
+engine-1  | 2026-12-05 15:54:01.937 [Info] (Process) 0.00.746.151 W load: setting token '<|channel|>' (200005) attribute to USER_DEFINED (16), old attributes: 8
+engine-1  | 2026-12-05 15:54:01.937 [Info] (Process) 0.00.746.745 W load: setting token '<|message|>' (200008) attribute to USER_DEFINED (16), old attributes: 8
+engine-1  | 2026-12-05 15:54:01.937 [Info] (Process) 0.00.746.822 W load: setting token '<|constrain|>' (200003) attribute to USER_DEFINED (16), old attributes: 8
+engine-1  | 2026-12-05 15:54:01.941 [Info] (Process) 0.00.750.162 W load: setting token '<|start|>' (200006) attribute to USER_DEFINED (16), old attributes: 8
+engine-1  | 2026-12-05 15:54:01.942 [Info] (Process) 0.00.751.190 W load: special_eog_ids contains both '<|return|>' and '<|call|>', or '<|calls|>' and '<|flush|>' tokens, removing '<|end|>' token from EOG list
+engine-1  | 2026-12-05 15:54:14.685 [Info] (Process) 0.13.494.177 I cmn          init: llama threadpool init, n_threads = 8
+engine-1  | 2026-12-05 15:54:16.965 [Info] (Process) 0.15.774.054 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+engine-1  | 2026-12-05 15:54:16.967 [Info] (Process) 0.15.777.001 I srv  server_run_i: model loaded
+engine-1  | 2026-12-05 15:54:16.968 [Info] (Process) 0.15.777.275 I srv  server_on_li: listening on http://127.0.0.1:8001
+engine-1  | 2026-12-05 15:54:17.023 [Info] (WrappedServer) llama-server is ready at http://127.0.0.1:8001
+engine-1  | 2026-12-05 15:54:17.023 [Info] (BackendWatchdog) Started watchdog for llama-server using http://127.0.0.1:8001/health (streaming=on, non_streaming=on)
+engine-1  | 2026-12-05 15:54:17.023 [Info] (Router) Model loaded successfully. Total loaded: 1
+engine-1  | 2026-12-05 15:54:17.023 [Info] (Server) Model loaded successfully: gpt-oss-20b-MXFP4
+engine-1  | 2026-12-05 15:54:17.027 [Info] (Server) POST /api/v1/chat/completions - Streaming
+engine-1  | 2026-12-05 15:54:17.033 [Info] (Process) 0.15.843.008 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+engine-1  | 2026-12-05 15:54:17.035 [Info] (Process) 0.15.844.120 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+engine-1  | 2026-12-05 15:54:19.193 [Info] (Process) 0.18.002.392 I slot print_timing: id  0 | task 0 | prompt eval time =    1143.43 ms /    70 tokens (   16.33 ms per token,    61.22 tokens per second)
+engine-1  | 2026-12-05 15:54:19.193 [Info] (Process) 0.18.002.398 I slot print_timing: id  0 | task 0 |        eval time =    1014.78 ms /    16 tokens (   67.65 ms per token,    14.78 tokens per second)
+engine-1  | 2026-12-05 15:54:19.193 [Info] (Process) 0.18.002.400 I slot print_timing: id  0 | task 0 |       total time =    2158.21 ms /    86 tokens
+engine-1  | 2026-12-05 15:54:19.193 [Info] (Process) 0.18.002.406 I slot print_timing: id  0 | task 0 |    graphs reused =         15
+engine-1  | 2026-12-05 15:54:19.193 [Info] (Process) 0.18.002.407 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+engine-1  | 2026-12-05 15:54:19.193 [Info] (Process) 0.18.002.446 I slot      release: id  0 | task 0 | stop processing: n_tokens = 85, truncated = 0
+engine-1  | 2026-12-05 15:54:19.194 [Info] (Server) Streaming completed - 200 OK
+engine-1  | 2026-12-05 15:54:19.194 [Info] (Telemetry) Inference completed: model=gpt-oss-20b-MXFP4, tokens=86 (in=70, out=16), ttft=1.143s, tps=14.78
+engine-1  | 2026-12-05 15:54:19.197 [Info] (Server) POST /api/v1/chat/completions - Streaming
+engine-1  | 2026-12-05 15:54:19.205 [Info] (Process) 0.18.014.875 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 85, t_last = 23779985902
+engine-1  | 2026-12-05 15:54:19.208 [Info] (Process) 0.18.017.825 I slot launch_slot_: id  0 | task 19 | processing task, is_child = 0
+engine-1  | 2026-12-05 15:54:28.197 [Info] (Process) 0.27.006.107 I slot print_timing: id  0 | task 19 | n_gen =    100, tg =  14.53 t/s, tg_3s =  14.68 t/s
+engine-1  | 2026-12-05 15:54:31.227 [Info] (Process) 0.30.036.479 I slot print_timing: id  0 | task 19 | n_gen =    144, tg =  14.53 t/s, tg_3s =  14.52 t/s
+engine-1  | 2026-12-05 15:54:34.262 [Info] (Process) 0.33.071.233 I slot print_timing: id  0 | task 19 | n_gen =    188, tg =  14.52 t/s, tg_3s =  14.50 t/s
+engine-1  | 2026-12-05 15:54:37.307 [Info] (Process) 0.36.116.685 I slot print_timing: id  0 | task 19 | n_gen =    232, tg =  14.51 t/s, tg_3s =  14.45 t/s
+engine-1  | 2026-12-05 15:54:38.964 [Info] (Process) 0.37.773.330 I slot print_timing: id  0 | task 19 | prompt eval time =    2176.46 ms /   570 tokens (    3.82 ms per token,   261.89 tokens per second)
+engine-1  | 2026-12-05 15:54:38.964 [Info] (Process) 0.37.773.341 I slot print_timing: id  0 | task 19 |        eval time =   17578.97 ms /   256 tokens (   68.94 ms per token,    14.51 tokens per second)
+engine-1  | 2026-12-05 15:54:38.964 [Info] (Process) 0.37.773.345 I slot print_timing: id  0 | task 19 |       total time =   19755.44 ms /   826 tokens
+engine-1  | 2026-12-05 15:54:38.964 [Info] (Process) 0.37.773.349 I slot print_timing: id  0 | task 19 |    graphs reused =        268
+engine-1  | 2026-12-05 15:54:38.964 [Info] (Process) 0.37.773.352 I slot print_timing: id  0 | task 19 |   graph reallocs =          0    /     0        (same size) / (changed size)
+engine-1  | 2026-12-05 15:54:38.964 [Info] (Process) 0.37.773.436 I slot      release: id  0 | task 19 | stop processing: n_tokens = 885, truncated = 0
+engine-1  | 2026-12-05 15:54:38.965 [Info] (Server) Streaming completed - 200 OK
+engine-1  | 2026-12-05 15:54:38.965 [Info] (Telemetry) Inference completed: model=gpt-oss-20b-MXFP4, tokens=826 (in=570, out=256), ttft=2.176s, tps=14.51
+engine-1  | 2026-12-05 15:54:38.967 [Info] (Server) POST /api/v1/chat/completions - Streaming
+engine-1  | 2026-12-05 15:54:38.989 [Info] (Process) 0.37.798.450 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.108 (> 0.100 thold), f_keep = 0.077
+engine-1  | 2026-12-05 15:54:39.006 [Info] (Process) 0.37.815.496 I slot launch_slot_: id  0 | task 279 | processing task, is_child = 0
+engine-1  | 2026-12-05 15:54:47.949 [Info] (Process) 0.46.758.224 I slot print_timing: id  0 | task 279 | n_gen =    100, tg =  14.41 t/s, tg_3s =  14.55 t/s
+engine-1  | 2026-12-05 15:54:50.982 [Info] (Process) 0.49.791.191 I slot print_timing: id  0 | task 279 | n_gen =    144, tg =  14.44 t/s, tg_3s =  14.51 t/s
+engine-1  | 2026-12-05 15:54:54.014 [Info] (Process) 0.52.823.584 I slot print_timing: id  0 | task 279 | n_gen =    188, tg =  14.45 t/s, tg_3s =  14.51 t/s
+engine-1  | 2026-12-05 15:54:57.050 [Info] (Process) 0.55.859.374 I slot print_timing: id  0 | task 279 | n_gen =    232, tg =  14.46 t/s, tg_3s =  14.49 t/s
+engine-1  | 2026-12-05 15:54:58.707 [Info] (Process) 0.57.516.161 I slot print_timing: id  0 | task 279 | prompt eval time =    2070.71 ms /   572 tokens (    3.62 ms per token,   276.23 tokens per second)
+engine-1  | 2026-12-05 15:54:58.707 [Info] (Process) 0.57.516.171 I slot print_timing: id  0 | task 279 |        eval time =   17629.88 ms /   256 tokens (   69.14 ms per token,    14.46 tokens per second)
+engine-1  | 2026-12-05 15:54:58.707 [Info] (Process) 0.57.516.175 I slot print_timing: id  0 | task 279 |       total time =   19700.59 ms /   828 tokens
+engine-1  | 2026-12-05 15:54:58.707 [Info] (Process) 0.57.516.178 I slot print_timing: id  0 | task 279 |    graphs reused =        521
+engine-1  | 2026-12-05 15:54:58.707 [Info] (Process) 0.57.516.182 I slot print_timing: id  0 | task 279 |   graph reallocs =          0    /     0        (same size) / (changed size)
+engine-1  | 2026-12-05 15:54:58.707 [Info] (Process) 0.57.516.266 I slot      release: id  0 | task 279 | stop processing: n_tokens = 887, truncated = 0
+engine-1  | 2026-12-05 15:54:58.708 [Info] (Server) Streaming completed - 200 OK
+engine-1  | 2026-12-05 15:54:58.708 [Info] (Telemetry) Inference completed: model=gpt-oss-20b-MXFP4, tokens=828 (in=572, out=256), ttft=2.071s, tps=14.46
+engine-1  | 2026-12-05 15:54:58.710 [Info] (Server) POST /api/v1/chat/completions - Streaming
+engine-1  | 2026-12-05 15:54:58.734 [Info] (Process) 0.57.543.414 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.108 (> 0.100 thold), f_keep = 0.077
+engine-1  | 2026-12-05 15:54:58.748 [Info] (Process) 0.57.557.573 I slot launch_slot_: id  0 | task 539 | processing task, is_child = 0
+engine-1  | 2026-12-05 15:55:07.516 [Info] (Process) 1.06.325.453 I slot print_timing: id  0 | task 539 | n_gen =    100, tg =  14.53 t/s, tg_3s =  14.68 t/s
+engine-1  | 2026-12-05 15:55:10.548 [Info] (Process) 1.09.357.785 I slot print_timing: id  0 | task 539 | n_gen =    144, tg =  14.52 t/s, tg_3s =  14.51 t/s
+engine-1  | 2026-12-05 15:55:13.582 [Info] (Process) 1.12.391.168 I slot print_timing: id  0 | task 539 | n_gen =    188, tg =  14.52 t/s, tg_3s =  14.51 t/s
+engine-1  | 2026-12-05 15:55:16.615 [Info] (Process) 1.15.424.870 I slot print_timing: id  0 | task 539 | n_gen =    232, tg =  14.52 t/s, tg_3s =  14.50 t/s
+engine-1  | 2026-12-05 15:55:18.270 [Info] (Process) 1.17.079.300 I slot print_timing: id  0 | task 539 | prompt eval time =    1954.85 ms /   569 tokens (    3.44 ms per token,   291.07 tokens per second)
+engine-1  | 2026-12-05 15:55:18.270 [Info] (Process) 1.17.079.310 I slot print_timing: id  0 | task 539 |        eval time =   17566.81 ms /   256 tokens (   68.89 ms per token,    14.52 tokens per second)
+engine-1  | 2026-12-05 15:55:18.270 [Info] (Process) 1.17.079.313 I slot print_timing: id  0 | task 539 |       total time =   19521.66 ms /   825 tokens
+engine-1  | 2026-12-05 15:55:18.270 [Info] (Process) 1.17.079.317 I slot print_timing: id  0 | task 539 |    graphs reused =        774
+engine-1  | 2026-12-05 15:55:18.270 [Info] (Process) 1.17.079.320 I slot print_timing: id  0 | task 539 |   graph reallocs =          0    /     0        (same size) / (changed size)
+engine-1  | 2026-12-05 15:55:18.270 [Info] (Process) 1.17.079.405 I slot      release: id  0 | task 539 | stop processing: n_tokens = 884, truncated = 0
+engine-1  | 2026-12-05 15:55:18.271 [Info] (Server) Streaming completed - 200 OK
+engine-1  | 2026-12-05 15:55:18.271 [Info] (Telemetry) Inference completed: model=gpt-oss-20b-MXFP4, tokens=825 (in=569, out=256), ttft=1.955s, tps=14.52
+engine-1  | 2026-12-05 15:55:18.274 [Info] (Server) POST /api/v1/chat/completions - Streaming
+engine-1  | 2026-12-05 15:55:18.313 [Info] (Process) 1.17.122.527 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 884, t_last = 23839062862
+engine-1  | 2026-12-05 15:55:18.321 [Info] (Process) 1.17.130.714 I slot launch_slot_: id  0 | task 799 | processing task, is_child = 0
+engine-1  | 2026-12-05 15:55:22.416 [Info] (Process) 1.21.225.923 I slot print_timing: id  0 | task 799 | prompt processing, n_tokens =   2086, progress = 0.27, t =   4.10 s / 509.39 tokens per second
+engine-1  | 2026-12-05 15:55:27.474 [Info] (Process) 1.26.283.952 I slot print_timing: id  0 | task 799 | prompt processing, n_tokens =   4134, progress = 0.54, t =   9.15 s / 451.65 tokens per second
+engine-1  | 2026-12-05 15:55:32.785 [Info] (Process) 1.31.594.855 I slot print_timing: id  0 | task 799 | prompt processing, n_tokens =   6182, progress = 0.80, t =  14.46 s / 427.40 tokens per second
+engine-1  | 2026-12-05 15:55:36.871 [Info] (Process) 1.35.680.520 I slot print_timing: id  0 | task 799 | prompt processing, n_tokens =   7237, progress = 0.93, t =  18.55 s / 390.14 tokens per second
+engine-1  | 2026-12-05 15:55:38.133 [Info] (Process) 1.36.942.665 I slot print_timing: id  0 | task 799 | prompt processing, n_tokens =   7749, progress = 1.00, t =  19.81 s / 391.13 tokens per second
+engine-1  | 2026-12-05 15:55:46.029 [Info] (Process) 1.44.837.994 I slot print_timing: id  0 | task 799 | n_gen =    100, tg =  13.55 t/s, tg_3s =  13.69 t/s
+engine-1  | 2026-12-05 15:55:49.058 [Info] (Process) 1.47.867.750 I slot print_timing: id  0 | task 799 | n_gen =    141, tg =  13.54 t/s, tg_3s =  13.53 t/s
+engine-1  | 2026-12-05 15:55:52.084 [Info] (Process) 1.50.893.119 I slot print_timing: id  0 | task 799 | n_gen =    182, tg =  13.55 t/s, tg_3s =  13.55 t/s
+engine-1  | 2026-12-05 15:55:55.111 [Info] (Process) 1.53.920.840 I slot print_timing: id  0 | task 799 | n_gen =    223, tg =  13.55 t/s, tg_3s =  13.54 t/s
+engine-1  | 2026-12-05 15:55:57.549 [Info] (Process) 1.56.358.874 I slot print_timing: id  0 | task 799 | prompt eval time =   20400.32 ms /  7753 tokens (    2.63 ms per token,   380.04 tokens per second)
+engine-1  | 2026-12-05 15:55:57.549 [Info] (Process) 1.56.358.883 I slot print_timing: id  0 | task 799 |        eval time =   18827.77 ms /   256 tokens (   73.83 ms per token,    13.54 tokens per second)
+engine-1  | 2026-12-05 15:55:57.550 [Info] (Process) 1.56.358.887 I slot print_timing: id  0 | task 799 |       total time =   39228.09 ms /  8009 tokens
+engine-1  | 2026-12-05 15:55:57.550 [Info] (Process) 1.56.358.891 I slot print_timing: id  0 | task 799 |    graphs reused =       1027
+engine-1  | 2026-12-05 15:55:57.550 [Info] (Process) 1.56.358.894 I slot print_timing: id  0 | task 799 |   graph reallocs =          0    /     0        (same size) / (changed size)
+engine-1  | 2026-12-05 15:55:57.550 [Info] (Process) 1.56.359.428 I slot      release: id  0 | task 799 | stop processing: n_tokens = 8068, truncated = 0
+engine-1  | 2026-12-05 15:55:57.551 [Info] (Server) Streaming completed - 200 OK
+engine-1  | 2026-12-05 15:55:57.551 [Info] (Telemetry) Inference completed: model=gpt-oss-20b-MXFP4, tokens=8009 (in=7753, out=256), ttft=20.400s, tps=13.54
+engine-1  | 2026-12-05 15:55:57.554 [Info] (Server) POST /api/v1/chat/completions - Streaming
+engine-1  | 2026-12-05 15:55:57.590 [Info] (Process) 1.56.399.256 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 8068, t_last = 23878342888
+engine-1  | 2026-12-05 15:55:57.714 [Info] (Process) 1.56.523.137 I slot launch_slot_: id  0 | task 1062 | processing task, is_child = 0
+engine-1  | 2026-12-05 15:56:01.830 [Info] (Process) 2.00.639.729 I slot print_timing: id  0 | task 1062 | prompt processing, n_tokens =   2091, progress = 0.28, t =   4.12 s / 507.96 tokens per second
+engine-1  | 2026-12-05 15:56:06.947 [Info] (Process) 2.05.756.748 I slot print_timing: id  0 | task 1062 | prompt processing, n_tokens =   4139, progress = 0.54, t =   9.23 s / 448.26 tokens per second
+engine-1  | 2026-12-05 15:56:12.332 [Info] (Process) 2.11.141.638 I slot print_timing: id  0 | task 1062 | prompt processing, n_tokens =   6187, progress = 0.80, t =  14.62 s / 423.24 tokens per second
+engine-1  | 2026-12-05 15:56:16.534 [Info] (Process) 2.15.343.774 I slot print_timing: id  0 | task 1062 | prompt processing, n_tokens =   7242, progress = 0.93, t =  18.82 s / 384.79 tokens per second
+engine-1  | 2026-12-05 15:56:17.820 [Info] (Process) 2.16.629.094 I slot print_timing: id  0 | task 1062 | prompt processing, n_tokens =   7754, progress = 1.00, t =  20.11 s / 385.66 tokens per second
+engine-1  | 2026-12-05 15:56:25.722 [Info] (Process) 2.24.531.120 I slot print_timing: id  0 | task 1062 | n_gen =    100, tg =  13.55 t/s, tg_3s =  13.69 t/s
+engine-1  | 2026-12-05 15:56:28.751 [Info] (Process) 2.27.560.804 I slot print_timing: id  0 | task 1062 | n_gen =    141, tg =  13.54 t/s, tg_3s =  13.53 t/s
+engine-1  | 2026-12-05 15:56:31.780 [Info] (Process) 2.30.589.722 I slot print_timing: id  0 | task 1062 | n_gen =    182, tg =  13.54 t/s, tg_3s =  13.54 t/s
+engine-1  | 2026-12-05 15:56:34.808 [Info] (Process) 2.33.617.183 I slot print_timing: id  0 | task 1062 | n_gen =    223, tg =  13.54 t/s, tg_3s =  13.54 t/s
+engine-1  | 2026-12-05 15:56:37.245 [Info] (Process) 2.36.054.904 I slot print_timing: id  0 | task 1062 | prompt eval time =   20701.37 ms /  7758 tokens (    2.67 ms per token,   374.76 tokens per second)
+engine-1  | 2026-12-05 15:56:37.246 [Info] (Process) 2.36.054.913 I slot print_timing: id  0 | task 1062 |        eval time =   18830.33 ms /   256 tokens (   73.84 ms per token,    13.54 tokens per second)
+engine-1  | 2026-12-05 15:56:37.246 [Info] (Process) 2.36.054.917 I slot print_timing: id  0 | task 1062 |       total time =   39531.70 ms /  8014 tokens
+engine-1  | 2026-12-05 15:56:37.246 [Info] (Process) 2.36.054.921 I slot print_timing: id  0 | task 1062 |    graphs reused =       1280
+engine-1  | 2026-12-05 15:56:37.246 [Info] (Process) 2.36.054.925 I slot print_timing: id  0 | task 1062 |   graph reallocs =          0    /     0        (same size) / (changed size)
+engine-1  | 2026-12-05 15:56:37.246 [Info] (Process) 2.36.055.459 I slot      release: id  0 | task 1062 | stop processing: n_tokens = 8073, truncated = 0
+engine-1  | 2026-12-05 15:56:37.247 [Info] (Server) Streaming completed - 200 OK
+engine-1  | 2026-12-05 15:56:37.247 [Info] (Telemetry) Inference completed: model=gpt-oss-20b-MXFP4, tokens=8014 (in=7758, out=256), ttft=20.701s, tps=13.54
+engine-1  | 2026-12-05 15:56:37.250 [Info] (Server) POST /api/v1/chat/completions - Streaming
+engine-1  | 2026-12-05 15:56:37.288 [Info] (Process) 2.36.097.463 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 8073, t_last = 23918038921
+engine-1  | 2026-12-05 15:56:37.416 [Info] (Process) 2.36.225.658 I slot launch_slot_: id  0 | task 1325 | processing task, is_child = 0
+engine-1  | 2026-12-05 15:56:41.576 [Info] (Process) 2.40.385.462 I slot print_timing: id  0 | task 1325 | prompt processing, n_tokens =   2089, progress = 0.27, t =   4.16 s / 502.20 tokens per second
+engine-1  | 2026-12-05 15:56:46.746 [Info] (Process) 2.45.555.372 I slot print_timing: id  0 | task 1325 | prompt processing, n_tokens =   4137, progress = 0.54, t =   9.33 s / 443.43 tokens per second
+engine-1  | 2026-12-05 15:56:52.172 [Info] (Process) 2.50.981.319 I slot print_timing: id  0 | task 1325 | prompt processing, n_tokens =   6185, progress = 0.80, t =  14.76 s / 419.16 tokens per second
+engine-1  | 2026-12-05 15:56:56.406 [Info] (Process) 2.55.215.092 I slot print_timing: id  0 | task 1325 | prompt processing, n_tokens =   7240, progress = 0.93, t =  18.99 s / 381.27 tokens per second
+engine-1  | 2026-12-05 15:56:57.703 [Info] (Process) 2.56.512.124 I slot print_timing: id  0 | task 1325 | prompt processing, n_tokens =   7752, progress = 1.00, t =  20.29 s / 382.13 tokens per second
+engine-1  | 2026-12-05 15:57:05.621 [Info] (Process) 3.04.430.719 I slot print_timing: id  0 | task 1325 | n_gen =    100, tg =  13.54 t/s, tg_3s =  13.68 t/s
+engine-1  | 2026-12-05 15:57:08.654 [Info] (Process) 3.07.463.102 I slot print_timing: id  0 | task 1325 | n_gen =    141, tg =  13.53 t/s, tg_3s =  13.52 t/s
+engine-1  | 2026-12-05 15:57:11.681 [Info] (Process) 3.10.490.392 I slot print_timing: id  0 | task 1325 | n_gen =    182, tg =  13.54 t/s, tg_3s =  13.54 t/s
+engine-1  | 2026-12-05 15:57:14.708 [Info] (Process) 3.13.517.518 I slot print_timing: id  0 | task 1325 | n_gen =    223, tg =  13.54 t/s, tg_3s =  13.54 t/s
+engine-1  | 2026-12-05 15:57:17.142 [Info] (Process) 3.15.951.596 I slot print_timing: id  0 | task 1325 | prompt eval time =   20892.94 ms /  7756 tokens (    2.69 ms per token,   371.23 tokens per second)
+engine-1  | 2026-12-05 15:57:17.142 [Info] (Process) 3.15.951.605 I slot print_timing: id  0 | task 1325 |        eval time =   18832.92 ms /   256 tokens (   73.85 ms per token,    13.54 tokens per second)
+engine-1  | 2026-12-05 15:57:17.142 [Info] (Process) 3.15.951.610 I slot print_timing: id  0 | task 1325 |       total time =   39725.86 ms /  8012 tokens
+engine-1  | 2026-12-05 15:57:17.142 [Info] (Process) 3.15.951.614 I slot print_timing: id  0 | task 1325 |    graphs reused =       1533
+engine-1  | 2026-12-05 15:57:17.142 [Info] (Process) 3.15.951.616 I slot print_timing: id  0 | task 1325 |   graph reallocs =          0    /     0        (same size) / (changed size)
+engine-1  | 2026-12-05 15:57:17.143 [Info] (Process) 3.15.952.140 I slot      release: id  0 | task 1325 | stop processing: n_tokens = 8071, truncated = 0
+engine-1  | 2026-12-05 15:57:17.143 [Info] (Server) Streaming completed - 200 OK
+engine-1  | 2026-12-05 15:57:17.143 [Info] (Telemetry) Inference completed: model=gpt-oss-20b-MXFP4, tokens=8012 (in=7756, out=256), ttft=20.893s, tps=13.54

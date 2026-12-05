@@ -1,0 +1,19 @@
+.....F...
+======================================================================
+FAIL: test_eszett (__main__.T.test_eszett)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmptqm546yo/hidden_test.py", line 10, in test_eszett
+    self.assertEqual(slugify("Größe"), "grosse")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'groe' != 'grosse'
+- groe
++ grosse
+?    ++
+
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.001s
+
+FAILED (failures=1)
+

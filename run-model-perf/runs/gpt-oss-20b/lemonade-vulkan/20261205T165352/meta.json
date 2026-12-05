@@ -1,0 +1,23 @@
+{
+  "model": "gpt-oss-20b",
+  "engine": "lemonade-vulkan",
+  "status": "ok",
+  "image": "ghcr.io/lemonade-sdk/lemonade-server:latest",
+  "image_digest": "ghcr.io/lemonade-sdk/lemonade-server@sha256:bdcccaad6c6bcc76c9679f2c9734ae8d258ec50b82cdae53b1ae44649ada1f76",
+  "engine_version": "lemond version 2026.50.5",
+  "gguf": {
+    "repo": "ggml-org/gpt-oss-20b-GGUF",
+    "file": "gpt-oss-20b-MXFP4.gguf",
+    "sha256": "27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901"
+  },
+  "model_source": "gguf",
+  "served_model_id": "gpt-oss-20b-MXFP4",
+  "ctx": 16384,
+  "date": "2026-12-05T16:57:17+01:00",
+  "kernel": "7.0.0-44-generic",
+  "platform_profile": "balanced",
+  "on_ac": "1",
+  "gtt_used_mib_after_load": "11997",
+  "mem_available_mib_before": "28085",
+  "gpu_margin_mib": 3072
+}

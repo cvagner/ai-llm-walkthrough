@@ -1,0 +1,8 @@
+{
+  "task": "07-ttl-lru-cache",
+  "title": "Implémenter une structure de données (cache LRU avec expiration)",
+  "kind": "python",
+  "passed": true,
+  "elapsed_s": 512.7563674979974,
+  "completion_tokens": 6061
+}

@@ -1,0 +1,27 @@
+{
+  "model": "qwen4-35b-a3b",
+  "sampling": {
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20
+  },
+  "elapsed_s": 5.9949215419983375,
+  "error": null,
+  "usage": {
+    "completion_tokens": 30,
+    "prompt_tokens": 379,
+    "total_tokens": 409,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "finish_reason": "tool_calls",
+  "tool_calls": [
+    {
+      "name": "read_file",
+      "arguments": "{\"path\":\"tests/test_vat.py\"}"
+    }
+  ],
+  "content": "",
+  "reasoning": ""
+}

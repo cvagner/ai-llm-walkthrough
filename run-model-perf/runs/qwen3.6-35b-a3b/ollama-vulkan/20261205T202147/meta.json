@@ -1,0 +1,23 @@
+{
+  "model": "qwen3.6-35b-a3b",
+  "engine": "ollama-vulkan",
+  "status": "échec au démarrage",
+  "image": "ollama/ollama:latest",
+  "image_digest": "",
+  "engine_version": "",
+  "gguf": {
+    "repo": "unsloth/Qwen3.6-35B-A3B-GGUF",
+    "file": "Qwen3.6-35B-A3B-UD-IQ4_XS.gguf",
+    "sha256": "649d7508507b84638732c4f52c24c8b15843c6dca2f3ff793ae07c14a67ebbb3"
+  },
+  "model_source": "",
+  "served_model_id": "qwen3.6-35b-a3b",
+  "ctx": 16384,
+  "date": "2026-12-05T20:22:19+01:00",
+  "kernel": "7.0.0-44-generic",
+  "platform_profile": "balanced",
+  "on_ac": "1",
+  "gtt_used_mib_after_load": "",
+  "mem_available_mib_before": "26888",
+  "gpu_margin_mib": 3072
+}

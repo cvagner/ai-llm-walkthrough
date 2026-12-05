@@ -1,0 +1,23 @@
+{
+  "model": "qwen3-coder-30b-a3b",
+  "engine": "lemonade-vulkan",
+  "status": "ok",
+  "image": "ghcr.io/lemonade-sdk/lemonade-server:latest",
+  "image_digest": "ghcr.io/lemonade-sdk/lemonade-server@sha256:bdcccaad6c6bcc76c9679f2c9734ae8d258ec50b82cdae53b1ae44649ada1f76",
+  "engine_version": "lemond version 2026.50.5",
+  "gguf": {
+    "repo": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+    "file": "Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL.gguf",
+    "sha256": "2841aa314d916434860cfb8990347528dcdfe5c350dbcb9d1461dbee88ff2533"
+  },
+  "model_source": "gguf",
+  "served_model_id": "Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL",
+  "ctx": 16384,
+  "date": "2026-12-05T18:37:34+01:00",
+  "kernel": "7.0.0-44-generic",
+  "platform_profile": "balanced",
+  "on_ac": "1",
+  "gtt_used_mib_after_load": "13298",
+  "mem_available_mib_before": "28259",
+  "gpu_margin_mib": 3072
+}

@@ -1,0 +1,8 @@
+{
+  "task": "02-fix-merge-intervals",
+  "title": "Corriger un bug",
+  "kind": "python",
+  "passed": true,
+  "elapsed_s": 191.14735289999953,
+  "completion_tokens": 2293
+}

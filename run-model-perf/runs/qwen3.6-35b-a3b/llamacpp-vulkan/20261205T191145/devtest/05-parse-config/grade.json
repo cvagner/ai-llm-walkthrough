@@ -1,0 +1,8 @@
+{
+  "task": "05-parse-config",
+  "title": "Parser un format de configuration",
+  "kind": "python",
+  "passed": false,
+  "elapsed_s": 779.9871008339978,
+  "completion_tokens": 8192
+}

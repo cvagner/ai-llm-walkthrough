@@ -1,0 +1,22 @@
+{
+  "model": "gpt-oss-20b",
+  "engine": "llamacpp-vulkan",
+  "status": "ok",
+  "image": "ghcr.io/ggml-org/llama.cpp:server-vulkan",
+  "image_digest": "ghcr.io/ggml-org/llama.cpp@sha256:9546dd0cc7a76963eb794407d915f461f1201ab9eee0a567a4461e49281ca1bf",
+  "engine_version": "version: 1.1.1-dev (build 13004, commit a105b1924)",
+  "gguf": {
+    "repo": "ggml-org/gpt-oss-20b-GGUF",
+    "file": "gpt-oss-20b-MXFP4.gguf",
+    "sha256": "27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901"
+  },
+  "model_source": "gguf",
+  "served_model_id": "gpt-oss-20b",
+  "ctx": 16384,
+  "date": "2026-12-05T13:53:40+01:00",
+  "kernel": "7.0.0-44-generic",
+  "platform_profile": "balanced",
+  "on_ac": "1",
+  "gtt_used_mib_after_load": "12417",
+  "mem_available_mib_before": "26901"
+}

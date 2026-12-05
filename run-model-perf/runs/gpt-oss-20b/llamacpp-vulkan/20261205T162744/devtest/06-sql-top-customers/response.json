@@ -1,0 +1,21 @@
+{
+  "model": "gpt-oss-20b",
+  "sampling": {
+    "temperature": 1.0,
+    "top_p": 1.0
+  },
+  "elapsed_s": 47.14277935100108,
+  "error": null,
+  "usage": {
+    "completion_tokens": 671,
+    "prompt_tokens": 311,
+    "total_tokens": 982,
+    "prompt_tokens_details": {
+      "cached_tokens": 59
+    }
+  },
+  "finish_reason": "stop",
+  "tool_calls": [],
+  "content": "```sql\nWITH paid_2025 AS (\n  SELECT\n    o.customer_id,\n    c.country,\n    c.id AS customer_id,\n    c.name,\n    SUM(ol.qty * ol.unit_price) AS total\n  FROM orders o\n  JOIN order_lines ol ON ol.order_id = o.id\n  JOIN customers c ON c.id = o.customer_id\n  WHERE o.status = 'paid'\n    AND substr(o.ordered_at, 1, 4) = '2025'\n  GROUP BY o.customer_id, c.country, c.id, c.name\n)\nSELECT\n  country,\n  name AS customer,\n  ROUND(total, 2) AS total\nFROM (\n  SELECT\n    *,\n    ROW_NUMBER() OVER (PARTITION BY country ORDER BY total DESC, customer_id ASC) AS rn\n  FROM paid_2025\n)\nWHERE rn = 1\nORDER BY total DESC, country ASC;\n```",
+  "reasoning": "We need to produce a single SQL query that returns for each country, the customer with highest total amount of paid orders placed in 2025. Schema: customers (id, name, country). orders (id, customer_id, ordered_at, status). order_lines (order_id, product, qty, unit_price). We need sum of qty * unit_price across all lines for that order. So total per order per customer.\n\nWe need to filter orders where status='paid' and year=2025. ordered_at format 'YYYY-MM-DD', ISO 8601. We can use substr(ordered_at,1,4) = '2025' or like '2025%'.\n\nCompute total per customer: sum(qty * unit_price) over orders. Then for each country, find customer with maximum total; ties resolved by smaller id. Then output country, customer name, total rounded to 2 decimals. Order by total desc, country asc.\n\nWe can use common table expression. For ties, we can use row_number over partition by country order by total desc, customer.id asc.\n\nLet's craft.\n\nWITH paid_2025 AS (\n  SELECT o.customer_id, c.country, c.id AS customer_id, c.name,\n         SUM(ol.qty * ol.unit_price) AS total\n  FROM orders o\n  JOIN order_lines ol ON ol.order_id = o.id\n  JOIN customers c ON c.id = o.customer_id\n  WHERE o.status = 'paid'\n    AND substr(o.ordered_at,1,4) = '2025'\n  GROUP BY o.customer_id, c.country, c.id, c.name\n)\nSELECT country,\n       name AS customer,\n       ROUND(total, 2) AS total\nFROM (\n  SELECT *,\n         ROW_NUMBER() OVER (PARTITION BY country ORDER BY total DESC, customer_id ASC) AS rn\n  FROM paid_2025\n) sub\nWHERE rn = 1\nORDER BY total DESC, country ASC;\n\nCheck: rounding to 2 decimals. SQLite's round function: round(x, d). Should be fine.\n\nAlso need to ensure only countries with at least one paid 2025 order: we only consider customers from those orders.\n\nEdge: customers might have no orders, so not included.\n\nOk.\n\nReturn the final code block."
+}

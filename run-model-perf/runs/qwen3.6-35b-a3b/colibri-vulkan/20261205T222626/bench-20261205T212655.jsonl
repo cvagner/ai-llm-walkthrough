@@ -1,0 +1,2 @@
+{"scenario": "warmup", "run": 0, "model": "qwen3.6-35b-a3b", "total_s": 10.067744874999335, "ttft_s": 2.5961352849990362}
+{"scenario": "prompt-512", "run": 1, "model": "qwen3.6-35b-a3b", "prompt_tokens": null, "completion_tokens": null, "ttft_s": null, "total_s": 0.3717477760001202, "finish_reason": null, "chunks": 0, "server_timings": null}

@@ -1,0 +1,62 @@
+engine-1  | colibri model directory ready: /data/model  (qwen35moe, 40 layers, mode link)
+engine-1  |   MTP head: none found: decoding without drafts (--mtp names one)
+engine-1  | 
+engine-1  |     (\      colibri v2.3.0
+engine-1  |      )·>     tiny engine, immense model
+engine-1  |     / \      13 model families · MoE experts streamed from disk · CPU
+engine-1  |              import
+engine-1  |              
+engine-1  |   ──────────────────────────────────────────────────────────
+engine-1  | 
+engine-1  |   ready: coli chat --model /data/model   (or coli serve / coli web)
+engine-1  | [qwen36] RAM plan: 256 expert cache slots/layer; --cap overrides
+engine-1  | [env] unknown variable COLI_ALLOWED_HOSTS
+engine-1  | [env] CTX is not read by qwen36 (it belongs to colibri olmoe deepseek-v4 deepseek-v41 mimo) -- it will have no effect
+engine-1  | [OMP] qwen36: hot-thread tuning, re-exec once (COLI_NO_OMP_TUNE=1 to skip)
+engine-1  | [env] unknown variable COLI_ALLOWED_HOSTS
+engine-1  | [env] CTX is not read by qwen36 (it belongs to colibri olmoe deepseek-v4 deepseek-v41 mimo) -- it will have no effect
+engine-1  | [env] OMP_PROC_BIND is not read by qwen36 (it belongs to glm53 deepseek-v41) -- it will have no effect
+engine-1  | [env] OMP_PLACES is not read by qwen36 (it belongs to glm53 deepseek-v41) -- it will have no effect
+engine-1  | [gguf] /models/Qwen3.6-35B-A3B-UD-IQ4_XS.gguf: 1 file(s), 733 tensors, read in place (native ggml types, no conversion)
+engine-1  | == qwen36 Phase-2 engine | cache=256/layer bits=4 ctx=16384 pilot=0 wide=1 hot=0 smooth=0.30 conf=0.92 ==
+engine-1  | [tok] loaded 248320 pieces (max id 248319) from /data/model/tokenizer.json
+engine-1  | [gguf] qwen35moe: 40 layers (10 attention), hidden 2048, 256 experts top-8, inter 512, vocab 248320, DeltaNet v/k heads 32/16
+engine-1  | [qwen36] experts IQ3_S held as codes and planes for the CPU: every expert fits in RAM, 2.35 GB more (Q36_IQ3S_CODES=0 keeps the file's rows)
+engine-1  | [gguf] experts: layer 0 gate IQ3_S up IQ3_S down IQ4_XS, 1.90 MB per expert at most; held interleaved by 16 for the CPU (Q36_ILV16=0 keeps the rows)
+engine-1  | resident weights loaded in 2.8s | RSS after load: 2.59 GB
+engine-1  | [VK] pipeline cache: /tmp/.cache/colibri/vk-pipelines/vk-1002-15bf-06400007-82e89aa65c2d2321bd26fde3cbc7ce36.bin (new)
+engine-1  | [VK] VRAM pressure-proofing: memory_priority on, memory_budget on
+engine-1  | [VK] ready: AMD Radeon 780M (RADV PHOENIX), compute qfam 0, memtype 2, fused gate+up, absorb attention, tiled GEMM from S=2 and S*O>=4096 (cooperative matrix), subgroups of 64
+engine-1  | [VK] qwen36: device ready, dense matrices on the CPU (an integrated GPU shares the CPU's RAM and the expert tier is on; COLI_VK_DENSE=1 puts them on the device)
+engine-1  | [VK] qwen36: dense chain on (an integrated GPU with the expert tier: measured faster on decode and prefill; COLI_VK_CHAIN=0 off, 1 on, 2 prompts only)
+engine-1  | [qwen36] expert format on disk: GGUF native ggml types (the CUDA and Vulkan tiers hold the file's blocks)
+engine-1  | [VK] qwen36 chain fit: free 16158515200 B, reserve 1073741824 B, fixed 555838720 B (the engine's 69299456 B, the pools' 486539264 B), tail 417177856 B, layers 43969536 43969536 43969536 35221760 43969536 43969536 43969536 35221760 43969536 43969536 43969536 35221760 43969536 43969536 43969536 35221760 43969536 43969536 43969536 35221760 43969536 43969536 43969536 35221760 43969536 43969536 43969536 35221760 43969536 43969536 43969536 35221760 43969536 43969536 43969536 35221760 43969536 43969536 43969536 35221760 B, matrices 41623588 41623588 41623588 34414628 41623588 41623588 41623588 34414628 41623588 41623588 41623588 34414628 41623588 41623588 41623588 34414628 41623588 41623588 41623588 34414628 41623588 41623588 41623588 34414628 41623588 41623588 41623588 34414628 41623588 41623588 41623588 34414628 41623588 41623588 41623588 34414628 41623588 41623588 41623588 34414628 B
+engine-1  | [VK] qwen36 chain: 40 of 40 layers on the device (1.56 GiB), 0 on the CPU (free 15.05 GiB, reserve 1.00 GiB)
+engine-1  | [VK] chain: a frame ran 2000 ms on the device (3 ops, 0 of them attention; 0 copies, 0.0 MiB; COLI_VK_FRAME_MS 400): the next frames smaller (level 1 of 6)
+engine-1  | [VK] chain: this driver does not hold a frame at an event the host sets while it runs (the probe: started 0, after 20 ms 0, at the end 2); the hybrid steps run on the timelines
+engine-1  | [VK] qwen36: dense weights on the device only (an integrated GPU: its memory is the CPU's RAM, the host copy would hold them twice; COLI_VK_DENSE_HOST=1 keeps it)
+engine-1  | [VK] qwen36 chain: 40 of 40 layers placed: 1592853920 B of matrices on the device (the fit counted 1592853920 B for these layers), chain buffers 78891776 B, device memory held 1879048192 B
+engine-1  | [VK] qwen36 chain: 40 layers on the device (10 attention), 4.4 MiB of parameters
+engine-1  | [VK] qwen36: 40 dense matrices on the device only, 80.0 MiB of host RAM given back; kept on the host: the embedding (its rows are gathered on the CPU), the DeltaNet's a/b rows and the shared expert's gate vector, norms, the vision tower, any imported pages; RSS now 2.673 GiB
+engine-1  | [VK] tier qwen36: the GGUF experts' blocks go to the device as the file has them (IQ3_S gate/up, IQ4_XS down on 37 of 40 layers, the others their own types; COLI_VK_GGUF_RAW=0: int8 per 32)
+engine-1  | [PREFIX] store: up to 4096 MiB of the prompts read, kept by content for any later request (blocks of 256 tokens; COLI_PREFIX_STORE=0 off)
+engine-1  | [VK] tier qwen36: on, AMD Radeon 780M (RADV PHOENIX), budget 10.64 GiB = 7641 experts of 1.4 MiB (fmt 121, down fmt 123; 3 layers in 1 form other than most layers', every expert in a room of its own form's size (2 sizes)), shared RAM (COLI_VK_TIER_GB), own queue, up to 16 promotions per token, balanced against the CPU, streaming cold experts of prompt steps through 64 slots
+engine-1  | [VK] tier qwen36: warm start, 7641 experts in 16.2s (0 from the history, 7641 more to fill the device)
+engine-1  | [gateway] input modalities: text (the engine loaded no vision tower; a picture gets a 400)
+engine-1  | OpenAI-compatible API listening on http://0.0.0.0:8000/v1
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 192.168.233.67 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 192.168.233.67 - "POST /v1/chat/completions HTTP/1.1" 200 -
+engine-1  | [qwen36] KV cache: float16, 0.31 GiB at 16384 positions (half of float32; Q36_KV=f32 keeps float32)
+engine-1  | [VK] qwen36 chain: prompt chunks of up to 1792 rows (389 KiB a row; 1.50 GiB free on the device or in RAM, half of it at most; COLI_VK_CHAIN_ROWS sets it, COLI_VK_CHAIN_ROWS_MAX caps it at 8192)
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [qwen36 spec gate] turn 1: T(1) 815.3 ms, rows, rho 0.50, acceptance by position 0.50 0.50 0.50 0.50 0.50
+engine-1  | [qwen36 lookup] turn 1: 1.00 tokens/forward (9 forwards per 9 tokens) | acceptance 0.0% (0/0 drafts in 0 verifies) | gate on, 0 declined, 0 probes
+engine-1  | [VK] qwen36: 0 matmuls on the GPU (362 matrices resident, 1917.0 MiB; placed int8 0, int4 0, f32 291)
+engine-1  | [VK] qwen36 chain: 10 forwards, 812 frames (7153 ops, 3610 matmuls, 250 tiled GEMM), 1197.4 ms waiting for the device, 8387.9 ms of routed experts on the host, 0 layer steps with the routed experts in the frame (0 of them a prompt chunk's, 0 in the integer form), 422.0 MiB on the device
+engine-1  | [VK] tier qwen36 turn: device 5817 of 7680 routed experts (75.7%; this turn 5817 of 7680) | CPU RAM hits 1216, disk loads 647 | resident 7641 (budget 7641, 10.54 GiB of 10.64 GiB, 43 blocks, frag 0.16) | uploads 7752 (10.69 GiB, 7641 warm), evictions 111, skipped 0 queue + 0 rate, failed 0 | device 1176.9 ms, CPU share 2397.9 ms, waited 106.5 ms (91% of device time hidden) | balance: device share 0.05, 170 rows handed to the CPU | exclusive: 0 RAM copies of device experts given up first
+engine-1  | [api] 192.168.233.67 - "POST /v1/chat/completions HTTP/1.1" 200 -
+engine-1  | [VK] tier qwen36: 57 of 64 streaming slots
+engine-1  | [VK] tier qwen36 stream: a step of 601 rows; cold experts with 16 rows or more go to the device (the GEMM's 16 rows: the upload and the CPU's rows not measured yet); layer 0: 94 resident, 83 streamed (0 of them copied from the host pool), 77 kept on the CPU (706 rows)

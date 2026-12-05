@@ -1,0 +1,23 @@
+{
+  "model": "qwen3.6-35b-a3b",
+  "engine": "lemonade-vulkan",
+  "status": "ok",
+  "image": "ghcr.io/lemonade-sdk/lemonade-server:latest",
+  "image_digest": "ghcr.io/lemonade-sdk/lemonade-server@sha256:bdcccaad6c6bcc76c9679f2c9734ae8d258ec50b82cdae53b1ae44649ada1f76",
+  "engine_version": "lemond version 2026.50.5",
+  "gguf": {
+    "repo": "unsloth/Qwen3.6-35B-A3B-GGUF",
+    "file": "Qwen3.6-35B-A3B-UD-IQ4_XS.gguf",
+    "sha256": "649d7508507b84638732c4f52c24c8b15843c6dca2f3ff793ae07c14a67ebbb3"
+  },
+  "model_source": "gguf",
+  "served_model_id": "Qwen3.6-35B-A3B-UD-IQ4_XS",
+  "ctx": 16384,
+  "date": "2026-12-05T20:30:42+01:00",
+  "kernel": "7.0.0-44-generic",
+  "platform_profile": "balanced",
+  "on_ac": "1",
+  "gtt_used_mib_after_load": "12807",
+  "mem_available_mib_before": "26861",
+  "gpu_margin_mib": 3072
+}

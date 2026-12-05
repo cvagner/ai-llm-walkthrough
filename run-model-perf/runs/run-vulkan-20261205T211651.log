@@ -1,0 +1,187 @@
+21:16:51 phase vulkan, moteurs : llamacpp-vulkan ollama-vulkan lemonade-vulkan colibri-cpu colibri-vulkan
+21:16:52 #### modèle qwen4-35b-a3b (Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf)
+ Network run-model-perf_bench Creating 
+ Network run-model-perf_bench Created 
+ Container run-model-perf-download-run-a9d72bd84bd4 Creating 
+ Container run-model-perf-download-run-a9d72bd84bd4 Created 
+Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf: OK
+Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf: OK
+21:18:35 == qwen4-35b-a3b / llamacpp-vulkan
+ Container run-model-perf-engine-1 Creating 
+ Container run-model-perf-engine-1 Created 
+ Container run-model-perf-engine-1 Starting 
+ Container run-model-perf-engine-1 Started 
+ Container run-model-perf-engine-1 Waiting 
+ Container run-model-perf-engine-1 Healthy 
+ Container run-model-perf-bench-run-8fa74b92ba14 Creating 
+ Container run-model-perf-bench-run-8fa74b92ba14 Created 
+{"scenario": "warmup", "run": 0, "model": "qwen4-35b-a3b", "total_s": 3.5144697620053194, "ttft_s": 1.896491358995263}
+{"scenario": "prompt-512", "run": 1, "prompt_tokens": 613, "completion_tokens": 256, "ttft_s": 5.839324305998161, "prompt_tps_client": 104.97789947551391, "gen_tps_client": 9.921228068340008, "gen_tps_server": 9.921216591713497}
+{"scenario": "prompt-512", "run": 2, "prompt_tokens": 608, "completion_tokens": 256, "ttft_s": 4.884142474998953, "prompt_tps_client": 124.48449305323149, "gen_tps_client": 10.088455784860084, "gen_tps_server": 10.088454780261982}
+{"scenario": "prompt-512", "run": 3, "prompt_tokens": 612, "completion_tokens": 256, "ttft_s": 4.861307555998792, "prompt_tps_client": 125.8920553678608, "gen_tps_client": 10.127740350220513, "gen_tps_server": 10.127740194153148}
+{"scenario": "prompt-8k", "run": 1, "prompt_tokens": 8390, "completion_tokens": 256, "ttft_s": 51.479029008994985, "prompt_tps_client": 162.97898700719483, "gen_tps_client": 9.813833985044793, "gen_tps_server": 9.813777982400394}
+{"scenario": "prompt-8k", "run": 2, "prompt_tokens": 8391, "completion_tokens": 256, "ttft_s": 50.409039771002426, "prompt_tps_client": 166.45823919913042, "gen_tps_client": 9.955258796001758, "gen_tps_server": 9.955285930842464}
+{"scenario": "prompt-8k", "run": 3, "prompt_tokens": 8387, "completion_tokens": 256, "ttft_s": 49.47709812699759, "prompt_tps_client": 169.51277090811362, "gen_tps_client": 9.881315717258675, "gen_tps_server": 9.881325283347001}
+21:24:42   test de dev
+ Container run-model-perf-devtest-run-7eff4959e1ce Creating 
+ Container run-model-perf-devtest-run-7eff4959e1ce Created 
+01-slugify: 639.1s, 6307 tokens
+02-fix-merge-intervals: 40.9s, 390 tokens
+03-write-tests: 308.2s, 3043 tokens
+04-refactor-invoice: 550.7s, 5458 tokens
+05-parse-config: 408.0s, 4026 tokens
+06-sql-top-customers: 61.4s, 589 tokens
+07-ttl-lru-cache: 314.7s, 3120 tokens
+08-tool-read-file: 6.0s, 30 tokens
+09-tool-grep-args: 17.7s, 173 tokens
+10-tool-no-call: 27.2s, 268 tokens
+ Container run-model-perf-devtest-sandbox-run-d12767223d32 Creating 
+ Container run-model-perf-devtest-sandbox-run-d12767223d32 Created 
+01-slugify: réussi
+02-fix-merge-intervals: réussi
+03-write-tests: réussi
+04-refactor-invoice: échoué
+05-parse-config: réussi
+06-sql-top-customers: réussi
+07-ttl-lru-cache: réussi
+08-tool-read-file: réussi
+09-tool-grep-args: réussi
+10-tool-no-call: réussi
+total : 9/10
+22:04:20   statut : ok
+ Container run-model-perf-engine-1 Stopping 
+ Container run-model-perf-engine-1 Stopped 
+ Container run-model-perf-engine-1 Removing 
+ Container run-model-perf-engine-1 Removed 
+ Network run-model-perf_bench Removing 
+ Network run-model-perf_bench Removed 
+22:04:23   image ghcr.io/ggml-org/llama.cpp:server-vulkan conservée (présente avant le banc)
+22:05:23   ollama-vulkan : ne prend pas en charge qwen4-35b-a3b
+22:05:23 == qwen4-35b-a3b / lemonade-vulkan
+ Network run-model-perf_bench Creating 
+ Network run-model-perf_bench Created 
+ Container run-model-perf-engine-1 Creating 
+ Container run-model-perf-engine-1 Created 
+ Container run-model-perf-engine-1 Starting 
+ Container run-model-perf-engine-1 Started 
+ Container run-model-perf-engine-1 Waiting 
+ Container run-model-perf-engine-1 Healthy 
+22:05:29   id Lemonade : Qwen4-35B-A3B-UD-IQ3_XXS
+ Container run-model-perf-bench-run-9cdf3945944d Creating 
+ Container run-model-perf-bench-run-9cdf3945944d Created 
+{"scenario": "warmup", "run": 0, "model": "Qwen4-35B-A3B-UD-IQ3_XXS", "total_s": 43.471598869000445, "ttft_s": 41.801227862000815}
+{"scenario": "prompt-512", "run": 1, "prompt_tokens": 613, "completion_tokens": 256, "ttft_s": 8.642207477998454, "prompt_tps_client": 70.93095156076623, "gen_tps_client": 12.202671589484382, "gen_tps_server": 12.202606333152687}
+{"scenario": "prompt-512", "run": 2, "prompt_tokens": 613, "completion_tokens": 256, "ttft_s": 5.5768992619996425, "prompt_tps_client": 109.91771075674835, "gen_tps_client": 11.352811653516406, "gen_tps_server": 11.352780393864014}
+{"scenario": "prompt-512", "run": 3, "prompt_tokens": 609, "completion_tokens": 256, "ttft_s": 5.505923823002377, "prompt_tps_client": 110.6081412633698, "gen_tps_client": 11.566562663125746, "gen_tps_server": 11.56654626421194}
+{"scenario": "prompt-8k", "run": 1, "prompt_tokens": 8390, "completion_tokens": 256, "ttft_s": 60.79056822200073, "prompt_tps_client": 138.01483100734652, "gen_tps_client": 11.885090104783192, "gen_tps_server": 11.88416213557741}
+{"scenario": "prompt-8k", "run": 2, "prompt_tokens": 8390, "completion_tokens": 256, "ttft_s": 56.824416429997655, "prompt_tps_client": 147.64779872989442, "gen_tps_client": 12.015811892422544, "gen_tps_server": 12.015822434982384}
+{"scenario": "prompt-8k", "run": 3, "prompt_tokens": 8391, "completion_tokens": 256, "ttft_s": 56.75440121399879, "prompt_tps_client": 147.84756460315387, "gen_tps_client": 12.462262263078733, "gen_tps_server": 12.462249768409858}
+22:11:36   statut : ok
+ Container run-model-perf-engine-1 Stopping 
+ Container run-model-perf-engine-1 Stopped 
+ Container run-model-perf-engine-1 Removing 
+ Container run-model-perf-engine-1 Removed 
+ Network run-model-perf_bench Removing 
+ Network run-model-perf_bench Removed 
+22:11:46   image ghcr.io/lemonade-sdk/lemonade-server:latest conservée (présente avant le banc)
+22:12:46   colibri-cpu : ne prend pas en charge qwen4-35b-a3b
+22:12:46   colibri-vulkan : ne prend pas en charge qwen4-35b-a3b
+22:12:46   GGUF traité ; disque : 57G libres
+ Container run-model-perf-summary-run-adc9be8f0dd6 Creating 
+ Container run-model-perf-summary-run-adc9be8f0dd6 Created 
+# Résultats
+
+Généré par `bench/summary.py` à partir de `runs/` (passage le plus récent de chaque couple).
+Valeurs : médiane des mesures. « — » : non mesuré ou en échec (voir l'état).
+
+## Génération (tokens/s), prompt d'environ 500 tokens
+
+| Modèle | llamacpp-vulkan | ollama-vulkan | lemonade-vulkan | colibri-vulkan | colibri-cpu |
+|---|---|---|---|---|---|
+| gpt-oss-20b | 14.7 | 14.6 | 14.7 |  |  |
+| gemma-4-26b-a4b | 12.6 | échec | 12.6 |  |  |
+| qwen3-coder-30b-a3b | 12.7 | échec | 12.6 | échec | 11.1 |
+| qwen3.6-35b-a3b | 11.2 | échec | 10.8 | échec | 8.8 |
+| qwen4-35b-a3b | 10.1 |  | 11.6 |  |  |
+
+## Génération (tokens/s), prompt d'environ 8k tokens
+
+| Modèle | llamacpp-vulkan | ollama-vulkan | lemonade-vulkan | colibri-vulkan | colibri-cpu |
+|---|---|---|---|---|---|
+| gpt-oss-20b | 13.8 | 13.6 | 13.7 |  |  |
+| gemma-4-26b-a4b | 11.5 | échec | 11.5 |  |  |
+| qwen3-coder-30b-a3b | 10.3 | échec | 10.1 | échec | 7.2 |
+| qwen3.6-35b-a3b | 10.6 | échec | 10.5 | échec | 7.2 |
+| qwen4-35b-a3b | 9.9 |  | 12.0 |  |  |
+
+## Lecture du prompt (tokens/s), prompt d'environ 8k tokens
+
+Approchée par nombre de tokens du prompt / délai avant le premier token.
+
+| Modèle | llamacpp-vulkan | ollama-vulkan | lemonade-vulkan | colibri-vulkan | colibri-cpu |
+|---|---|---|---|---|---|
+| gpt-oss-20b | 438 | 357 | 371 |  |  |
+| gemma-4-26b-a4b | 244 | échec | 223 |  |  |
+| qwen3-coder-30b-a3b | 158 | échec | 149 | échec | 32 |
+| qwen3.6-35b-a3b | 192 | échec | 186 | échec | 79 |
+| qwen4-35b-a3b | 166 |  | 148 |  |  |
+
+## Délai avant le premier token (s), prompt d'environ 8k tokens
+
+| Modèle | llamacpp-vulkan | ollama-vulkan | lemonade-vulkan | colibri-vulkan | colibri-cpu |
+|---|---|---|---|---|---|
+| gpt-oss-20b | 17.8 | 21.9 | 21.1 |  |  |
+| gemma-4-26b-a4b | 38.2 | échec | 41.9 |  |  |
+| qwen3-coder-30b-a3b | 49.1 | échec | 52.0 | échec | 242.1 |
+| qwen3.6-35b-a3b | 43.6 | échec | 45.1 | échec | 106.7 |
+| qwen4-35b-a3b | 50.4 |  | 56.8 |  |  |
+
+## Chargement du modèle et première réponse (s)
+
+| Modèle | llamacpp-vulkan | ollama-vulkan | lemonade-vulkan | colibri-vulkan | colibri-cpu |
+|---|---|---|---|---|---|
+| gpt-oss-20b | 2 | 2 | 20 |  |  |
+| gemma-4-26b-a4b | 2 | échec | 34 |  |  |
+| qwen3-coder-30b-a3b | 1 | échec | 33 | échec | 4 |
+| qwen3.6-35b-a3b | 2 | échec | 142 | échec | 5 |
+| qwen4-35b-a3b | 4 |  | 43 |  |  |
+
+## Test de dev
+
+| Modèle (moteur) | Réussies | Temps total (min) | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | 09 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| gemma-4-26b-a4b (llamacpp-vulkan) | 8/10 | 60 | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| gpt-oss-20b (llamacpp-vulkan) | 7/10 | 15 | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| qwen3-coder-30b-a3b (llamacpp-vulkan) | 7/10 | 4 | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
+| qwen3.6-35b-a3b (llamacpp-vulkan) | 7/10 | 64 | ❌ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ✅ |
+| qwen4-35b-a3b (llamacpp-vulkan) | 9/10 | 40 | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+
+Tâches : 01 Implémenter une fonction à partir d'une spécification ; 02 Corriger un bug ; 03 Écrire les tests d'une fonction (notés par mutation) ; 04 Refactoriser sans changer le comportement ; 05 Parser un format de configuration ; 06 Écrire une requête SQL (SQLite) ; 07 Implémenter une structure de données (cache LRU avec expiration) ; 08 Appel d'outil : lire le bon fichier ; 09 Appel d'outil : arguments structurés ; 10 Appel d'outil : savoir ne pas appeler d'outil.
+
+## État des passages
+
+| Modèle | Moteur | État | Version | Source du modèle | Mémoire GPU après chargement (Mio) | Dossier |
+|---|---|---|---|---|---|---|
+| gemma-4-26b-a4b | llamacpp-vulkan | ok | version: 1.1.1-dev (build 13004, commit a105b1924) | gguf | 12825 | `runs/gemma-4-26b-a4b/llamacpp-vulkan/20261205T165914` |
+| gemma-4-26b-a4b | ollama-vulkan | arrêté par le garde-fou (GTT 14366 Mio) | — | — | — | `runs/gemma-4-26b-a4b/ollama-vulkan/20261205T180434` |
+| gemma-4-26b-a4b | lemonade-vulkan | ok | lemond version 2026.50.5 | gguf | 12838 | `runs/gemma-4-26b-a4b/lemonade-vulkan/20261205T180822` |
+| gpt-oss-20b | llamacpp-vulkan | ok | version: 1.1.1-dev (build 13004, commit a105b1924) | gguf | 11993 | `runs/gpt-oss-20b/llamacpp-vulkan/20261205T162744` |
+| gpt-oss-20b | ollama-vulkan | ok | ollama version is 0.40.21 | gguf importé | 11998 | `runs/gpt-oss-20b/ollama-vulkan/20261205T164700` |
+| gpt-oss-20b | lemonade-vulkan | ok | lemond version 2026.50.5 | gguf | 11997 | `runs/gpt-oss-20b/lemonade-vulkan/20261205T165352` |
+| qwen3-coder-30b-a3b | llamacpp-vulkan | ok | version: 1.1.1-dev (build 13004, commit a105b1924) | gguf | 13319 | `runs/qwen3-coder-30b-a3b/llamacpp-vulkan/20261205T181540` |
+| qwen3-coder-30b-a3b | ollama-vulkan | arrêté par le garde-fou (GTT 13926 Mio) | — | — | — | `runs/qwen3-coder-30b-a3b/ollama-vulkan/20261205T182555` |
+| qwen3-coder-30b-a3b | lemonade-vulkan | ok | lemond version 2026.50.5 | gguf | 13298 | `runs/qwen3-coder-30b-a3b/lemonade-vulkan/20261205T183150` |
+| qwen3-coder-30b-a3b | colibri-vulkan | arrêté par le garde-fou (GTT 13928 Mio) | — | — | — | `runs/qwen3-coder-30b-a3b/colibri-vulkan/20261205T185521` |
+| qwen3-coder-30b-a3b | colibri-cpu | ok | colibri 2.3.0 | gguf | 411 | `runs/qwen3-coder-30b-a3b/colibri-cpu/20261205T183843` |
+| qwen3.6-35b-a3b | llamacpp-vulkan | ok | version: 1.1.1-dev (build 13004, commit a105b1924) | gguf | 12844 | `runs/qwen3.6-35b-a3b/llamacpp-vulkan/20261205T191145` |
+| qwen3.6-35b-a3b | ollama-vulkan | échec au démarrage | — | — | — | `runs/qwen3.6-35b-a3b/ollama-vulkan/20261205T202147` |
+| qwen3.6-35b-a3b | lemonade-vulkan | ok | lemond version 2026.50.5 | gguf | 12807 | `runs/qwen3.6-35b-a3b/lemonade-vulkan/20261205T202320` |
+| qwen3.6-35b-a3b | colibri-vulkan | échec de la mesure | colibri 2.3.0 | gguf | 14141 | `runs/qwen3.6-35b-a3b/colibri-vulkan/20261205T204159` |
+| qwen3.6-35b-a3b | colibri-cpu | ok | colibri 2.3.0 | gguf | 368 | `runs/qwen3.6-35b-a3b/colibri-cpu/20261205T203147` |
+| qwen4-35b-a3b | llamacpp-vulkan | ok | version: 1.1.1-dev (build 13004, commit a105b1924) | gguf | 12677 | `runs/qwen4-35b-a3b/llamacpp-vulkan/20261205T211835` |
+| qwen4-35b-a3b | lemonade-vulkan | ok | lemond version 2026.50.5 | gguf | 13008 | `runs/qwen4-35b-a3b/lemonade-vulkan/20261205T220523` |
+
+22:12:46 synthèse : results/RESULTS.md
+22:12:46   image curlimages/curl:8.17.0 conservée (présente avant le banc)
+22:12:46   image python:3.13-slim conservée (présente avant le banc)
+22:12:46 fin de la phase vulkan

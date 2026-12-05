@@ -1,0 +1,31 @@
+{
+  "model": "qwen4-35b-a3b",
+  "engine": "llamacpp-vulkan",
+  "status": "ok",
+  "image": "ghcr.io/ggml-org/llama.cpp:server-vulkan",
+  "image_digest": "ghcr.io/ggml-org/llama.cpp@sha256:9546dd0cc7a76963eb794407d915f461f1201ab9eee0a567a4461e49281ca1bf",
+  "engine_version": "version: 1.1.1-dev (build 13004, commit a105b1924)",
+  "gguf": {
+    "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+    "file": "Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+    "paths": [
+      "UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+      "UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf"
+    ],
+    "sha256": [
+      "5dd9d1b30830d9573649aa1d2d2e5a6533e2f6c8eba27bd6e042c6a2adb50ecb",
+      "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+    ]
+  },
+  "model_source": "gguf",
+  "served_model_id": "qwen4-35b-a3b",
+  "ctx": 16384,
+  "date": "2026-12-05T22:04:20+01:00",
+  "kernel": "7.0.0-44-generic",
+  "platform_profile": "balanced",
+  "on_ac": "1",
+  "gtt_used_mib_after_load": "12677",
+  "mem_available_mib_before": "27189",
+  "gpu_margin_mib": 3072,
+  "engine_state_at_end": "running exit=0 oom=false"
+}

@@ -1,0 +1,16 @@
+{
+  "passed": 7,
+  "total": 10,
+  "tasks": {
+    "01-slugify": false,
+    "02-fix-merge-intervals": true,
+    "03-write-tests": false,
+    "04-refactor-invoice": false,
+    "05-parse-config": true,
+    "06-sql-top-customers": true,
+    "07-ttl-lru-cache": true,
+    "08-tool-read-file": true,
+    "09-tool-grep-args": true,
+    "10-tool-no-call": true
+  }
+}

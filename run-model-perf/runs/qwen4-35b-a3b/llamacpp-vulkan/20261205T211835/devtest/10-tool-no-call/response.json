@@ -1,0 +1,22 @@
+{
+  "model": "qwen4-35b-a3b",
+  "sampling": {
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20
+  },
+  "elapsed_s": 27.216588993003825,
+  "error": null,
+  "usage": {
+    "completion_tokens": 268,
+    "prompt_tokens": 381,
+    "total_tokens": 649,
+    "prompt_tokens_details": {
+      "cached_tokens": 349
+    }
+  },
+  "finish_reason": "stop",
+  "tool_calls": [],
+  "content": "HTTP status code **409** means **Conflict**.\n\nIt indicates the request couldn't be completed because it conflicts with the current state of the server. Common situations:\n\n- **Duplicate resource creation** — e.g., trying to create a user with a username or email that already exists.\n- **Version conflicts** — e.g., optimistic concurrency control, where you try to update a resource based on a stale version (two clients editing the same record).\n- **State conflicts** — e.g., trying to delete something that still has dependencies, or performing an operation on a resource in an incompatible state.\n\nKey distinction from its neighbors:\n- **400 Bad Request** — the request itself is malformed/unreadable.\n- **409 Conflict** — the request is well-formed, but clashes with the server's *current state* (and is potentially resolvable, e.g., by retrying with updated data or choosing a different value).\n- **422 Unprocessable Content** — semantically invalid even though syntax is fine (common in API design).\n\nPer RFC 9110, a 409 response may include a description of the conflict in the body to help the client resolve it.",
+  "reasoning": "The user asked a simple question. No tools needed."
+}

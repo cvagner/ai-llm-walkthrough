@@ -1,0 +1,145 @@
+engine-1  | colibri model directory ready: /data/model  (qwen3moe, 48 layers, mode link)
+engine-1  | 
+engine-1  |     (\      colibri v2.3.0
+engine-1  |      )·>     tiny engine, immense model
+engine-1  |     / \      13 model families · MoE experts streamed from disk · CPU
+engine-1  |              import
+engine-1  |              
+engine-1  |   ──────────────────────────────────────────────────────────
+engine-1  | 
+engine-1  |   ready: coli chat --model /data/model   (or coli serve / coli web)
+engine-1  | [gateway] qwen36 engine, qwen3_coder chat template (from the checkpoint's chat_template.jinja)
+engine-1  | [qwen36] RAM plan: 128 expert cache slots/layer; --cap overrides
+engine-1  | [env] unknown variable COLI_ALLOWED_HOSTS
+engine-1  | [env] CTX is not read by qwen36 (it belongs to colibri olmoe deepseek-v4 deepseek-v41 mimo) -- it will have no effect
+engine-1  | [OMP] qwen36: hot-thread tuning, re-exec once (COLI_NO_OMP_TUNE=1 to skip)
+engine-1  | [env] unknown variable COLI_ALLOWED_HOSTS
+engine-1  | [env] CTX is not read by qwen36 (it belongs to colibri olmoe deepseek-v4 deepseek-v41 mimo) -- it will have no effect
+engine-1  | [env] OMP_PROC_BIND is not read by qwen36 (it belongs to glm53 deepseek-v41) -- it will have no effect
+engine-1  | [env] OMP_PLACES is not read by qwen36 (it belongs to glm53 deepseek-v41) -- it will have no effect
+engine-1  | [gguf] /models/Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL.gguf: 1 file(s), 579 tensors, read in place (native ggml types, no conversion)
+engine-1  | == qwen36 Phase-2 engine | cache=128/layer bits=4 ctx=16384 pilot=0 wide=1 hot=0 smooth=0.30 conf=0.92 ==
+engine-1  | [tok] loaded 151936 pieces (max id 151935) from /data/model/tokenizer.json
+engine-1  | [gguf] qwen3moe: 48 layers (all attention), hidden 2048, 128 experts top-8, inter 768, vocab 151936
+engine-1  | [gguf] experts: layer 0 gate Q4_K up Q4_K down Q4_K, 2.79 MB per expert at most; held interleaved by 16 for the CPU (Q36_ILV16=0 keeps the rows)
+engine-1  | resident weights loaded in 0.6s | RSS after load: 1.06 GB
+engine-1  | [VK] qwen36: COLI_VULKAN=0: the Vulkan device stays unused (COLI_VULKAN=1 uses it)
+engine-1  | [qwen36] expert format on disk: GGUF native ggml types (the CUDA and Vulkan tiers hold the file's blocks)
+engine-1  | [gateway] input modalities: text (the engine loaded no vision tower; a picture gets a 400)
+engine-1  | OpenAI-compatible API listening on http://0.0.0.0:8000/v1
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 192.168.233.67 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 192.168.233.67 - "POST /v1/chat/completions HTTP/1.1" 200 -
+engine-1  | [qwen36] KV cache: float16, 1.50 GiB at 16384 positions (half of float32; Q36_KV=f32 keeps float32)
+engine-1  | [PREFIX] store: up to 2555 MiB of the prompts read, kept by content for any later request (blocks of 256 tokens; COLI_PREFIX_STORE=0 off)
+engine-1  | [qwen36 spec gate] turn 1: T(1) 178.8 ms, rows, rho 0.50, acceptance by position 0.50 0.50 0.50 0.50 0.50
+engine-1  | [qwen36 lookup] turn 1: 1.00 tokens/forward (9 forwards per 9 tokens) | acceptance 0.0% (0/0 drafts in 0 verifies) | gate on, 0 declined, 0 probes
+engine-1  | [api] 192.168.233.67 - "POST /v1/chat/completions HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [qwen36 spec gate] turn 2: T(1) 88.7 ms, rows 2:1.56, rho 0.53, acceptance by position 0.25 0.50 0.50 0.50 0.50
+engine-1  | [qwen36 lookup] turn 2: 1.00 tokens/forward (254 forwards per 255 tokens) | acceptance 16.7% (1/6 drafts in 6 verifies) | gate on, 42 declined, 5 probes
+engine-1  | [api] 192.168.233.67 - "POST /v1/chat/completions HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [qwen36 spec gate] turn 3: T(1) 87.3 ms, rows 2:1.54, rho 0.51, acceptance by position 0.25 0.50 0.50 0.50 0.50
+engine-1  | [qwen36 lookup] turn 3: 1.00 tokens/forward (254 forwards per 255 tokens) | acceptance 16.7% (1/6 drafts in 6 verifies) | gate on, 47 declined, 6 probes
+engine-1  | [api] 192.168.233.67 - "POST /v1/chat/completions HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [qwen36 spec gate] turn 4: T(1) 87.7 ms, rows 2:1.56, rho 0.54, acceptance by position 0.38 0.50 0.50 0.50 0.50
+engine-1  | [qwen36 lookup] turn 4: 1.01 tokens/forward (253 forwards per 255 tokens) | acceptance 33.3% (2/6 drafts in 6 verifies) | gate on, 42 declined, 6 probes
+engine-1  | [api] 192.168.233.67 - "POST /v1/chat/completions HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [qwen36 spec gate] turn 5: T(1) 137.3 ms, rows 2:1.74, rho 0.71, acceptance by position 0.38 0.50 0.50 0.50 0.50
+engine-1  | [qwen36 lookup] turn 5: 1.01 tokens/forward (253 forwards per 255 tokens) | acceptance 33.3% (2/6 drafts in 6 verifies) | gate on, 54 declined, 5 probes
+engine-1  | [api] 192.168.233.67 - "POST /v1/chat/completions HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [qwen36 spec gate] turn 6: T(1) 137.2 ms, rows 2:1.74, rho 0.71, acceptance by position 0.25 0.50 0.50 0.50 0.50
+engine-1  | [qwen36 lookup] turn 6: 1.00 tokens/forward (254 forwards per 255 tokens) | acceptance 16.7% (1/6 drafts in 6 verifies) | gate on, 56 declined, 5 probes
+engine-1  | [api] 192.168.233.67 - "POST /v1/chat/completions HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [api] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+engine-1  | [qwen36 spec gate] turn 7: T(1) 133.6 ms, rows 2:1.95, rho 0.92, acceptance by position 0.38 0.50 0.50 0.50 0.50
+engine-1  | [qwen36 lookup] turn 7: 1.01 tokens/forward (253 forwards per 255 tokens) | acceptance 33.3% (2/6 drafts in 6 verifies) | gate on, 55 declined, 6 probes

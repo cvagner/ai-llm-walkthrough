@@ -1,0 +1,8 @@
+{
+  "task": "01-slugify",
+  "title": "Implémenter une fonction à partir d'une spécification",
+  "kind": "python",
+  "passed": false,
+  "elapsed_s": 123.10433347399885,
+  "completion_tokens": 1768
+}
