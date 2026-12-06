@@ -174,6 +174,20 @@ ENGINES="llamacpp-vulkan" ./run.sh
 docker compose -f compose.bench.yaml run --rm summary   # refaire results/RESULTS.md
 ```
 
+Variables reconnues par `run.sh` et les fichiers compose :
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `ENGINES` | tous ceux de la phase | Moteurs à passer, séparés par des espaces |
+| `DEVTEST_ENGINE` | `llamacpp-vulkan` | Moteur qui passe le test de dev ; `aucun` pour mesurer la vitesse seulement |
+| `RUNS_ROOT` | `runs` | Dossier des traces ; un dossier à part garde les mesures hors de la synthèse, `runs/_…` les garde hors de git |
+| `RUNS` | 3 | Mesures par scénario |
+| `COOLDOWN` | 60 | Pause entre deux moteurs, en secondes |
+| `KEEP_GGUF` | vide | `1` : garder le GGUF après le modèle, pour enchaîner plusieurs passages |
+| `ENGINE_MEMORY` | `26G` | Plafond mémoire du conteneur moteur |
+| `GPU_MARGIN_MIB` | 3072 | Marge laissée au bureau (voir « Marge laissée au bureau ») |
+| `CTX` | 16384 | Taille du contexte |
+
 Pour chaque modèle, `run.sh` procède ainsi :
 1. Il télécharge le GGUF et vérifie son empreinte.
 2. Pour chaque moteur :
@@ -194,7 +208,57 @@ Tout ce que produit un couple modèle/moteur est versionné dans `runs/<modèle>
 
 `results/RESULTS.md` est régénéré à partir de ces dossiers.
 
-> **Avertissement ROCm.** Sur cette machine, ROCm bloque le GPU : voir « ROCm » dans les résultats. Les moteurs ROCm sont donc isolés dans une phase lancée à part, en dernier, une fois le travail en cours enregistré. Pour qu'un banc survive à la chute de la session graphique, il faut le lancer dans une unité systemd utilisateur (`systemd-run --user`) avec `loginctl enable-linger`. Sans cela, l'unité s'arrête à la déconnexion.
+### Lancer un long passage
+
+Un passage complet dure plusieurs heures. Lancé dans une unité systemd utilisateur, il ne dépend plus du terminal : le fermer ne l'arrête pas. Depuis `run-model-perf/` :
+
+```bash
+systemd-run --user -u banc-llm -G -d ./run.sh
+systemd-run --user -u banc-llm -G -d env ENGINE_MEMORY=20G ./run.sh qwen4-35b-a3b   # variables : passer par env
+systemctl --user status banc-llm      # en cours ?
+systemctl --user stop banc-llm        # arrêter
+```
+
+`-d` garde le dossier courant. `-G` décharge l'unité à la fin, même en échec, pour que le nom `banc-llm` serve de nouveau. Tant que l'unité tourne, un second `systemd-run` sous le même nom est refusé (`Unit banc-llm.service was already loaded`). `run.sh` empêche lui-même la mise en veille (`systemd-inhibit`).
+
+Pour suivre le passage depuis un autre terminal, `bench/surveille.sh` affiche les lignes d'état des journaux, le manque de RAM et les erreurs GPU du noyau. Il relève aussi la RAM disponible et la GTT occupée toutes les 2 s, puis donne leur minimum et leur maximum :
+
+```bash
+bench/surveille.sh 20261206T092000 1   # journaux créés depuis cet horodatage, 1 fin de phase attendue
+```
+
+> **Avertissement ROCm.** Sur cette machine, ROCm bloque le GPU : voir « ROCm » dans les résultats. Les moteurs ROCm sont donc isolés dans une phase lancée à part, en dernier, une fois le travail en cours enregistré. Une réinitialisation du GPU peut fermer la session graphique, et l'unité systemd utilisateur s'arrête avec elle, sauf si on autorise les unités à survivre à la déconnexion : `loginctl enable-linger` avant, `loginctl disable-linger` après.
+>
+> ```bash
+> loginctl enable-linger
+> systemd-run --user -u banc-llm -G -d ./run.sh --phase rocm
+> # une fois le passage terminé :
+> loginctl disable-linger
+> ```
+
+### Mesures rangées à part
+
+Trois séries sont gardées hors de la synthèse, chacune dans son dossier :
+
+| Dossier | Ce qui change | Commande |
+|---|---|---|
+| `runs/sans-marge-gpu/` | Aucune marge pour le bureau | Mesures faites avec une version de `run.sh` et des fichiers compose antérieure à l'ajout de la marge (commit `5a8f8a6`). Pour repartir de cette version : `git worktree add <dossier> 5a8f8a6~1` |
+| `runs/qwen4-remesure-vitesse/` | Seconde mesure de Qwen4, sans test de dev | `DEVTEST_ENGINE=aucun ENGINES=llamacpp-vulkan ENGINE_MEMORY=20G KEEP_GGUF=1 RUNS_ROOT=runs/qwen4-remesure-vitesse ./run.sh qwen4-35b-a3b` |
+| `runs/gtt-20gio/` | GTT de 20 Gio (réglage du noyau, voir « Taille de la GTT ») | Voir ci-dessous |
+
+Pour le test de la GTT à 20 Gio, la seule différence doit être la taille de la GTT. On retélécharge donc d'abord l'image llama.cpp des mesures de référence, par son empreinte enregistrée dans leur `meta.json`, et on lui redonne le tag attendu par `compose.llamacpp-vulkan.yaml`. Compose ne retélécharge pas une image déjà présente, et `run.sh` conserve à la fin les images présentes avant son lancement : il faut donc la supprimer à la main.
+
+```bash
+docker pull ghcr.io/ggml-org/llama.cpp@sha256:9546dd0cc7a76963eb794407d915f461f1201ab9eee0a567a4461e49281ca1bf
+docker tag ghcr.io/ggml-org/llama.cpp@sha256:9546dd0cc7a76963eb794407d915f461f1201ab9eee0a567a4461e49281ca1bf \
+  ghcr.io/ggml-org/llama.cpp:server-vulkan
+systemd-run --user -u banc-llm -G -d env DEVTEST_ENGINE=aucun ENGINES=llamacpp-vulkan RUNS_ROOT=runs/gtt-20gio \
+  ./run.sh gemma-4-26b-a4b qwen3-coder-30b-a3b qwen3.6-35b-a3b
+python3 -I bench/compare.py runs runs/gtt-20gio gemma-4-26b-a4b qwen3-coder-30b-a3b qwen3.6-35b-a3b
+docker rmi ghcr.io/ggml-org/llama.cpp:server-vulkan   # à la fin
+```
+
+`bench/compare.py` compare, modèle par modèle, le dernier passage de chaque série : médianes de vitesse, GTT occupée, et si l'image est bien la même. Il n'utilise que la bibliothèque standard de Python.
 
 ## Résultats
 
