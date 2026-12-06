@@ -102,7 +102,36 @@ Avec la GTT par défaut et la marge de 3 Gio, il reste environ 12 Gio pour le mo
 - **Gemma 4** laisse environ 1 Gio d'experts au CPU ;
 - **Qwen3-Coder, Qwen3.6 et Qwen4** en laissent environ 4 Gio.
 
-Pour agrandir la GTT, on passe ces deux paramètres au démarrage du noyau, par exemple 20 Gio : `amdgpu.gttsize=20480 ttm.pages_limit=5242880`. La contrepartie : plus la GTT est grande, plus un modèle peut fixer de RAM que le système ne pourra pas récupérer. C'est un risque pour Qwen4, qui ne se charge déjà qu'avec le swap.
+Pour agrandir la GTT, on passe ces deux paramètres au démarrage du noyau. La contrepartie : plus la GTT est grande, plus un modèle peut fixer de RAM que le système ne pourra pas récupérer. C'est un risque pour Qwen4, qui ne se charge déjà qu'avec le swap.
+
+**Changer la taille** (Ubuntu, GRUB). On donne la même taille aux deux paramètres : `amdgpu.gttsize` en Mio, `ttm.pages_limit` en pages de 4 Kio, soit la taille en Mio × 256. Pour 20 Gio : 20 480 Mio et 5 242 880 pages.
+
+```bash
+echo 'GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT amdgpu.gttsize=20480 ttm.pages_limit=5242880"' \
+  | sudo tee /etc/default/grub.d/gtt-llm.cfg
+sudo update-grub
+systemctl reboot
+```
+
+Un fichier dans `/etc/default/grub.d/` laisse `/etc/default/grub` intact : le réglage s'annule en supprimant ce seul fichier.
+
+**Vérifier après le redémarrage :**
+
+```bash
+cat /proc/cmdline                                   # les deux paramètres apparaissent
+cat /sys/module/ttm/parameters/pages_limit          # 5242880
+echo $(( $(cat /sys/class/drm/card1/device/mem_info_gtt_total) / 1048576 ))   # 20480 (Mio)
+```
+
+**Revenir aux valeurs par défaut** : il suffit de retirer les paramètres. Le noyau reprend alors la moitié de la RAM pour `ttm.pages_limit` et le mode automatique pour `amdgpu.gttsize`.
+
+```bash
+sudo rm /etc/default/grub.d/gtt-llm.cfg
+sudo update-grub
+systemctl reboot
+```
+
+Après le redémarrage, `pages_limit` doit revenir à 3952247 et la GTT à 15438 Mio.
 
 ### Mesure de vitesse (`bench/bench.py`)
 
@@ -275,13 +304,7 @@ _Vulkan seulement : en ROCm, le GPU se bloque sur cette machine (voir « ROCm »
 
 ### Réglage du noyau : GTT à 20 Gio
 
-Avec 30 Gio de RAM, porter la GTT à 20 Gio fait gagner 11 à 34 % en génération, et 34 à 66 % en lecture du prompt, aux modèles de 14 à 18 Go : voir « GTT agrandie à 20 Gio ». Le réglage se fait au démarrage du noyau, par exemple dans un fichier `/etc/default/grub.d/gtt-llm.cfg` :
-
-```
-GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT amdgpu.gttsize=20480 ttm.pages_limit=5242880"
-```
-
-Puis `sudo update-grub` et un redémarrage. Les vitesses du tableau ci-dessous sont celles de la GTT par défaut.
+Avec 30 Gio de RAM, porter la GTT à 20 Gio fait gagner 11 à 34 % en génération, et 34 à 66 % en lecture du prompt, aux modèles de 14 à 18 Go : voir « GTT agrandie à 20 Gio ». Pour le mettre en place, le vérifier ou revenir aux valeurs par défaut, voir « Taille de la GTT : paramètres du noyau ». Les vitesses du tableau ci-dessous sont celles de la GTT par défaut.
 
 ### Modèle, selon l'usage
 
