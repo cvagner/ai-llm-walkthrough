@@ -82,6 +82,28 @@ En plus de cette marge, un garde-fou de `run.sh` surveille la GTT toutes les dem
 
 Les mesures faites avant la marge sont gardées dans `runs/sans-marge-gpu/`. Elles ne figurent pas dans les résultats.
 
+### Taille de la GTT : paramètres du noyau
+
+Le Radeon 780M n'a pas de mémoire propre. Il dispose de deux zones :
+- **La VRAM réservée par le BIOS** : 512 Mio (`mem_info_vram_total`), retirés en permanence au système.
+- **La GTT** : la part de la RAM que le GPU a le droit d'utiliser. Elle n'est pas réservée : elle ne prend de la RAM que lorsqu'un modèle s'y charge. Mais ce qui y est chargé reste fixé en RAM : le noyau ne peut ni l'envoyer en swap ni le libérer.
+
+Deux paramètres du noyau fixent la taille de la GTT :
+
+| Paramètre | Rôle | Valeur sur cette machine |
+|---|---|---|
+| `ttm.pages_limit` | Nombre maximal de pages de 4 Kio que le gestionnaire mémoire des GPU (TTM) peut allouer. Par défaut, la moitié de la RAM. | 3 952 247 pages, soit 15 438 Mio (15,1 Gio) |
+| `amdgpu.gttsize` | Taille de la GTT annoncée par le pilote, en Mio (`-1` : automatique) | automatique |
+
+Les valeurs se lisent dans `/sys/module/ttm/parameters/pages_limit`, `/sys/class/drm/card1/device/mem_info_gtt_total` (taille) et `mem_info_gtt_used` (occupation, que lit le garde-fou). `meta.json` enregistre la taille de la GTT de chaque passage (`gtt_total_mib`).
+
+Avec la GTT par défaut et la marge de 3 Gio, il reste environ 12 Gio pour le modèle :
+- **gpt-oss-20b** tient entièrement dans le GPU ;
+- **Gemma 4** laisse environ 1 Gio d'experts au CPU ;
+- **Qwen3-Coder, Qwen3.6 et Qwen4** en laissent environ 4 Gio.
+
+Pour agrandir la GTT, on passe ces deux paramètres au démarrage du noyau, par exemple 20 Gio : `amdgpu.gttsize=20480 ttm.pages_limit=5242880`. La contrepartie : plus la GTT est grande, plus un modèle peut fixer de RAM que le système ne pourra pas récupérer. C'est un risque pour Qwen4, qui ne se charge déjà qu'avec le swap.
+
 ### Mesure de vitesse (`bench/bench.py`)
 
 - **Client** : bibliothèque standard Python, dans un conteneur. Il interroge l'API compatible OpenAI de chaque moteur en streaming.
