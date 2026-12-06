@@ -1,0 +1,354 @@
+engine-1  | Couldn't find '/tmp/.ollama/id_ed25519'. Generating new private key.
+engine-1  | Your new public key is: 
+engine-1  | 
+engine-1  | ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKZNhBsmc61Cj0McIrq9XgfKMBtWwqYmR4KzOPAiHB3o
+engine-1  | 
+engine-1  | time=2026-12-05T22:48:06.801Z level=INFO source=routes.go:2514 msg="server config" env="map[CUDA_VISIBLE_DEVICES: GGML_VK_VISIBLE_DEVICES: GPU_DEVICE_ORDINAL: HIP_VISIBLE_DEVICES: HSA_OVERRIDE_GFX_VERSION:11.0.2 HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:16384 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:INFO OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:3221225472 OLLAMA_HOST:http://0.0.0.0:11434 OLLAMA_IGPU_ENABLE:1 OLLAMA_KEEP_ALIVE:2562047h47m16.854775807s OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY: OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:/data/models OLLAMA_NOHISTORY:false OLLAMA_NOPRUNE:false OLLAMA_NO_CLOUD:false OLLAMA_NUM_PARALLEL:0 OLLAMA_ORIGINS:[* http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false OLLAMA_VULKAN:true ROCR_VISIBLE_DEVICES: http_proxy: https_proxy: no_proxy:]"
+engine-1  | time=2026-12-05T22:48:06.801Z level=INFO source=routes.go:2516 msg="Ollama cloud disabled: false"
+engine-1  | time=2026-12-05T22:48:06.802Z level=INFO source=images.go:1033 msg="total blobs: 0"
+engine-1  | time=2026-12-05T22:48:06.802Z level=INFO source=images.go:1042 msg="total unused blobs removed: 0"
+engine-1  | time=2026-12-05T22:48:06.802Z level=INFO source=routes.go:2574 msg="Listening on [::]:11434 (version 0.40.21)"
+engine-1  | time=2026-12-05T22:48:06.803Z level=INFO source=runner.go:60 msg="discovering available GPUs..."
+engine-1  | time=2026-12-05T22:48:06.804Z level=WARN source=runner.go:722 msg="user overrode visible devices" HSA_OVERRIDE_GFX_VERSION=11.0.2
+engine-1  | time=2026-12-05T22:48:06.804Z level=WARN source=runner.go:726 msg="if GPUs are not correctly discovered, unset and try again"
+engine-1  | time=2026-12-05T22:48:07.223Z level=INFO source=types.go:32 msg="inference compute" id=0 filter_id=0 library=ROCm compute=gfx1102 name=ROCm0 description="AMD Radeon 780M Graphics" libdirs=ollama,rocm_v7_2 driver=0.0 pci_id=0000:c1:00.0 type=iGPU total="15.1 GiB" available="15.1 GiB"
+engine-1  | time=2026-12-05T22:48:07.224Z level=INFO source=routes.go:2624 msg="vram-based default context" total_vram="12.1 GiB" default_num_ctx=4096
+engine-1  | time=2026-12-05T22:48:07.353Z level=INFO source=model_recommendations.go:177 msg="model recommendations cache sleep scheduled" wait=4h43m58.47623663s consecutive_failures=0
+engine-1  | [GIN] 2026/12/05 - 22:48:11 | 200 | 29.683µs |       127.0.0.1 | HEAD     "/"
+engine-1  | [GIN] 2026/12/05 - 22:48:11 | 200 |   1.16ms |       127.0.0.1 | GET      "/api/tags"
+engine-1  | [GIN] 2026/12/05 - 22:48:18 | 200 | 29.682µs |       127.0.0.1 | HEAD     "/"
+engine-1  | [GIN] 2026/12/05 - 22:48:18 | 200 | 21.372µs |       127.0.0.1 | HEAD     "/api/blobs/sha256:873334d77adde15a1791b08a8776907006e501954d80e82f4060f7e1bfe022be"
+engine-1  | [GIN] 2026/12/05 - 22:48:18 | 404 | 32.057µs |       127.0.0.1 | HEAD     "/api/blobs/sha256:27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901"
+engine-1  | [GIN] 2026/12/05 - 22:48:21 | 200 | 32.057µs |       127.0.0.1 | HEAD     "/"
+engine-1  | [GIN] 2026/12/05 - 22:48:21 | 200 | 140.103µs |       127.0.0.1 | GET      "/api/tags"
+engine-1  | [GIN] 2026/12/05 - 22:48:31 | 200 | 27.308µs |       127.0.0.1 | HEAD     "/"
+engine-1  | [GIN] 2026/12/05 - 22:48:31 | 200 |  66.49µs |       127.0.0.1 | GET      "/api/tags"
+engine-1  | [GIN] 2026/12/05 - 22:48:32 | 200 | 683.05ms |       127.0.0.1 | POST     "/api/create"
+engine-1  | [GIN] 2026/12/05 - 22:48:32 | 200 | 26.121µs |       127.0.0.1 | HEAD     "/"
+engine-1  | [GIN] 2026/12/05 - 22:48:32 | 200 | 363.34ms |       127.0.0.1 | POST     "/api/show"
+engine-1  | time=2026-12-05T22:48:32.939Z level=INFO source=server.go:108 msg="using llama-server for model" model=/data/models/blobs/sha256-27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901
+engine-1  | time=2026-12-05T22:48:32.940Z level=INFO source=llama_server.go:494 msg="starting llama-server" cmd="/usr/lib/ollama/llama-server --model /data/models/blobs/sha256-27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901 --port 40501 --host 127.0.0.1 --no-webui --offline -c 16384 -np 1 --log-verbosity 4 --no-log-prefix --no-log-timestamps --load-mode dio --flash-attn auto -b 512 -ub 512 --context-shift --keep 4"
+engine-1  | time=2026-12-05T22:48:32.940Z level=INFO source=sched.go:657 msg="system memory" total="26.0 GiB" free="16.0 GiB" free_swap="7.3 GiB"
+engine-1  | time=2026-12-05T22:48:32.940Z level=INFO source=sched.go:664 msg="gpu memory" id=0 library=ROCm available="11.6 GiB" free="15.1 GiB" minimum="457.0 MiB" overhead="3.0 GiB"
+engine-1  | time=2026-12-05T22:48:32.940Z level=INFO source=llama_server.go:1147 msg="loading model via llama-server" model=/data/models/blobs/sha256-27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901
+engine-1  | time=2026-12-05T22:48:32.940Z level=INFO source=llama_server.go:1400 msg="waiting for llama-server to start responding"
+engine-1  | time=2026-12-05T22:48:32.941Z level=INFO source=llama_server.go:1455 msg="waiting for llama-server to become available" status="llm server not responding"
+engine-1  | srv  llama_server: initializing ...
+engine-1  | load_backend: loaded CPU backend from /usr/lib/ollama/libggml-cpu-zen4.so
+engine-1  | ggml_cuda_init: found 1 ROCm devices (Total VRAM: 15438 MiB):
+engine-1  |   Device 0: AMD Radeon 780M Graphics, gfx1102 (0x1102), VMM: no, Wave Size: 32, VRAM: 15438 MiB
+engine-1  | load_backend: loaded ROCm backend from /usr/lib/ollama/rocm_v7_2/libggml-hip.so
+engine-1  | cmn  common_param: common_params_print_info: build 1 (59b716523) with GNU 13.3.1 for Linux x86_64
+engine-1  | cmn  common_param: common_params_print_info: verbosity = 4 (adjust with the `-lv N` CLI arg)
+engine-1  | cmn  common_param: device_info:
+engine-1  | cmn  common_param:   - CPU     : AMD Ryzen 7 7840U w/ Radeon  780M Graphics (30876 MiB, 30876 MiB free)
+engine-1  | cmn  common_param:   - ROCm0   : AMD Radeon 780M Graphics (15438 MiB, 15434 MiB free)
+engine-1  | cmn  common_param: system_info: n_threads = 8 (n_threads_batch = 8) / 16 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VBMI = 1 | AVX512_VNNI = 1 | AVX512_BF16 = 1 | LLAMAFILE = 1 | REPACK = 1 | ROCm : NO_VMM = 1 | FA_QUANTS = q4_0-q4_0,q8_0-q8_0,f16-f16,bf16-bf16,f8_e4m3-f8_e4m3 | 
+engine-1  | srv  init_listene: The UI is disabled
+engine-1  | srv  init_listene: Use --ui/--no-ui (or deprecated --webui/--no-webui) to enable/disable
+engine-1  | srv          init: using 15 threads for HTTP server
+engine-1  | srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+engine-1  | srv    load_model: loading model '/data/models/blobs/sha256-27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901'
+engine-1  | srv    load_model: local path '/data/models/blobs/sha256-27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901'
+engine-1  | cmn  common_fit_a: fitting params to device memory ...
+engine-1  | cmn  common_fit_a: (for bugs during this step try to reproduce them with -fit off, or provide --verbose logs if the bug only occurs with -fit on)
+engine-1  | common_params_fit_impl: getting device memory data for initial parameters:
+engine-1  | time=2026-12-05T22:48:33.193Z level=INFO source=llama_server.go:1455 msg="waiting for llama-server to become available" status="llm server loading model"
+engine-1  | common_memory_breakdown_print: | memory breakdown [MiB]    | total    free     self   model   context   compute    unaccounted |
+engine-1  | common_memory_breakdown_print: |   - ROCm0 (780M Graphics) | 15438 = 15292 + (11458 = 10949 +     402 +     106) +      -11312 |
+engine-1  | common_memory_breakdown_print: |   - Host                  |                    626 =   586 +       0 +      39                |
+engine-1  | common_params_fit_impl: projected to use 11458 MiB of device memory vs. 15292 MiB of free device memory
+engine-1  | common_params_fit_impl: will leave 3834 >= 1024 MiB of free device memory, no changes needed
+engine-1  | common_fit_params: successfully fit params to free device memory
+engine-1  | common_fit_params: fitting params to free memory took 0.52 seconds
+engine-1  | impl: file '/data/models/blobs/sha256-27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901' opened with direct I/O (alignment: 4096 bytes)
+engine-1  | llama_model_loader: loaded meta data with 36 key-value pairs and 459 tensors from /data/models/blobs/sha256-27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901 (version GGUF V3 (latest))
+engine-1  | llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+engine-1  | llama_model_loader: - kv   0:                       general.architecture str              = gpt-oss
+engine-1  | llama_model_loader: - kv   1:                               general.type str              = model
+engine-1  | llama_model_loader: - kv   2:                               general.name str              = gpt-oss-20b
+engine-1  | llama_model_loader: - kv   3:                         general.size_label str              = 32x2.4B
+engine-1  | llama_model_loader: - kv   4:                            general.license str              = apache-2.0
+engine-1  | llama_model_loader: - kv   5:                               general.tags arr[str,2]       = ["vllm", "text-generation"]
+engine-1  | llama_model_loader: - kv   6:                        gpt-oss.block_count u32              = 24
+engine-1  | llama_model_loader: - kv   7:                     gpt-oss.context_length u32              = 131072
+engine-1  | llama_model_loader: - kv   8:                   gpt-oss.embedding_length u32              = 2880
+engine-1  | llama_model_loader: - kv   9:                gpt-oss.feed_forward_length u32              = 2880
+engine-1  | llama_model_loader: - kv  10:               gpt-oss.attention.head_count u32              = 64
+engine-1  | llama_model_loader: - kv  11:            gpt-oss.attention.head_count_kv u32              = 8
+engine-1  | llama_model_loader: - kv  12:                  gpt-oss.rope.scaling.type str              = yarn
+engine-1  | llama_model_loader: - kv  13:                gpt-oss.rope.scaling.factor f32              = 32.000000
+engine-1  | llama_model_loader: - kv  14: gpt-oss.rope.scaling.original_context_length u32              = 4096
+engine-1  | llama_model_loader: - kv  15:        gpt-oss.rope.scaling.yarn_beta_fast f32              = 32.000000
+engine-1  | llama_model_loader: - kv  16:        gpt-oss.rope.scaling.yarn_beta_slow f32              = 1.000000
+engine-1  | llama_model_loader: - kv  17:                     gpt-oss.rope.freq_base f32              = 150000.000000
+engine-1  | llama_model_loader: - kv  18:   gpt-oss.attention.layer_norm_rms_epsilon f32              = 0.000010
+engine-1  | llama_model_loader: - kv  19:                       gpt-oss.expert_count u32              = 32
+engine-1  | llama_model_loader: - kv  20:                  gpt-oss.expert_used_count u32              = 4
+engine-1  | llama_model_loader: - kv  21:               gpt-oss.attention.key_length u32              = 64
+engine-1  | llama_model_loader: - kv  22:             gpt-oss.attention.value_length u32              = 64
+engine-1  | llama_model_loader: - kv  23:           gpt-oss.attention.sliding_window u32              = 128
+engine-1  | llama_model_loader: - kv  24:         gpt-oss.expert_feed_forward_length u32              = 2880
+engine-1  | llama_model_loader: - kv  25:                       tokenizer.ggml.model str              = gpt2
+engine-1  | llama_model_loader: - kv  26:                         tokenizer.ggml.pre str              = gpt-4o
+engine-1  | llama_model_loader: - kv  27:                      tokenizer.ggml.tokens arr[str,201088]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+engine-1  | llama_model_loader: - kv  28:                  tokenizer.ggml.token_type arr[i32,201088]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+engine-1  | llama_model_loader: - kv  29:                      tokenizer.ggml.merges arr[str,446189]  = ["Ġ Ġ", "Ġ ĠĠĠ", "ĠĠ ĠĠ", "...
+engine-1  | llama_model_loader: - kv  30:                tokenizer.ggml.bos_token_id u32              = 199998
+engine-1  | llama_model_loader: - kv  31:                tokenizer.ggml.eos_token_id u32              = 200002
+engine-1  | llama_model_loader: - kv  32:            tokenizer.ggml.padding_token_id u32              = 199999
+engine-1  | llama_model_loader: - kv  33:                    tokenizer.chat_template str              = {#-\n  In addition to the normal input...
+engine-1  | llama_model_loader: - kv  34:               general.quantization_version u32              = 2
+engine-1  | llama_model_loader: - kv  35:                          general.file_type u32              = 38
+engine-1  | llama_model_loader: - type  f32:  289 tensors
+engine-1  | llama_model_loader: - type q8_0:   98 tensors
+engine-1  | llama_model_loader: - type mxfp4:   72 tensors
+engine-1  | print_info: file format = GGUF V3 (latest)
+engine-1  | print_info: file type   = MXFP4 MoE
+engine-1  | print_info: file size   = 11.27 GiB (4.63 BPW) 
+engine-1  | llama_prepare_model_devices: using device ROCm0 (AMD Radeon 780M Graphics) (0000:c1:00.0) - 15292 MiB free
+engine-1  | load: 0 unused tokens
+engine-1  | load: setting token '<|channel|>' (200005) attribute to USER_DEFINED (16), old attributes: 8
+engine-1  | load: setting token '<|message|>' (200008) attribute to USER_DEFINED (16), old attributes: 8
+engine-1  | load: setting token '<|constrain|>' (200003) attribute to USER_DEFINED (16), old attributes: 8
+engine-1  | load: setting token '<|start|>' (200006) attribute to USER_DEFINED (16), old attributes: 8
+engine-1  | load: printing all EOG tokens:
+engine-1  | load:   - 199999 ('<|endoftext|>')
+engine-1  | load:   - 200002 ('<|return|>')
+engine-1  | load:   - 200007 ('<|end|>')
+engine-1  | load:   - 200012 ('<|call|>')
+engine-1  | load: special_eog_ids contains both '<|return|>' and '<|call|>', or '<|calls|>' and '<|flush|>' tokens, removing '<|end|>' token from EOG list
+engine-1  | load: special tokens cache size = 21
+engine-1  | load: token to piece cache size = 1.3332 MB
+engine-1  | print_info: arch                  = gpt-oss
+engine-1  | print_info: vocab_only            = 0
+engine-1  | print_info: no_alloc              = 0
+engine-1  | print_info: n_ctx_train           = 131072
+engine-1  | print_info: n_embd_inp            = 2880
+engine-1  | print_info: n_embd                = 2880
+engine-1  | print_info: n_embd_out            = 2880
+engine-1  | print_info: n_layer               = 24
+engine-1  | print_info: n_layer_all           = 24
+engine-1  | print_info: n_head                = 64
+engine-1  | print_info: n_head_kv             = 8
+engine-1  | print_info: n_rot                 = 64
+engine-1  | print_info: n_swa                 = 128
+engine-1  | print_info: is_swa_any            = 1
+engine-1  | print_info: non_causal_type       = 0
+engine-1  | print_info: n_embd_head_k         = 64
+engine-1  | print_info: n_embd_head_v         = 64
+engine-1  | print_info: n_gqa                 = 8
+engine-1  | print_info: n_embd_k_gqa          = 512
+engine-1  | print_info: n_embd_v_gqa          = 512
+engine-1  | print_info: f_norm_eps            = 0.0e+00
+engine-1  | print_info: f_norm_rms_eps        = 1.0e-05
+engine-1  | print_info: f_clamp_kqv           = 0.0e+00
+engine-1  | print_info: f_max_alibi_bias      = 0.0e+00
+engine-1  | print_info: f_logit_scale         = 0.0e+00
+engine-1  | print_info: f_attn_scale          = 0.0e+00
+engine-1  | print_info: f_attn_value_scale    = 0.0000
+engine-1  | print_info: n_ff                  = 2880
+engine-1  | print_info: n_expert              = 32
+engine-1  | print_info: n_expert_used         = 4
+engine-1  | print_info: n_expert_groups       = 0
+engine-1  | print_info: n_group_used          = 0
+engine-1  | print_info: causal attn           = 1
+engine-1  | print_info: pooling type          = -1
+engine-1  | print_info: rope type             = 2
+engine-1  | print_info: rope scaling          = yarn
+engine-1  | print_info: freq_base_train       = 150000.0
+engine-1  | print_info: freq_scale_train      = 0.03125
+engine-1  | print_info: freq_base_swa         = 150000.0
+engine-1  | print_info: freq_scale_swa        = 0.03125
+engine-1  | print_info: n_embd_head_k_swa     = 64
+engine-1  | print_info: n_embd_head_v_swa     = 64
+engine-1  | print_info: n_rot_swa             = 64
+engine-1  | print_info: n_ctx_orig_yarn       = 4096
+engine-1  | print_info: rope_yarn_log_mul     = 0.0000
+engine-1  | print_info: rope_finetuned        = unknown
+engine-1  | print_info: model type            = 20B
+engine-1  | print_info: model params          = 20.91 B
+engine-1  | print_info: general.name          = gpt-oss-20b
+engine-1  | print_info: n_ff_exp              = 2880
+engine-1  | print_info: vocab type            = BPE
+engine-1  | print_info: n_vocab               = 201088
+engine-1  | print_info: n_merges              = 446189
+engine-1  | print_info: BOS token             = 199998 '<|startoftext|>'
+engine-1  | print_info: EOS token             = 200002 '<|return|>'
+engine-1  | print_info: EOT token             = 200007 '<|end|>'
+engine-1  | print_info: PAD token             = 199999 '<|endoftext|>'
+engine-1  | print_info: LF token              = 198 'Ċ'
+engine-1  | print_info: EOG token             = 199999 '<|endoftext|>'
+engine-1  | print_info: EOG token             = 200002 '<|return|>'
+engine-1  | print_info: EOG token             = 200012 '<|call|>'
+engine-1  | print_info: max token length      = 256
+engine-1  | load_tensors: loading model tensors, this can take a while... (load_mode = dio)
+engine-1  | load_tensors: offloading output layer to GPU
+engine-1  | load_tensors: offloading 23 repeating layers to GPU
+engine-1  | load_tensors: offloaded 25/25 layers to GPU
+engine-1  | load_tensors:        ROCm0 model buffer size = 10949.38 MiB
+engine-1  | load_tensors:    ROCm_Host model buffer size =   586.82 MiB
+engine-1  | cmn  common_init_: added <|endoftext|> logit bias = -inf
+engine-1  | cmn  common_init_: added <|return|> logit bias = -inf
+engine-1  | cmn  common_init_: added <|call|> logit bias = -inf
+engine-1  | llama_context: constructing llama_context
+engine-1  | llama_context: n_seq_max             = 1
+engine-1  | llama_context: n_ctx                 = 16384
+engine-1  | llama_context: n_ctx_seq             = 16384
+engine-1  | llama_context: n_batch               = 512
+engine-1  | llama_context: n_ubatch              = 512
+engine-1  | llama_context: causal_attn           = 1
+engine-1  | llama_context: flash_attn            = auto
+engine-1  | llama_context: kv_unified            = false
+engine-1  | llama_context: freq_base             = 150000.0
+engine-1  | llama_context: freq_scale            = 0.03125
+engine-1  | llama_context: n_rs_seq              = 0
+engine-1  | llama_context: rs_replay             = false
+engine-1  | llama_context: n_outputs_max         = 1
+engine-1  | llama_context: n_outputs_max_per_seq = 1
+engine-1  | llama_context: n_ctx_seq (16384) < n_ctx_train (131072) -- the full capacity of the model will not be utilized
+engine-1  | llama_context:  ROCm_Host  output buffer size =     0.77 MiB
+engine-1  | llama_kv_cache_iswa: creating non-SWA KV cache, size = 16384 cells
+engine-1  | llama_kv_cache:      ROCm0 KV buffer size =   384.00 MiB
+engine-1  | llama_kv_cache: size =  384.00 MiB ( 16384 cells,  12 layers,  1/1 seqs), K (f16):  192.00 MiB, V (f16):  192.00 MiB
+engine-1  | llama_kv_cache: n_rot_k = 0, n_embd_head_k_all = 64
+engine-1  | llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 64
+engine-1  | llama_kv_cache_iswa: creating     SWA KV cache, size = 768 cells
+engine-1  | llama_kv_cache:      ROCm0 KV buffer size =    18.00 MiB
+engine-1  | llama_kv_cache: size =   18.00 MiB (   768 cells,  12 layers,  1/1 seqs), K (f16):    9.00 MiB, V (f16):    9.00 MiB
+engine-1  | llama_kv_cache: n_rot_k = 0, n_embd_head_k_all = 64
+engine-1  | llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 64
+engine-1  | sched_reserve: reserving ...
+engine-1  | resolve_fused_ops: Flash Attention enabled
+engine-1  | resolve_fused_ops: resolving fused DeepSeek V4 HC support:
+engine-1  | resolve_fused_ops: fused DeepSeek V4 HC pre enabled
+engine-1  | resolve_fused_ops: fused DeepSeek V4 HC comb enabled
+engine-1  | resolve_fused_ops: fused DeepSeek V4 HC post enabled
+engine-1  | sched_reserve:      ROCm0 compute buffer size =   106.77 MiB
+engine-1  | sched_reserve:  ROCm_Host compute buffer size =    39.28 MiB
+engine-1  | sched_reserve: graph: nodes = 1353, splits = 2, input objects = 4, input tensors = 12
+engine-1  | sched_reserve: reserve took 30.55 ms, sched copies = 1
+engine-1  | cmn          init: llama threadpool init, n_threads = 8
+engine-1  | cmn  common_init_: KV cache shifting is not supported for this context, disabling KV cache shifting
+engine-1  | cmn  common_init_: warming up the model with an empty run - please wait ... (--no-warmup to disable)
+engine-1  | [GIN] 2026/12/05 - 22:48:42 | 200 |  61.74µs |       127.0.0.1 | HEAD     "/"
+engine-1  | [GIN] 2026/12/05 - 22:48:42 | 200 |    1.3ms |       127.0.0.1 | GET      "/api/tags"
+engine-1  | srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+engine-1  | spec common_specu: no implementations specified for speculative decoding
+engine-1  | slot   load_model: id  0 | task -1 | new slot, n_ctx = 16384
+engine-1  | srv    load_model: prompt cache is enabled, size limit: 8192 MiB
+engine-1  | srv    load_model: use `--cache-ram 0` to disable the prompt cache
+engine-1  | srv    load_model: for more info see https://github.com/ggml-org/llama.cpp/pull/16391
+engine-1  | srv    load_model: context checkpoints enabled, max = 32, min spacing = 8192
+engine-1  | srv          init: idle slots will be saved to prompt cache upon starting a new task
+engine-1  | srv          init: init: chat template, example_format: '<|start|>system<|message|>You are ChatGPT, a large language model trained by OpenAI.
+engine-1  | Knowledge cutoff: 2024-06
+engine-1  | Current date: 2026-12-05
+engine-1  | 
+engine-1  | Reasoning: medium
+engine-1  | 
+engine-1  | # Valid channels: analysis, commentary, final. Channel must be included for every message.<|end|><|start|>developer<|message|># Instructions
+engine-1  | 
+engine-1  | You are a helpful assistant
+engine-1  | 
+engine-1  | <|end|><|start|>user<|message|>Hello<|end|><|start|>assistant<|channel|>final<|message|>Hi there<|end|><|start|>user<|message|>How are you?<|end|><|start|>assistant'
+engine-1  | srv          init: init: chat template, thinking = 1
+engine-1  | srv          init: preserve_reasoning kwarg: not supported by template
+engine-1  | srv  server_run_i: model loaded
+engine-1  | srv  server_on_li: listening on http://127.0.0.1:40501
+engine-1  | srv  update_slots: all slots are idle
+engine-1  | time=2026-12-05T22:48:42.359Z level=INFO source=llama_server.go:1467 msg="llama-server started in 9.42 seconds"
+engine-1  | time=2026-12-05T22:48:42.359Z level=INFO source=images.go:431 msg="template selection" model=registry.ollama.ai/library/gpt-oss-20b:latest selected=gguf_chat_template renderer="" parser="" go_template=null chat_template="[tools completion thinking]" harmony=null renderer_parser=null
+engine-1  | time=2026-12-05T22:48:42.359Z level=INFO source=sched.go:780 msg="loaded runners" count=1
+engine-1  | time=2026-12-05T22:48:42.359Z level=INFO source=llama_server.go:1400 msg="waiting for llama-server to start responding"
+engine-1  | time=2026-12-05T22:48:42.360Z level=INFO source=llama_server.go:1467 msg="llama-server started in 9.42 seconds"
+engine-1  | srv  server_strea: conv_id= (empty=1)
+engine-1  | slot       select: id  0 | task -1 |  - skipping, slot is empty
+engine-1  | slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+engine-1  | srv  update_promp: updating prompt cache
+engine-1  | srv   find_better:  - looking for better prompt, base f_keep = -1.000, f_sim = 0.000
+engine-1  | srv        update:  - cache state: 0 prompts, 0.000 MiB (limits: 8192.000 MiB, 16384 tokens, 8589934592 est)
+engine-1  | srv  update_promp: prompt cache update took 0.02 ms
+engine-1  | slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> ?min-p -> ?xtc -> temp-ext -> dist 
+engine-1  | slot launch_slot_: id  0 | task -1 | sampler params: 
+engine-1  | 	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+engine-1  | 	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+engine-1  | 	top_k = 40, top_p = 0.900, min_p = 0.000, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.800
+engine-1  | 	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+engine-1  | slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+engine-1  | slot   operator(): id  0 | task 0 | new prompt, n_ctx_slot = 16384, n_keep = 4, task.n_tokens = 73
+engine-1  | slot   operator(): id  0 | task 0 | cached n_tokens = 0, memory_seq_rm [0, end)
+engine-1  | slot   operator(): id  0 | task 0 | cached n_tokens = 69, memory_seq_rm [69, end)
+engine-1  | slot init_sampler: id  0 | task 0 | init sampler, took 0.43 ms, tokens: text = 73, total = 73
+engine-1  | slot create_check: id  0 | task 0 | created context checkpoint 1 of 32 (pos_min = 0, pos_max = 68, n_tokens = 69, size = 1.618 MiB)
+engine-1  | slot print_timing: id  0 | task 0 | prompt eval time =     583.83 ms /    73 tokens (    8.00 ms per token,   125.04 tokens per second)
+engine-1  | slot print_timing: id  0 | task 0 |        eval time =    1982.44 ms /    29 tokens (   70.80 ms per token,    14.12 tokens per second)
+engine-1  | slot print_timing: id  0 | task 0 |       total time =    2566.28 ms /   102 tokens
+engine-1  | slot print_timing: id  0 | task 0 |    graphs reused =         28
+engine-1  | slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+engine-1  | slot      release: id  0 | task 0 | stop processing: n_tokens = 101, truncated = 0
+engine-1  | srv  update_slots: all slots are idle
+engine-1  | [GIN] 2026/12/05 - 22:48:44 | 200 |   12.26s |       127.0.0.1 | POST     "/api/generate"
+engine-1  | [GIN] 2026/12/05 - 22:48:45 | 200 | 42.743µs |       127.0.0.1 | GET      "/api/version"
+engine-1  | [GIN] 2026/12/05 - 22:48:45 | 200 |   1.58ms |  192.168.233.67 | GET      "/v1/models"
+engine-1  | srv  server_strea: conv_id= (empty=1)
+engine-1  | slot       select: id  0 | task -1 |  - checking sim = 0.914 (64/70) > 0.100
+engine-1  | slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.914 (> 0.100 thold), f_keep = 0.634
+engine-1  | srv   find_better:  - looking for better prompt, base f_keep = 0.634, f_sim = 0.914
+engine-1  | slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> ?min-p -> ?xtc -> temp-ext -> greedy 
+engine-1  | slot launch_slot_: id  0 | task -1 | sampler params: 
+engine-1  | 	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+engine-1  | 	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+engine-1  | 	top_k = 40, top_p = 0.900, min_p = 0.000, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+engine-1  | 	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+engine-1  | slot launch_slot_: id  0 | task 31 | processing task, is_child = 0
+engine-1  | slot   operator(): id  0 | task 31 | new prompt, n_ctx_slot = 16384, n_keep = 4, task.n_tokens = 70
+engine-1  | srv    operator(): checking checkpoint with [0, 68] against 0...
+engine-1  | slot   operator(): id  0 | task 31 | forcing full prompt re-processing due to lack of cache data (likely due to SWA or hybrid/recurrent memory, see https://github.com/ggml-org/llama.cpp/pull/13194#issuecomment-2868343055)
+engine-1  | slot   operator(): id  0 | task 31 | erased invalidated context checkpoint (pos_min = 0, pos_max = 68, n_tokens = 69, n_swa = 128, pos_next = 0, size = 1.618 MiB)
+engine-1  | slot   operator(): id  0 | task 31 | cached n_tokens = 0, memory_seq_rm [0, end)
+engine-1  | slot   operator(): id  0 | task 31 | cached n_tokens = 61, memory_seq_rm [61, end)
+engine-1  | slot create_check: id  0 | task 31 | created context checkpoint 1 of 32 (pos_min = 0, pos_max = 60, n_tokens = 61, size = 1.431 MiB)
+engine-1  | slot   operator(): id  0 | task 31 | cached n_tokens = 66, memory_seq_rm [66, end)
+engine-1  | slot init_sampler: id  0 | task 31 | init sampler, took 0.39 ms, tokens: text = 70, total = 70
+engine-1  | slot create_check: id  0 | task 31 | created context checkpoint 2 of 32 (pos_min = 0, pos_max = 65, n_tokens = 66, size = 1.548 MiB)
+engine-1  | slot print_timing: id  0 | task 31 | prompt eval time =     653.10 ms /    70 tokens (    9.33 ms per token,   107.18 tokens per second)
+engine-1  | slot print_timing: id  0 | task 31 |        eval time =    1069.96 ms /    16 tokens (   71.33 ms per token,    14.02 tokens per second)
+engine-1  | slot print_timing: id  0 | task 31 |       total time =    1723.06 ms /    86 tokens
+engine-1  | slot print_timing: id  0 | task 31 |    graphs reused =         42
+engine-1  | slot print_timing: id  0 | task 31 |   graph reallocs =          0    /     0        (same size) / (changed size)
+engine-1  | slot      release: id  0 | task 31 | stop processing: n_tokens = 85, truncated = 0
+engine-1  | srv  update_slots: all slots are idle
+engine-1  | [GIN] 2026/12/05 - 22:48:47 | 200 |    1.73s |  192.168.233.67 | POST     "/v1/chat/completions"
+engine-1  | srv  server_strea: conv_id= (empty=1)
+engine-1  | slot       select: id  0 | task -1 |  - checking sim = 0.099 (62/629) > 0.100
+engine-1  | slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 85, t_last = 48648222894
+engine-1  | srv  update_promp: updating prompt cache
+engine-1  | srv   prompt_save:  - saving prompt with length 85, total state size = 3.987 MiB (draft: 0.000 MiB)
+engine-1  | slot  prompt_save: id  0 | task -1 | prompt cache save took 3.57 ms
+engine-1  | srv   find_better:  - looking for better prompt, base f_keep = 0.729, f_sim = 0.099
+engine-1  | srv   find_better:    - prompt with length      85, lcp =      62, f_keep = 0.729, f_sim = 0.099
+engine-1  | srv        update:  - cache state: 1 prompts, 6.966 MiB (limits: 8192.000 MiB, 16384 tokens, 99966 est)
+engine-1  | srv        update:    - prompt 0x163fe540:      85 tokens, checkpoints:  2,     6.966 MiB
+engine-1  | srv  update_promp: prompt cache update took 3.59 ms
+engine-1  | slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> ?min-p -> ?xtc -> temp-ext -> greedy 
+engine-1  | slot launch_slot_: id  0 | task -1 | sampler params: 
+engine-1  | 	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+engine-1  | 	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+engine-1  | 	top_k = 40, top_p = 0.900, min_p = 0.000, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+engine-1  | 	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+engine-1  | slot launch_slot_: id  0 | task 50 | processing task, is_child = 0
+engine-1  | slot   operator(): id  0 | task 50 | new prompt, n_ctx_slot = 16384, n_keep = 4, task.n_tokens = 629
+engine-1  | srv    operator(): checking checkpoint with [0, 65] against 0...
+engine-1  | srv    operator(): checking checkpoint with [0, 60] against 0...
+engine-1  | slot   operator(): id  0 | task 50 | restored context checkpoint (pos_min = 0, pos_max = 60, n_tokens = 61, n_past = 60, size = 1.431 MiB)
+engine-1  | slot   operator(): id  0 | task 50 | erased invalidated context checkpoint (pos_min = 0, pos_max = 65, n_tokens = 66, n_swa = 128, pos_next = 60, size = 1.548 MiB)
+engine-1  | slot   operator(): id  0 | task 50 | cached n_tokens = 60, memory_seq_rm [60, end)
+engine-1  | slot   operator(): id  0 | task 50 | cached n_tokens = 100, memory_seq_rm [100, end)
+engine-1  | slot create_check: id  0 | task 50 | created context checkpoint 2 of 32 (pos_min = 0, pos_max = 99, n_tokens = 100, size = 2.345 MiB)
+engine-1  | slot   operator(): id  0 | task 50 | cached n_tokens = 117, memory_seq_rm [117, end)
+engine-1  | slot create_check: id  0 | task 50 | created context checkpoint 3 of 32 (pos_min = 0, pos_max = 116, n_tokens = 117, size = 2.744 MiB)
+engine-1  | slot   operator(): id  0 | task 50 | cached n_tokens = 625, memory_seq_rm [625, end)
+engine-1  | slot init_sampler: id  0 | task 50 | init sampler, took 3.33 ms, tokens: text = 629, total = 629
+engine-1  | HW Exception by GPU node-1 (Agent handle: 0x10af1700) reason :GPU Hang
+engine-1  | [GIN] 2026/12/05 - 22:48:50 | 500 |    2.91s |  192.168.233.67 | POST     "/v1/chat/completions"

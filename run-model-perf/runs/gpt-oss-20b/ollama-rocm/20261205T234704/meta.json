@@ -1,0 +1,29 @@
+{
+  "model": "gpt-oss-20b",
+  "engine": "ollama-rocm",
+  "status": "échec de la mesure",
+  "image": "ollama/ollama:rocm",
+  "image_digest": "ollama/ollama@sha256:5e20dfeafab8bb7ff7990bfaf9abbcb8def9126be4f276f4fcbc48d03eb6fd18",
+  "engine_version": "ollama version is 0.40.21",
+  "gguf": {
+    "repo": "ggml-org/gpt-oss-20b-GGUF",
+    "file": "gpt-oss-20b-MXFP4.gguf",
+    "paths": [
+      "gpt-oss-20b-MXFP4.gguf"
+    ],
+    "sha256": [
+      "27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901"
+    ]
+  },
+  "model_source": "gguf importé",
+  "served_model_id": "gpt-oss-20b",
+  "ctx": 16384,
+  "date": "2026-12-05T23:48:51+01:00",
+  "kernel": "7.0.0-44-generic",
+  "platform_profile": "balanced",
+  "on_ac": "1",
+  "gtt_used_mib_after_load": "11991",
+  "mem_available_mib_before": "28193",
+  "gpu_margin_mib": 3072,
+  "engine_state_at_end": "running exit=0 oom=false"
+}

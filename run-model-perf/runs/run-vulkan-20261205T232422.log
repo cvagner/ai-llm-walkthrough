@@ -1,0 +1,14 @@
+23:24:22 phase vulkan, moteurs : llamacpp-vulkan
+23:24:22 #### modèle qwen4-35b-a3b (Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf)
+ Network run-model-perf_bench Creating 
+ Network run-model-perf_bench Created 
+ Container run-model-perf-download-run-5b5353983cfb Creating 
+ Container run-model-perf-download-run-5b5353983cfb Created 
+Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf: OK
+Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf: OK
+23:26:04 == qwen4-35b-a3b / llamacpp-vulkan
+ Container run-model-perf-engine-1 Creating 
+ Container run-model-perf-engine-1 Created 
+ Container run-model-perf-engine-1 Starting 
+ Container run-model-perf-engine-1 Started 
+ Container run-model-perf-engine-1 Waiting 
