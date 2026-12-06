@@ -162,13 +162,15 @@ write_meta() {
         --arg ac "$(cat /sys/class/power_supply/A*/online 2>/dev/null | head -1)" \
         --arg gtt_mib "${GTT_MIB:-}" --arg mem_avail_mib "${MEM_AVAIL_MIB:-}" --arg margin "$GPU_MARGIN_MIB" \
         --arg state "${ENGINE_STATE:-}" \
+        --arg gtt_total "$(( $(cat "$GTT_DIR/mem_info_gtt_total") / 1048576 ))" \
         '{model:$model, engine:$engine, status:$status, image:$image, image_digest:$digest,
           engine_version:$version,
           gguf:{repo:$repo, file:$file, paths:($paths|split(",")), sha256:($sha|split(","))},
           model_source:$source,
           served_model_id:$model_id, ctx:($ctx|tonumber), date:$date, kernel:$kernel,
           platform_profile:$power, on_ac:$ac, gtt_used_mib_after_load:$gtt_mib,
-          mem_available_mib_before:$mem_avail_mib, gpu_margin_mib:($margin|tonumber), engine_state_at_end:$state}' > "$out/meta.json"
+          mem_available_mib_before:$mem_avail_mib, gpu_margin_mib:($margin|tonumber), gtt_total_mib:($gtt_total|tonumber),
+          engine_state_at_end:$state}' > "$out/meta.json"
 }
 
 run_engine() {
