@@ -196,6 +196,24 @@ Ce qu'on en retient :
 - **Colibri Vulkan n'a donné aucune mesure.** Sur Qwen3-Coder, il a dépassé la marge malgré `COLI_VK_TIER_GB=12`. Sur Qwen3.6, le serveur cesse de répondre (connexion refusée) dès le premier prompt long, deux passages sur deux. Le conteneur reste en vie, sans manque de mémoire ni erreur du noyau.
 - **Les MoE à 3 milliards de paramètres actifs restent entre 10 et 15 tokens/s** sur cet iGPU. La bande passante mémoire, partagée avec le CPU, fixe ce plafond.
 
+### GTT agrandie à 20 Gio
+
+Les mesures ci-dessus ont été faites avec la GTT par défaut, 15,1 Gio. Le test suivant reprend llama.cpp Vulkan sur les trois modèles qui ne tenaient pas entièrement dans le GPU, avec la GTT portée à 20 Gio (`amdgpu.gttsize=20480 ttm.pages_limit=5242880`, voir « Taille de la GTT »).
+
+Tout le reste est identique : même image, `llama.cpp@sha256:9546dd0c…` en build 13004, retéléchargée par son empreinte ; même contexte ; même marge de 3 Gio ; 3 mesures par scénario. Les traces sont dans `runs/gtt-20gio/`, hors de la synthèse.
+
+| Modèle | Génération, ~500 tokens | Génération, ~8 000 tokens | Lecture du prompt de 8 000 tokens | Avant le 1er token, 8 000 tokens | GTT occupée |
+|---|---|---|---|---|---|
+| Gemma 4 26B-A4B | 12,6 → 14,0 (+11 %) | 11,5 → 12,9 (+12 %) | 244 → 329 (+35 %) | 38,2 → 28,3 s | 12 825 → 15 272 Mio |
+| Qwen3-Coder-30B-A3B | 12,7 → **17,1 (+34 %)** | 10,3 → 13,2 (+28 %) | 158 → **262 (+66 %)** | 49,1 → 29,5 s | 13 319 → 18 402 Mio |
+| Qwen3.6-35B-A3B | 11,2 → 13,3 (+18 %) | 10,6 → 12,6 (+19 %) | 192 → 256 (+34 %) | 43,6 → 32,7 s | 12 844 → 17 352 Mio |
+
+Ce qu'on en retient :
+- **Le gain grandit avec la part du modèle qui passe du CPU au GPU.** Gemma 4 ne prend que 2,4 Gio de GTT en plus et gagne 11 à 12 % en génération. Qwen3.6 et Qwen3-Coder en prennent 4,4 et 5,0 Gio de plus et gagnent 18 à 34 %. La lecture du prompt progresse plus encore, de 34 à 66 %.
+- **La RAM n'a pas manqué** : jamais moins de 6,2 Gio disponibles (relevé toutes les 2 s), ni manque de mémoire ni réinitialisation du GPU dans le journal du noyau.
+- **Qwen3-Coder passe juste** : 18 402 Mio occupés bureau compris, à 542 Mio du seuil du garde-fou (18 944 Mio). Agrandir encore la GTT laisserait plus de marge, mais fixerait davantage de RAM.
+- **Qwen4 n'a pas été repris.** Avec la GTT par défaut, il ne se chargeait déjà qu'avec le swap. En fixant plus de ses poids en RAM, une GTT plus grande augmenterait ce risque.
+
 ### ROCm : le GPU se bloque
 
 ROCm ne reconnaît pas officiellement le gfx1103. Il tourne en se faisant passer pour un gfx1102 (`HSA_OVERRIDE_GFX_VERSION=11.0.2`), et cela n'a pas tenu :
@@ -254,6 +272,16 @@ _Vulkan seulement : en ROCm, le GPU se bloque sur cette machine (voir « ROCm »
   - **Ollama**, qui dépasse la mémoire GPU allouée sur 3 modèles sur 4. Sans le garde-fou, il aurait fait tomber le bureau.
   - **Colibri Vulkan**, qui n'a produit aucune mesure.
   - **Colibri CPU**, qui reste une solution de repli sans GPU : de 1 min 47 à 4 min avant le premier token sur un prompt de 8 000 tokens.
+
+### Réglage du noyau : GTT à 20 Gio
+
+Avec 30 Gio de RAM, porter la GTT à 20 Gio fait gagner 11 à 34 % en génération, et 34 à 66 % en lecture du prompt, aux modèles de 14 à 18 Go : voir « GTT agrandie à 20 Gio ». Le réglage se fait au démarrage du noyau, par exemple dans un fichier `/etc/default/grub.d/gtt-llm.cfg` :
+
+```
+GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT amdgpu.gttsize=20480 ttm.pages_limit=5242880"
+```
+
+Puis `sudo update-grub` et un redémarrage. Les vitesses du tableau ci-dessous sont celles de la GTT par défaut.
 
 ### Modèle, selon l'usage
 
