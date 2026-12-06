@@ -182,10 +182,11 @@ ROCm ne reconnaît pas officiellement le gfx1103. Il tourne en se faisant passer
 |---|---|
 | Lemonade ROCm, gpt-oss-20b (essai préparatoire) | GPU bloqué, puis réinitialisé ; session graphique perdue |
 | Ollama ROCm, gpt-oss-20b (5 décembre, 23 h 47) | Modèle chargé entièrement sur le GPU (25 couches sur 25), puis blocage à la première requête : HTTP 500, GPU réinitialisé, session graphique perdue |
+| llama.cpp ROCm, gpt-oss-20b (6 décembre, 8 h 58, build 13024) | Modèle chargé (11 974 Mio de GTT), puis blocage à la première requête : GPU réinitialisé, `llama-server` arrêté par une erreur de segmentation (code 139). La session graphique a tenu cette fois |
 
-Les deux fois, le noyau écrit la même chose : `MES failed to respond to msg=REMOVE_QUEUE`, puis `MES might be in unrecoverable state, issue a GPU reset`. gnome-shell perd ensuite son contexte GPU (`The CS has cancelled because the context is lost`), et la session se ferme.
+Les trois fois, le noyau écrit la même chose : `MES failed to respond to msg=REMOVE_QUEUE`, puis `MES might be in unrecoverable state, issue a GPU reset`. Les deux premières fois, la session graphique s'est fermée. Pour l'essai Ollama, le journal montre gnome-shell perdant son contexte GPU (`The CS has cancelled because the context is lost`) juste avant.
 
-La phase ROCm a donc été arrêtée là : llama.cpp ROCm n'a pas été essayé. **Sur cette machine, ROCm n'est pas utilisable en dehors d'un environnement sans bureau.** Vulkan donne déjà la pleine vitesse de l'iGPU sans ce risque.
+Les trois moteurs ROCm bloquent le GPU dès la première requête, sur le plus petit modèle : la phase s'est arrêtée là. **Sur cette machine, ROCm n'est pas utilisable.** Vulkan donne déjà la pleine vitesse de l'iGPU sans ce risque.
 
 ### Test de dev (llama.cpp Vulkan)
 
