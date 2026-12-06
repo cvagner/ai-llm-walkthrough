@@ -1,0 +1,18 @@
+engine-1  | 0.00.002.918 I srv  llama_server: initializing ...
+engine-1  | 0.00.140.226 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+engine-1  | 0.00.140.388 I srv  init_listene: The UI is disabled
+engine-1  | 0.00.140.393 I srv  init_listene: Use --ui/--no-ui (or deprecated --webui/--no-webui) to enable/disable
+engine-1  | 0.00.140.513 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+engine-1  | 0.00.142.465 I srv    load_model: loading model '/models/gpt-oss-20b-MXFP4.gguf'
+engine-1  | 0.01.053.333 W load: setting token '<|channel|>' (200005) attribute to USER_DEFINED (16), old attributes: 8
+engine-1  | 0.01.053.779 W load: setting token '<|message|>' (200008) attribute to USER_DEFINED (16), old attributes: 8
+engine-1  | 0.01.053.837 W load: setting token '<|constrain|>' (200003) attribute to USER_DEFINED (16), old attributes: 8
+engine-1  | 0.01.055.840 W load: setting token '<|start|>' (200006) attribute to USER_DEFINED (16), old attributes: 8
+engine-1  | 0.01.056.420 W load: special_eog_ids contains both '<|return|>' and '<|call|>', or '<|calls|>' and '<|flush|>' tokens, removing '<|end|>' token from EOG list
+engine-1  | 0.15.724.054 I cmn          init: llama threadpool init, n_threads = 8
+engine-1  | 0.16.099.106 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+engine-1  | 0.16.110.499 I srv  server_run_i: model loaded
+engine-1  | 0.16.111.114 I srv  server_on_li: listening on http://0.0.0.0:8080
+engine-1  | 0.23.188.700 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+engine-1  | 0.23.189.572 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+engine-1  | HW Exception by GPU node-1 (Agent handle: 0x619edb703090) reason :GPU Hang

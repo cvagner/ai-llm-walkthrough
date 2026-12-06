@@ -1,0 +1,29 @@
+{
+  "model": "gpt-oss-20b",
+  "engine": "llamacpp-rocm",
+  "status": "échec au démarrage",
+  "image": "ghcr.io/ggml-org/llama.cpp:server-rocm",
+  "image_digest": "",
+  "engine_version": "",
+  "gguf": {
+    "repo": "ggml-org/gpt-oss-20b-GGUF",
+    "file": "gpt-oss-20b-MXFP4.gguf",
+    "paths": [
+      "gpt-oss-20b-MXFP4.gguf"
+    ],
+    "sha256": [
+      "27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901"
+    ]
+  },
+  "model_source": "",
+  "served_model_id": "gpt-oss-20b",
+  "ctx": 16384,
+  "date": "2026-12-06T08:42:46+01:00",
+  "kernel": "7.0.0-44-generic",
+  "platform_profile": "balanced",
+  "on_ac": "1",
+  "gtt_used_mib_after_load": "",
+  "mem_available_mib_before": "27090",
+  "gpu_margin_mib": 3072,
+  "engine_state_at_end": ""
+}
