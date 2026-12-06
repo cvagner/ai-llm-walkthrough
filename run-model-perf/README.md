@@ -143,7 +143,7 @@ Tout ce que produit un couple modèle/moteur est versionné dans `runs/<modèle>
 
 `results/RESULTS.md` est régénéré à partir de ces dossiers.
 
-> **Avertissement ROCm.** Sur cette machine, le premier essai de Lemonade en ROCm a bloqué le GPU. Le noyau a écrit `MES failed to respond to msg=REMOVE_QUEUE`, puis `MES might be in unrecoverable state, issue a GPU reset`. Le GPU a été réinitialisé et la session graphique est tombée. Les moteurs ROCm sont donc isolés dans une phase lancée à part, en dernier, une fois le travail en cours enregistré.
+> **Avertissement ROCm.** Sur cette machine, ROCm bloque le GPU : voir « ROCm » dans les résultats. Les moteurs ROCm sont donc isolés dans une phase lancée à part, en dernier, une fois le travail en cours enregistré. Pour qu'un banc survive à la chute de la session graphique, il faut le lancer dans une unité systemd utilisateur (`systemd-run --user`) avec `loginctl enable-linger`. Sans cela, l'unité s'arrête à la déconnexion.
 
 ## Résultats
 
@@ -165,11 +165,27 @@ Génération sur un prompt d'environ 500 tokens, puis d'environ 8 000 tokens, et
 
 Ce qu'on en retient :
 - **llama.cpp et Lemonade génèrent à la même vitesse.** Lemonade embarque llama.cpp, et l'écart reste sous 4 % sur les quatre premiers modèles. llama.cpp lit le prompt 3 à 18 % plus vite et charge le modèle en 1 à 2 s, contre 20 à 142 s pour Lemonade.
-- **Qwen4 fait exception : Lemonade y génère 15 à 21 % plus vite que llama.cpp.** La cause n'est pas établie. Le llama.cpp embarqué par Lemonade diffère peut-être de l'image `server-vulkan` (build 13004). Les deux mesures ont aussi été prises à la limite de la RAM (1,3 à 2,7 Gio disponibles, avec du swap), dans des états un peu différents.
+- **Qwen4 fait exception : Lemonade y génère 15 à 21 % plus vite que llama.cpp.**
+  - **Ce n'est pas un hasard de mesure :** une seconde mesure de llama.cpp redonne 10,2 et 10,0 tokens/s en génération, et 170 tokens/s en lecture du prompt. Elle est rangée dans `runs/qwen4-remesure-vitesse/`, hors de la synthèse.
+  - **Deux versions de llama.cpp :** Lemonade installe son propre `llama-server` en version b12973, l'image `server-vulkan` est en build 13004.
+  - **Cause non établie :** un recul entre ces deux versions sur Qwen4, ou des options par défaut différentes chez Lemonade.
 - **Ollama ne tient la marge que sur gpt-oss-20b.** Sur Gemma 4 (tag officiel `gemma4:26b`, l'import du GGUF de Google ayant échoué), Qwen3-Coder et Qwen3.6, il a dépassé la GTT autorisée malgré `OLLAMA_GPU_OVERHEAD`, et le garde-fou l'a arrêté. Sur gpt-oss, il génère aussi vite que llama.cpp mais lit le prompt 18 % moins vite.
 - **Colibri CPU fonctionne sans GPU, mais sa lecture du prompt est lente.** Il faut de 107 à 242 s avant le premier token sur 8 000 tokens, contre 44 à 49 s pour llama.cpp.
 - **Colibri Vulkan n'a donné aucune mesure.** Sur Qwen3-Coder, il a dépassé la marge malgré `COLI_VK_TIER_GB=12`. Sur Qwen3.6, le serveur cesse de répondre (connexion refusée) dès le premier prompt long, deux passages sur deux. Le conteneur reste en vie, sans manque de mémoire ni erreur du noyau.
 - **Les MoE à 3 milliards de paramètres actifs restent entre 10 et 15 tokens/s** sur cet iGPU. La bande passante mémoire, partagée avec le CPU, fixe ce plafond.
+
+### ROCm : le GPU se bloque
+
+ROCm ne reconnaît pas officiellement le gfx1103. Il tourne en se faisant passer pour un gfx1102 (`HSA_OVERRIDE_GFX_VERSION=11.0.2`), et cela n'a pas tenu :
+
+| Essai | Ce qui s'est passé |
+|---|---|
+| Lemonade ROCm, gpt-oss-20b (essai préparatoire) | GPU bloqué, puis réinitialisé ; session graphique perdue |
+| Ollama ROCm, gpt-oss-20b (5 décembre, 23 h 47) | Modèle chargé entièrement sur le GPU (25 couches sur 25), puis blocage à la première requête : HTTP 500, GPU réinitialisé, session graphique perdue |
+
+Les deux fois, le noyau écrit la même chose : `MES failed to respond to msg=REMOVE_QUEUE`, puis `MES might be in unrecoverable state, issue a GPU reset`. gnome-shell perd ensuite son contexte GPU (`The CS has cancelled because the context is lost`), et la session se ferme.
+
+La phase ROCm a donc été arrêtée là : llama.cpp ROCm n'a pas été essayé. **Sur cette machine, ROCm n'est pas utilisable en dehors d'un environnement sans bureau.** Vulkan donne déjà la pleine vitesse de l'iGPU sans ce risque.
 
 ### Test de dev (llama.cpp Vulkan)
 
@@ -203,7 +219,7 @@ Ces scores sont ceux des éditeurs ou de classements tiers. Ils ont été mesur�
 
 ## Recommandation
 
-_Phase Vulkan/CPU. La phase ROCm reste à faire et pourra compléter le choix du moteur._
+_Vulkan seulement : en ROCm, le GPU se bloque sur cette machine (voir « ROCm »)._
 
 ### Moteur : llama.cpp (`llama-server`) en Vulkan
 
@@ -220,7 +236,7 @@ _Phase Vulkan/CPU. La phase ROCm reste à faire et pourra compléter le choix du
 
 | Usage | Modèle | Pourquoi |
 |---|---|---|
-| Meilleur niveau, si la RAM le permet | **Qwen4-35B-A3B** (UD-IQ3_XXS) | 9/10 au test de dev, le seul à réussir les 3 appels d'outils et `slugify`. 10 à 12 tokens/s. Mais il ne laisse qu'environ 1,3 Gio de RAM au reste du système : il faut fermer les applications gourmandes. |
+| Meilleur niveau, si la RAM le permet | **Qwen4-35B-A3B** (UD-IQ3_XXS) | 9/10 au test de dev, le seul à réussir les 3 appels d'outils et `slugify`. 10 à 12 tokens/s. Mais il ne laisse qu'environ 1,3 Gio de RAM au reste du système et s'appuie sur le swap : il faut fermer les applications gourmandes. Un `swapoff` lancé pendant son chargement a épuisé la mémoire, et le noyau a tué les processus du terminal (session, shells, banc). |
 | Agent de code au quotidien, réactif | **Qwen3-Coder-30B-A3B** | 12,7 tokens/s, sans raisonnement : les 10 tâches en 4 minutes, 7/10. Le plus agréable en interactif. |
 | Machine chargée, mémoire comptée | **gpt-oss-20b** | Le plus rapide (14,7 tokens/s, 438 tokens/s en lecture du prompt) et le moins gourmand (environ 12 Gio de GTT). 7/10 en 15 minutes. |
 | Meilleur score publié | Qwen3.6-35B-A3B | 73,4 sur SWE-bench Verified annoncé, mais seulement 7/10 ici, et un raisonnement long : 64 minutes pour les 10 tâches. |
