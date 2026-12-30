@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dy5y2vcvnuklv"
 path.s3tc="res://.godot/imported/tete_m300_relief.webp-7b4c046efe4e662ea9ba820cd5ba0600.s3tc.ctex"
+path.etc2="res://.godot/imported/tete_m300_relief.webp-7b4c046efe4e662ea9ba820cd5ba0600.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/personnages/tete_m300_relief.webp"
-dest_files=["res://.godot/imported/tete_m300_relief.webp-7b4c046efe4e662ea9ba820cd5ba0600.s3tc.ctex"]
+dest_files=["res://.godot/imported/tete_m300_relief.webp-7b4c046efe4e662ea9ba820cd5ba0600.s3tc.ctex", "res://.godot/imported/tete_m300_relief.webp-7b4c046efe4e662ea9ba820cd5ba0600.etc2.ctex"]
 
 [params]
 

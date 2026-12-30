@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://vfrb8v7b06sh"
 path.s3tc="res://.godot/imported/tete_m017.webp-1f5a23a010bd805f2474e9791958dd86.s3tc.ctex"
+path.etc2="res://.godot/imported/tete_m017.webp-1f5a23a010bd805f2474e9791958dd86.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/personnages/tete_m017.webp"
-dest_files=["res://.godot/imported/tete_m017.webp-1f5a23a010bd805f2474e9791958dd86.s3tc.ctex"]
+dest_files=["res://.godot/imported/tete_m017.webp-1f5a23a010bd805f2474e9791958dd86.s3tc.ctex", "res://.godot/imported/tete_m017.webp-1f5a23a010bd805f2474e9791958dd86.etc2.ctex"]
 
 [params]
 

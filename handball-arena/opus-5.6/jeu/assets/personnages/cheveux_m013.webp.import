@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ddkgcm5yg7kb6"
 path.s3tc="res://.godot/imported/cheveux_m013.webp-b3290093d5f344e829b99a8eb77ec7a7.s3tc.ctex"
+path.etc2="res://.godot/imported/cheveux_m013.webp-b3290093d5f344e829b99a8eb77ec7a7.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/personnages/cheveux_m013.webp"
-dest_files=["res://.godot/imported/cheveux_m013.webp-b3290093d5f344e829b99a8eb77ec7a7.s3tc.ctex"]
+dest_files=["res://.godot/imported/cheveux_m013.webp-b3290093d5f344e829b99a8eb77ec7a7.s3tc.ctex", "res://.godot/imported/cheveux_m013.webp-b3290093d5f344e829b99a8eb77ec7a7.etc2.ctex"]
 
 [params]
 

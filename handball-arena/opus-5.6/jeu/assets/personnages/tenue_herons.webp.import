@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dgvpeh2py7u83"
 path.s3tc="res://.godot/imported/tenue_herons.webp-96a12651f35e595a47bc64797de6ebb9.s3tc.ctex"
+path.etc2="res://.godot/imported/tenue_herons.webp-96a12651f35e595a47bc64797de6ebb9.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/personnages/tenue_herons.webp"
-dest_files=["res://.godot/imported/tenue_herons.webp-96a12651f35e595a47bc64797de6ebb9.s3tc.ctex"]
+dest_files=["res://.godot/imported/tenue_herons.webp-96a12651f35e595a47bc64797de6ebb9.s3tc.ctex", "res://.godot/imported/tenue_herons.webp-96a12651f35e595a47bc64797de6ebb9.etc2.ctex"]
 
 [params]
 

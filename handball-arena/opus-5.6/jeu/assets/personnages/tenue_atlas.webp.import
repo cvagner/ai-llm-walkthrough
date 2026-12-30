@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dw1r45ib3r3oe"
 path.s3tc="res://.godot/imported/tenue_atlas.webp-ac56008fff13c3cb50c1b2c5279deab5.s3tc.ctex"
+path.etc2="res://.godot/imported/tenue_atlas.webp-ac56008fff13c3cb50c1b2c5279deab5.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/personnages/tenue_atlas.webp"
-dest_files=["res://.godot/imported/tenue_atlas.webp-ac56008fff13c3cb50c1b2c5279deab5.s3tc.ctex"]
+dest_files=["res://.godot/imported/tenue_atlas.webp-ac56008fff13c3cb50c1b2c5279deab5.s3tc.ctex", "res://.godot/imported/tenue_atlas.webp-ac56008fff13c3cb50c1b2c5279deab5.etc2.ctex"]
 
 [params]
 

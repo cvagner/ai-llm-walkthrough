@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://baxaa15wsuvdi"
 path.s3tc="res://.godot/imported/corps_relief.webp-c8fec2c65ba822ea16748d014a3313ac.s3tc.ctex"
+path.etc2="res://.godot/imported/corps_relief.webp-c8fec2c65ba822ea16748d014a3313ac.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/personnages/corps_relief.webp"
-dest_files=["res://.godot/imported/corps_relief.webp-c8fec2c65ba822ea16748d014a3313ac.s3tc.ctex"]
+dest_files=["res://.godot/imported/corps_relief.webp-c8fec2c65ba822ea16748d014a3313ac.s3tc.ctex", "res://.godot/imported/corps_relief.webp-c8fec2c65ba822ea16748d014a3313ac.etc2.ctex"]
 
 [params]
 

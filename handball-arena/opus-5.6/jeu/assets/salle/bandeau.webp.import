@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmu0iop8xtp74"
 path.s3tc="res://.godot/imported/bandeau.webp-623e7473aad3e8e865d07affe3022dad.s3tc.ctex"
+path.etc2="res://.godot/imported/bandeau.webp-623e7473aad3e8e865d07affe3022dad.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/salle/bandeau.webp"
-dest_files=["res://.godot/imported/bandeau.webp-623e7473aad3e8e865d07affe3022dad.s3tc.ctex"]
+dest_files=["res://.godot/imported/bandeau.webp-623e7473aad3e8e865d07affe3022dad.s3tc.ctex", "res://.godot/imported/bandeau.webp-623e7473aad3e8e865d07affe3022dad.etc2.ctex"]
 
 [params]
 
