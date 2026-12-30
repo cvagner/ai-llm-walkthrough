@@ -1,0 +1,38 @@
+class_name Commande extends RefCounted
+## Entrées d'une personne (clavier ou manette), lues par la simulation à chaque pas. Une instance par personne.
+
+var team := 0
+var source := ""       ## appareils lus : "" tous, "c_" clavier et souris, "a_" première manette, "b_" seconde
+var aide := false      ## dribble et visée automatiques, pas de marcher ni d'entrée en zone par mégarde, défenseur choisi seul
+var mx := 0.0          ## direction demandée, dans le repère de la salle
+var mz := 0.0
+var tir := false       ## maintenu : armer, relâché : tirer ; en défense : monter au contact
+var dribble := false
+var vise_h := 0.0      ## -1 premier poteau, +1 second poteau
+var vise_v := 0.5      ## 0 au sol, 1 sous la barre
+var vise_auto := false ## aucune direction tenue pendant l'armé : avec l'aide, le coin le plus ouvert
+var geste := -1        ## -1 : choisi selon la situation
+# impulsions, remises à zéro par la simulation
+var passe := false     ## en défense : contrer
+var feinte := false    ## duel ; en défense : changer de défenseur
+var kungfu := false
+var changer := false
+var contre := false
+var systeme := false   ## défense suivante : 0-6, 1-5, 3-2-1
+var temps_mort := false
+var combi := false     ## combinaison choisie selon le porteur ; en défense : changer de système
+var combinaison := -1
+# état tenu par la simulation
+var choisi := -1       ## joueur retenu : défenseur, ou attaquant quand deux personnes jouent ensemble
+var joueur := -1       ## joueur dirigé
+var meneur := false    ## à deux dans la même équipe : dernière personne à avoir eu le ballon
+var charge := 0.0
+var arme := false
+var immobile := 0.0    ## temps écoulé sans direction tenue
+var vu := -1           ## dernier porteur adverse suivi par l'aide
+
+## Gestes demandés pendant un arrêt de jeu : oubliés, sinon ils partiraient tout seuls à la reprise. Temps mort, système et combinaison restent demandés.
+func oublier_gestes() -> void:
+	passe = false; contre = false; feinte = false; kungfu = false
+func vider() -> void:
+	passe = false; feinte = false; kungfu = false; changer = false; contre = false; systeme = false; temps_mort = false; combi = false; combinaison = -1
