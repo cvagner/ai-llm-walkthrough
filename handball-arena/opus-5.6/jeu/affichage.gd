@@ -1,0 +1,322 @@
+class_name Affichage extends CanvasLayer
+## Tableau de score, messages, jauges et menus.
+
+const TURQ := Color("00b2a9")
+const CLAIR := Color("80d8d4")
+const BLEU := Color("1f3a93")
+const NUIT := Color("042368")
+const FOND := Color("0f1826")
+const GRIS := Color("9299a5")
+
+var jeu: Node3D
+var gras: Font = load("res://assets/polices/BarlowCondensed-Bold.ttf")
+var demi: Font = load("res://assets/polices/BarlowCondensed-SemiBold.ttf")
+var moyen: Font = load("res://assets/polices/BarlowCondensed-Medium.ttf")
+var hud := Control.new()
+var voile := ColorRect.new()
+var l_score: Array[Label] = []
+var l_temps: Label
+var l_mt: Label
+var l_msg: Label
+var p_msg: PanelContainer
+var l_info: Label
+var p_info: PanelContainer
+var l_passif: PanelContainer
+var l_excl: Label
+var bords: Array[Dictionary] = [] ## tableau de bord de chaque personne : barre, pas, temps, geste, force, mode
+var l_mesures: Label
+var info_t := 0.0
+var annonce_n := 0
+var duree := 300.0
+
+func _boite(c: Color, rayon := 6, marge := Vector2(14, 6)) -> StyleBoxFlat:
+	var b := StyleBoxFlat.new()
+	b.bg_color = c; b.set_corner_radius_all(rayon)
+	b.content_margin_left = marge.x; b.content_margin_right = marge.x; b.content_margin_top = marge.y; b.content_margin_bottom = marge.y
+	return b
+
+func _texte(t: String, taille: int, f: Font = null, c := Color.WHITE) -> Label:
+	var l := Label.new()
+	l.text = t; l.add_theme_font_size_override("font_size", taille); l.add_theme_font_override("font", f if f else demi); l.add_theme_color_override("font_color", c)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return l
+
+func _panneau(style: StyleBox, contenu: Control) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", style); p.add_child(contenu); p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
+
+## Centre un élément dans une bande de toute la largeur, à decal pixels du haut (ou du bas si decal est négatif).
+func _ancrer(c: Control, haut: bool, decal: float) -> void:
+	var z := HBoxContainer.new()
+	z.alignment = BoxContainer.ALIGNMENT_CENTER; z.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(z)
+	z.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE if haut else Control.PRESET_BOTTOM_WIDE)
+	z.grow_vertical = Control.GROW_DIRECTION_END if haut else Control.GROW_DIRECTION_BEGIN
+	z.offset_top = decal; z.offset_bottom = decal
+	z.add_child(c)
+
+func _jauge(l: float) -> ProgressBar:
+	var j := ProgressBar.new()
+	j.custom_minimum_size = Vector2(l, 9); j.show_percentage = false; j.max_value = 1.0; j.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	j.add_theme_stylebox_override("background", _boite(Color("3a4456"), 4, Vector2.ZERO)); j.add_theme_stylebox_override("fill", _boite(TURQ, 4, Vector2.ZERO))
+	return j
+
+func brancher(j: Node3D) -> void:
+	jeu = j
+	hud.set_anchors_preset(Control.PRESET_FULL_RECT); hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(hud)
+	# tableau de score
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 0)
+	for i in 2:
+		var nom := _panneau(_boite(Color(FOND, 0.92), 0, Vector2(18, 6)), _texte(["HÉRONS", "ATLAS"][i], 24, gras))
+		(nom.get_theme_stylebox("panel") as StyleBoxFlat).set("border_width_left" if i == 0 else "border_width_right", 6)
+		(nom.get_theme_stylebox("panel") as StyleBoxFlat).border_color = Color("f2f4f6") if i == 0 else Color("c8202f")
+		var n := _texte("0", 34, gras, CLAIR)
+		n.custom_minimum_size.x = 44; n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l_score.append(n)
+		var pn := _panneau(_boite(NUIT, 0, Vector2(8, 0)), n)
+		if i == 0:
+			h.add_child(nom); h.add_child(pn)
+			var v := VBoxContainer.new()
+			v.add_theme_constant_override("separation", -6)
+			l_temps = _texte("00:00", 24, gras); l_mt = _texte("1re MI-TEMPS", 16, demi, Color("c7d0dd"))
+			for l in [l_temps, l_mt]:
+				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.custom_minimum_size.x = 92; v.add_child(l)
+			h.add_child(_panneau(_boite(Color(FOND, 0.92), 0, Vector2(8, 2)), v))
+		else:
+			h.add_child(pn); h.add_child(nom)
+	_ancrer(h, true, 16)
+	l_excl = _texte("", 17)
+	_ancrer(l_excl, true, 66)
+	l_msg = _texte("", 30, gras)
+	var sm := _boite(Color(FOND, 0.93), 6, Vector2(24, 6))
+	sm.border_width_bottom = 4; sm.border_color = TURQ
+	p_msg = _panneau(sm, l_msg); p_msg.modulate.a = 0.0
+	_ancrer(p_msg, true, 96)
+	l_passif = _panneau(_boite(Color("ffc53d"), 4, Vector2(14, 2)), _texte("JEU PASSIF — geste d'avertissement", 19, gras, Color("111111"))); l_passif.visible = false
+	_ancrer(l_passif, true, 152)
+	l_info = _texte("", 21)
+	var si := _boite(Color(NUIT, 0.93), 4, Vector2(18, 5))
+	si.border_width_left = 5; si.border_color = TURQ
+	p_info = _panneau(si, l_info); p_info.modulate.a = 0.0
+	_ancrer(p_info, false, -72)
+	var z := HBoxContainer.new() # tableaux de bord : un au centre, ou un de chaque côté à deux
+	z.alignment = BoxContainer.ALIGNMENT_CENTER; z.mouse_filter = Control.MOUSE_FILTER_IGNORE; z.add_theme_constant_override("separation", 60)
+	for i in 2:
+		bords.append(_bord(jeu.TEINTES[i])); z.add_child(bords[i].barre)
+	_ancrer(z, false, -18)
+	l_mesures = _texte("mesure…", 18, moyen, CLAIR); l_mesures.position = Vector2(16, 12); l_mesures.visible = false
+	add_child(l_mesures)
+	voile.color = Color(NUIT, 0.55); voile.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(voile)
+
+## Tableau de bord d'une personne : pas, trois secondes, geste, force du tir.
+func _bord(teinte: Color) -> Dictionary:
+	var d := {pas = []}
+	var b := HBoxContainer.new()
+	b.add_theme_constant_override("separation", 12)
+	b.add_child(_texte("Pas", 17, moyen, GRIS))
+	for i in 3:
+		var r := Panel.new()
+		r.custom_minimum_size = Vector2(12, 12); r.size_flags_vertical = Control.SIZE_SHRINK_CENTER; r.add_theme_stylebox_override("panel", _boite(Color("4e5768"), 6, Vector2.ZERO))
+		d.pas.append(r); b.add_child(r)
+	b.add_child(_texte("3 s", 17, moyen, GRIS)); d.temps = _jauge(76); b.add_child(d.temps)
+	b.add_child(_texte("Tir", 17, moyen, GRIS)); d.geste = _texte("auto", 18); d.geste.custom_minimum_size.x = 118; b.add_child(d.geste)
+	b.add_child(_texte("Force", 17, moyen, GRIS)); d.force = _jauge(76); b.add_child(d.force)
+	d.mode = _texte("", 17, moyen, CLAIR); b.add_child(d.mode)
+	var st := _boite(Color(FOND, 0.88), 8, Vector2(18, 7))
+	st.border_width_left = 6; st.border_color = teinte
+	d.barre = _panneau(st, b)
+	return d
+
+func annoncer(t: String) -> void:
+	l_info.text = t; info_t = 4.0
+
+func _ecrire(l: Label, t: String) -> void:
+	if l.text != t:
+		l.text = t
+
+func maj(dt: float) -> void:
+	var s: Simulation = jeu.s
+	hud.visible = s.phase != Regles.Phase.MENU
+	for i in 2:
+		_ecrire(l_score[i], str(s.score[i]))
+	var sec := int(s.clock)
+	_ecrire(l_temps, "%02d:%02d" % [sec / 60, sec % 60])
+	_ecrire(l_mt, "ENTRAÎNEMENT" if not s.entr.is_empty() else "2e MI-TEMPS" if s.half else "1re MI-TEMPS")
+	if s.msg_t > 0.0:
+		_ecrire(l_msg, s.msg)
+		l_msg.add_theme_font_size_override("font_size", 58 if s.msg.begins_with("BUT") else 30)
+	var k := 1.0 - exp(-dt * 12.0)
+	p_msg.modulate.a += ((1.0 if s.msg_t > 0.0 and jeu.rejeu.is_empty() else 0.0) - p_msg.modulate.a) * k
+	if s.annonce_n != annonce_n:
+		annonce_n = s.annonce_n; annoncer(s.annonce)
+	info_t = maxf(0.0, info_t - dt)
+	p_info.modulate.a += ((1.0 if info_t > 0.0 else 0.0) - p_info.modulate.a) * k
+	l_passif.visible = s.passif
+	var ex := PackedStringArray()
+	for i in 14:
+		if s.p[i].exclu in [1, 2]:
+			ex.append("%s n° %d exclu, %s" % [s.nom_equipe(s.p[i].team), s.p[i].num, "retour après la prochaine attaque" if s.p[i].exclu == 1 else "retour à la fin de cette attaque"])
+	_ecrire(l_excl, "   ".join(ex))
+	var h := s.porteur()
+	var deux := s.commandes.size() > 1
+	for k2 in 2:
+		var b := bords[k2]
+		b.barre.visible = k2 < s.commandes.size() and (not s.auto or not s.entr.is_empty())
+		if not b.barre.visible:
+			continue
+		var c := s.commandes[k2]
+		var mien := h != null and h.id == c.joueur
+		for i in 3:
+			(b.pas[i].get_theme_stylebox("panel") as StyleBoxFlat).bg_color = TURQ if mien and i < h.steps else Color("4e5768")
+		b.temps.value = clampf(h.hold_t / 3.0, 0.0, 1.0) if mien and not h.drib else 0.0
+		b.force.value = c.charge if c.arme else 0.0
+		_ecrire(b.geste, "auto" if c.geste < 0 else Gestes.TIRS[c.geste].nom)
+		var etat: String = "Entraînement — T : ralenti" if not s.entr.is_empty() else "Exhibition" if s.auto else "Attaque" if s.poss == c.team else "Défense " + Terrain.NOMS_DEF[s.def_sys[c.team]]
+		_ecrire(b.mode, "Joueur %d · %s" % [k2 + 1, etat] if deux else etat)
+
+# ---------- menus
+func fermer_menu() -> void:
+	voile.visible = false
+	for c in voile.get_children():
+		c.queue_free()
+
+func _bouton(t: String, f: Callable, fort := false, choisi := false) -> Button:
+	var b := Button.new()
+	b.text = t; b.add_theme_font_override("font", demi); b.add_theme_font_size_override("font_size", 25 if fort else 19)
+	var n := _boite(TURQ if fort else NUIT if choisi else BLEU, 4, Vector2(26, 10) if fort else Vector2(15, 6))
+	n.set_border_width_all(2); n.border_color = TURQ if fort or choisi else BLEU
+	var s := n.duplicate() as StyleBoxFlat
+	s.bg_color = CLAIR if fort else NUIT; s.border_color = CLAIR
+	b.add_theme_stylebox_override("normal", n); b.add_theme_stylebox_override("hover", s); b.add_theme_stylebox_override("focus", s); b.add_theme_stylebox_override("pressed", s)
+	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+		b.add_theme_color_override(c, FOND if fort else CLAIR if choisi else Color.WHITE)
+	b.pressed.connect(f)
+	return b
+
+func _rang(v: VBoxContainer, titre: String, boutons: Array) -> void:
+	if titre != "":
+		v.add_child(_texte(titre.to_upper(), 17, gras, CLAIR))
+	var f := HFlowContainer.new()
+	f.add_theme_constant_override("h_separation", 8); f.add_theme_constant_override("v_separation", 8)
+	for b in boutons:
+		f.add_child(b)
+	v.add_child(f)
+
+func _sons(type: String) -> Array:
+	var l := []
+	for i in 3:
+		l.append(_bouton(Son.NIVEAUX[i], func(): jeu.son.niveau = i; menu(type), false, jeu.son.niveau == i))
+	return l
+
+func menu(type: String) -> void:
+	fermer_menu()
+	voile.visible = true
+	var s: Simulation = jeu.s
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 9)
+	v.add_child(_texte({accueil = "HANDBALL ARENA", entrainement = "ENTRAÎNEMENT", pause = "PAUSE", fin = "FIN DU MATCH"}[type], 44, gras))
+	var trait_ := ColorRect.new()
+	trait_.color = TURQ; trait_.custom_minimum_size = Vector2(72, 5); trait_.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	v.add_child(trait_)
+	var premier: Button
+	if type == "accueil":
+		var gens := []
+		for i in 3:
+			gens.append(_bouton(["1 joueur", "2 joueurs : face à face", "2 joueurs : même équipe"][i], func(): jeu.a_deux = i; menu("accueil"), false, jeu.a_deux == i))
+		var appareils := []
+		for i in (2 if jeu.a_deux != jeu.SEUL else 0):
+			appareils.append(_bouton(["Clavier et manette", "Deux manettes"][i], func(): jeu.deux_manettes = i == 1; menu("accueil"), false, jeu.deux_manettes == (i == 1)))
+		var durees := []
+		for d in [[120.0, "2 × 2 min"], [300.0, "2 × 5 min"], [600.0, "2 × 10 min"], [1800.0, "2 × 30 min"]]:
+			durees.append(_bouton(d[1], func(): duree = d[0]; menu("accueil"), false, duree == d[0]))
+		var manque: int = jeu.manettes_manquantes()
+		premier = _bouton("Jouer", func(): if jeu.manettes_manquantes() == 0: jeu.jouer(false, duree), true)
+		premier.disabled = manque > 0; premier.modulate.a = 0.45 if manque > 0 else 1.0
+		_rang(v, "Match — " + ["Hérons (vous) contre Atlas", "Hérons (joueur 1) contre Atlas (joueur 2)", "Hérons (joueurs 1 et 2) contre Atlas"][jeu.a_deux], [premier, _bouton("Match d'exhibition", func(): jeu.jouer(true, duree), true), _bouton("Entraînement", func(): menu("entrainement"), true)])
+		_rang(v, "Joueurs", gens)
+		if jeu.a_deux != jeu.SEUL:
+			_rang(v, "Commandes — joueur 1 : %s, joueur 2 : %s" % (["manette 1", "manette 2"] if jeu.deux_manettes else ["clavier", "manette"]), appareils)
+			var n := Entrees.manettes.size()
+			v.add_child(_texte("%s Branchez-la, puis appuyez sur un de ses boutons." % ("Il manque une manette." if manque == 1 else "Il manque deux manettes.") if manque > 0 else "%d manette%s détectée%s." % [n, "s" if n > 1 else "", "s" if n > 1 else ""], 17, moyen, Color("ffc53d") if manque > 0 else GRIS))
+		_rang(v, "Aide au jeu — dribble et visée automatiques, pas de marcher ni d'entrée en zone par mégarde", [
+			_bouton("Avec", func(): jeu.cmd.aide = true; jeu.cmd2.aide = true; menu("accueil"), false, jeu.cmd.aide), _bouton("Sans", func(): jeu.cmd.aide = false; jeu.cmd2.aide = false; menu("accueil"), false, not jeu.cmd.aide)])
+		_rang(v, "Duel au tir — de temps en temps, à 6 m : vue par les yeux du tireur, au ralenti, face au gardien", [
+			_bouton("Avec", func(): jeu.duels = true; menu("accueil"), false, jeu.duels), _bouton("Sans", func(): jeu.duels = false; menu("accueil"), false, not jeu.duels)])
+		_rang(v, "Durée", durees)
+		var defs := []
+		for i in 3:
+			defs.append(_bouton(Terrain.NOMS_DEF[i], func(): s.def_sys[1] = i; menu("accueil"), false, s.def_sys[1] == i))
+		_rang(v, "Défense adverse", defs)
+		_rang(v, "Son", _sons(type))
+	elif type == "entrainement":
+		premier = _bouton("Retour", func(): menu("accueil"), true)
+		_rang(v, "", [premier])
+		var combis := []
+		for i in Combinaisons.LISTE.size():
+			for j in Combinaisons.LISTE[i].v.size():
+				combis.append(_bouton("%s : %s" % [Combinaisons.LISTE[i].n, Combinaisons.LISTE[i].v[j].n], func(): jeu.entrainer("combo", i, j)))
+		_rang(v, "Combinaisons", combis)
+		var tirs := []
+		for i in Gestes.TIRS.size():
+			tirs.append(_bouton(Gestes.TIRS[i].nom, func(): jeu.entrainer("tir", i)))
+		_rang(v, "Tirs", tirs)
+		var duels := []
+		for i in Duels.PIVOT:
+			duels.append(_bouton(Duels.LISTE[i].nom, func(): jeu.entrainer("duel", i)))
+		_rang(v, "Duels", duels)
+		_rang(v, "Duel au tir", [_bouton("Choisir son coin pendant l'envol, avec les directions", func(): jeu.entrainer("face", 0))])
+		var appels := []
+		for i in range(1, Appels.NOMS.size()):
+			appels.append(_bouton(Appels.NOMS[i], func(): jeu.entrainer("appel", i)))
+		_rang(v, "Sans ballon", appels)
+	else:
+		if type == "fin":
+			v.add_child(_texte("HÉRONS %d – %d ATLAS" % [s.score[0], s.score[1]], 34, gras, CLAIR))
+			premier = _bouton("Rejouer", func(): jeu.jouer(s.auto, duree), true)
+		else:
+			if s.commandes.size() > 1 and jeu.manettes_manquantes() > 0:
+				v.add_child(_texte("Manette débranchée : rebranchez-la pour reprendre à deux.", 19, demi, Color("ffc53d")))
+			premier = _bouton("Reprendre", func(): jeu.pause = false; fermer_menu(), true)
+		_rang(v, "", [premier, _bouton("Menu principal", func(): s.phase = Regles.Phase.MENU; s.entr = {}; jeu.rejeu = {}; menu("accueil"))])
+		_rang(v, "Son", _sons(type))
+	v.add_child(_commandes())
+	if type == "accueil":
+		var credits := _texte("Personnages : Microsoft Rocketbox (MIT). Déplacements : The 100STYLE Dataset, Ian Mason et al., adaptés (CC BY 4.0). Public : enregistrements de Beeld en Geluid, extraits et filtrés (CC BY-SA 3.0), et d'Amada44 (CC0). Sifflet : SpliceSound (CC0). Moteur : Godot (MIT).", 13, moyen, GRIS)
+		credits.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; credits.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.add_child(credits)
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(v)
+	var fond := _boite(Color(FOND, 0.97), 10, Vector2(32, 24))
+	fond.border_width_top = 5; fond.border_color = TURQ
+	var pn := PanelContainer.new()
+	pn.add_theme_stylebox_override("panel", fond); pn.add_child(sc)
+	voile.add_child(pn)
+	pn.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pn.anchor_left = 0.17; pn.anchor_right = 0.83; pn.anchor_top = 0.05; pn.anchor_bottom = 0.66 if type in ["pause", "fin"] else 0.95
+	pn.offset_left = 0; pn.offset_right = 0; pn.offset_top = 0; pn.offset_bottom = 0
+	premier.grab_focus.call_deferred()
+
+func _commandes() -> Control:
+	var l := [["Se déplacer", "ZQSD ou flèches", "stick gauche"],
+		["TIR : maintenir pour armer, relâcher", "J ou clic gauche", "X"], ["PASSE vers la direction tenue", "K, Espace ou clic droit", "A"],
+		["DUEL : côté tenu, roulette sans direction,\nschwenker pendant l'armé", "L ou H", "B"], ["COMBINAISON selon le porteur", "M", "Y"],
+		["En défense : monter au contact (maintenir)", "J", "X"], ["En défense : contrer", "K", "A"], ["En défense : changer de défenseur", "L ou F", "B"], ["En défense : changer de système", "M ou V", "Y ou croix en bas"],
+		["Viser pendant l'armé (sinon, coin ouvert)", "haut, bas ; droite : 2e poteau", "stick droit"], ["Dribbler soi-même (maintenir)", "Maj", "gâchette droite"], ["Kung-fu", "G", "clic du stick droit"],
+		["Choisir le geste de tir", "1 à 9 ; 0 : auto", "LB et RB"], ["Choisir la combinaison", "E espagnole, Y yago, R croisé", "croix : haut, droite, gauche"],
+		["Caméra ; pause", "C ; Échap ou P", "Select ; Start"], ["Temps mort ; son ; plein écran ; mesures", "B ; N ; F11 ; F3", ""]]
+	var g := GridContainer.new()
+	g.columns = 6; g.add_theme_constant_override("h_separation", 18); g.add_theme_constant_override("v_separation", 3)
+	var moitie := (l.size() + 1) / 2
+	for i in moitie:
+		for k in [i, i + moitie]:
+			for c in 3:
+				g.add_child(_texte(l[k][c] if k < l.size() else "", 16, moyen, [Color("c7d0dd"), CLAIR, GRIS][c]))
+	var v := VBoxContainer.new()
+	v.add_child(_texte("COMMANDES (CLAVIER, PUIS MANETTE)", 17, gras, CLAIR)); v.add_child(g)
+	return v
