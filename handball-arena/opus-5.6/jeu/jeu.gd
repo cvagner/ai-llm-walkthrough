@@ -19,9 +19,11 @@ var salle: Salle
 var cam := Camera3D.new()
 var ballon: MeshInstance3D
 var anneaux: Array[MeshInstance3D] = []
+var cible: MeshInstance3D    ## anneau jaune sous le coéquipier que désigne le pouce posé sur PASSE
 var repere: MeshInstance3D   ## anneau blanc sous le porteur, quand ce n'est pas le joueur dirigé
 var ombres := MultiMeshInstance3D.new() ## ombre de contact sous chaque pied
 var ui: Affichage
+var tactile := Tactile.new()
 var ambiance := Ambiance.new()
 var son := Son.new()
 var avant: PackedFloat32Array
@@ -52,6 +54,7 @@ var duel_t := 0.0          ## temps réel écoulé depuis le début du duel en c
 var allure := 1.0          ## vitesse de jeu affichée, lissée
 var viseur: MeshInstance3D ## anneau dans le but, là où le tir est visé
 var immersif := false
+var _retard := PackedFloat32Array() ## temps écoulé depuis la dernière pose calculée de chaque joueur
 var gros_plan := false     ## la caméra montre l'arbitre qui sanctionne
 
 var _maillots := PackedColorArray()
@@ -81,7 +84,7 @@ func _ready() -> void:
 	add_child(ballon)
 	var tm := TorusMesh.new()
 	tm.inner_radius = 0.40; tm.outer_radius = 0.47; tm.rings = 40; tm.ring_segments = 6
-	for c in [TEINTES[0], TEINTES[1], Color(1, 1, 1, 0.75)]:
+	for c in [TEINTES[0], TEINTES[1], Color(1, 1, 1, 0.75), Tactile.JAUNE]:
 		var am := StandardMaterial3D.new()
 		am.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; am.albedo_color = c
 		if c.a < 1.0:
@@ -93,7 +96,7 @@ func _ready() -> void:
 		an.material_override = am; an.scale = Vector3(1, 0.12, 1); an.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; an.visible = false
 		add_child(an)
 		anneaux.append(an)
-	repere = anneaux.pop_back()
+	cible = anneaux.pop_back(); repere = anneaux.pop_back()
 	viseur = MeshInstance3D.new()
 	var vm := TorusMesh.new()
 	vm.inner_radius = 0.135; vm.outer_radius = 0.175; vm.rings = 40; vm.ring_segments = 8
@@ -115,8 +118,10 @@ func _ready() -> void:
 	ui = Affichage.new()
 	add_child(ui)
 	ui.brancher(self)
+	_retard.resize(I.JOUEURS)
 	avant = I.prendre(s); apres = avant
-	_regler_qualite(1)
+	_regler_qualite(0 if Tactile.telephone() else 1)
+	if Tactile.telephone(): passer_au_tactile(true)
 	_camera(0.0, true)
 	ui.menu("accueil")
 
@@ -167,21 +172,42 @@ func _image(dt: float) -> void:
 	if Input.is_action_just_pressed("son"):
 		son.niveau = 2 if son.niveau == 0 else 0
 		ui.annoncer("Son coupé" if son.niveau == 0 else "Son rétabli")
-	if Input.is_action_just_pressed("pause") and s.phase != Regles.Phase.MENU:
-		pause = not pause
-		if pause:
-			ui.menu("pause")
-		else:
-			ui.fermer_menu()
+	if Input.is_action_just_pressed("pause"): basculer_pause()
+	if tactile.actif and not pause and get_window().size.x < get_window().size.y: basculer_pause() # tenu à la verticale
 	if not pause:
 		_commandes_generales()
-		if gros_plan and (Input.is_action_just_pressed("passe") or Input.is_action_just_pressed("tir")): s.abreger_sanction()
+		if gros_plan and _abrege(): s.abreger_sanction()
 		if rejeu.is_empty():
 			_avancer(dt)
 		else:
 			_rejouer(dt)
+	tactile.touche = false; tactile.maj()
 	_afficher(dt if not pause else 0.0)
 	_surveiller(dt)
+
+func basculer_pause() -> void:
+	if s.phase == Regles.Phase.MENU or s.phase == Regles.Phase.FIN: return
+	pause = not pause
+	if not pause: AudioServer.set_bus_mute(0, false)
+	if pause: ui.menu("pause")
+	else: ui.fermer_menu()
+## Une passe ou un tir, de n'importe quel appareil, ou l'écran touché : abrège un ralenti ou une sanction.
+func _abrege() -> bool:
+	return tactile.touche or Input.is_action_just_pressed("passe") or Input.is_action_just_pressed("tir")
+
+## Affichage pour les doigts ou pour le clavier et les manettes. Un téléphone commence avec le premier ; toucher l'écran ou appuyer sur une touche fait changer.
+func passer_au_tactile(oui: bool) -> void:
+	tactile.actif = oui; tactile.oublier()
+	if oui: a_deux = SEUL; cmd.aide = true; cmd.geste = -1
+	ui.adapter()
+	if ui.voile.visible: ui.menu(ui.page)
+## Appel reçu, changement d'application : le jeu se met en pause et se tait, jusqu'au retour.
+func _notification(quoi: int) -> void:
+	if quoi in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_WINDOW_FOCUS_OUT] and tactile.actif:
+		AudioServer.set_bus_mute(0, true)
+		if not pause: basculer_pause()
+	elif quoi in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_WM_WINDOW_FOCUS_IN]:
+		AudioServer.set_bus_mute(0, false)
 
 var mesures := {n = 0, img = 0.0, pire = 0.0, script = 0.0, script_pire = 0.0}
 ## F3 : temps par image et temps de script, en moyenne sur une seconde.
@@ -191,6 +217,7 @@ func _mesurer(dt: float, script: float) -> void:
 	var m := mesures
 	m.n += 1; m.img += dt * 1000.0; m.pire = maxf(m.pire, dt * 1000.0); m.script += script; m.script_pire = maxf(m.script_pire, script)
 	if m.img >= 1000.0:
+		if tactile.actif and m.img / m.n < 9.2: Engine.max_fps = 60 # écran à 120 images par seconde : une sur deux, régulières
 		if ui.l_mesures.visible:
 			ui.l_mesures.text = "image %.1f ms (pire %.0f) · script %.1f ms (pire %.0f) · qualité %d" % [m.img / m.n, m.pire, m.script / m.n, m.script_pire, qualite]
 			print(ui.l_mesures.text)
@@ -213,7 +240,8 @@ func _avancer(dt: float) -> void:
 	if s.phase == Regles.Phase.MENU:
 		return
 	for c in s.commandes:
-		Entrees.lire(c, _lacet())
+		if tactile.actif: tactile.lire(c, _lacet())
+		else: Entrees.lire(c, _lacet())
 	var apres_but: bool = s.phase == Regles.Phase.ARRET and s.rs.type == "eng" and s.rs.t < 1.6 and s.b.etat == Regles.B_FILET and (s.proces.is_empty() or s.proces.t < 0.0)
 	duel_t = duel_t + dt if not s.vs.is_empty() and s.vs.e <= DuelTir.ARME else 0.0
 	allure += (_allure_duel() - allure) * (1.0 - exp(-dt * 16.0))
@@ -233,7 +261,7 @@ func _avancer(dt: float) -> void:
 		film = film.slice(trop); but_a -= trop
 	if but_a > 0 and film.size() - but_a > 54 and s.entr.is_empty() and s.phase == Regles.Phase.ARRET:
 		rejeu = {i = float(maxi(0, but_a - 150)), fin = float(film.size() - 2), cote = film[but_a][I.BALLON] > 0.0}
-		ui.annoncer("Ralenti — passe pour l'abréger")
+		ui.annoncer("Ralenti — touchez l'écran pour l'abréger" if tactile.actif else "Ralenti — passe pour l'abréger")
 	if s.phase == Regles.Phase.FIN and not pause:
 		pause = true; ui.menu("fin")
 
@@ -260,7 +288,7 @@ func _rejouer(dt: float) -> void:
 		rejeu.filet = true
 		var f := film[but_a]
 		salle.secouer(signf(f[I.BALLON]), f[I.BALLON + 1], f[I.BALLON + 2]); son.jouer("filet", 0.5, Vector3(f[I.BALLON], 1, 0), 0.6)
-	if rejeu.i >= rejeu.fin or Input.is_action_just_pressed("passe") or Input.is_action_just_pressed("tir"): # n'importe quel appareil
+	if rejeu.i >= rejeu.fin or _abrege():
 		rejeu = {}; but_a = -1; avant = apres
 		_camera(0.0, true)
 
@@ -273,8 +301,12 @@ func _afficher(dt: float) -> void:
 		f = film[k]; g = film[k + 1]; a = fposmod(rejeu.i, 1.0)
 	var o := I.BALLON
 	var bal := Vector3(lerpf(f[o], g[o], a), lerpf(f[o + 1], g[o + 1], a), lerpf(f[o + 2], g[o + 2], a))
+	var champ := cam.get_frustum()
 	for i in I.JOUEURS:
-		gens[i].maj(f, g, i * I.N, a, dt, bal)
+		_retard[i] += dt
+		if not tactile.actif or i == int(g[o + 8]) or _dans_le_cadre(g, i * I.N, champ): # sur un téléphone, seuls les joueurs du cadre sont animés
+			gens[i].maj(f, g, i * I.N, a, _retard[i], bal); _retard[i] = 0.0
+		else: gens[i].placer(f, g, i * I.N, a) # sa place reste juste : la caméra peut revenir sur lui
 	var pt := int(g[o + 8])
 	if pt >= 0 and int(g[o + 7]) == Regles.B_TENU:
 		# le ballon suit la simulation, décalé de l'écart entre la main affichée et la main calculée ; cet écart s'annule au sol
@@ -300,8 +332,13 @@ func _afficher(dt: float) -> void:
 	viseur.visible = not s.vs.is_empty() and s.vs.e <= DuelTir.VOL and s.vs.com >= 0 and s.vs.com2 < 0 and rejeu.is_empty() # à deux face à face, il trahirait le tireur
 	if viseur.visible:
 		viseur.position = Vector3(s.dir[s.p[s.vs.q].team] * (Regles.DL - 0.06), s.vs.y, s.vs.z)
+	elif en_jeu and tactile.actif and cmd.arme and not cmd.vise_auto and cmd.joueur >= 0: # au doigt, le coin choisi se voit aussi dans le vrai but
+		var w := tactile.point_vise()
+		viseur.visible = true; viseur.position = Vector3(s.dir[cmd.team] * (Regles.DL - 0.06), w.x, w.y)
+	cible.visible = en_jeu and tactile.actif and tactile.receveur >= 0
+	if cible.visible: cible.position = Vector3(gens[tactile.receveur].position.x, 0.012, gens[tactile.receveur].position.z)
 	if prechauffe > 0: # dessinés une fois derrière le menu : leur compilation ne fera pas d'à-coup en jeu
-		prechauffe -= 1; repere.visible = true; viseur.visible = true
+		prechauffe -= 1; repere.visible = true; viseur.visible = true; cible.visible = true
 		for an in anneaux: an.visible = true
 	if pj != null:
 		repere.position = Vector3(gens[pj.id].position.x, 0.012, gens[pj.id].position.z)
@@ -314,8 +351,19 @@ func _afficher(dt: float) -> void:
 	salle.refleter(gens, gens.map(func(g): return g.visible), _maillots, _shorts)
 	ambiance.maj(dt, s, rejeu.is_empty()); son.maj(dt, s, ambiance, rejeu.is_empty())
 	salle.maj(dt if dt > 0.0 or s.phase != Regles.Phase.MENU else get_process_delta_time(), ambiance); salle.afficher_score(s)
-	_camera(dt, false)
+	if _camera(dt, false): _rattraper(f, g, a, bal)
 	ui.maj(dt)
+
+## Le joueur est-il dans le cadre, à deux mètres près ? Son ombre peut y entrer avant lui.
+func _dans_le_cadre(g: PackedFloat32Array, k: int, champ: Array[Plane]) -> bool:
+	var ou := Vector3(g[k + I.X], g[k + I.Y] + 1.0, g[k + I.Z])
+	for plan in champ:
+		if plan.distance_to(ou) > 2.0: return false
+	return true
+## La vue vient de sauter : ceux qui n'étaient pas dans le cadre prennent leur pose avant d'être vus.
+func _rattraper(f: PackedFloat32Array, g: PackedFloat32Array, a: float, bal: Vector3) -> void:
+	for i in I.JOUEURS:
+		if _retard[i] > 0.0: gens[i].maj(f, g, i * I.N, a, _retard[i], bal); _retard[i] = 0.0
 
 func _lacet() -> float:
 	if vue != 1:
@@ -323,13 +371,14 @@ func _lacet() -> float:
 	var d := cam.global_transform.basis.z
 	return atan2(d.x, d.z)
 
-func _camera(dt: float, net: bool) -> void:
+## Place la caméra. Vrai si la vue a changé d'un coup.
+func _camera(dt: float, net: bool) -> bool:
 	if camera_libre:
-		return
+		return false
 	if prechauffe > 0: # au chargement, montrer chaque but : ses matériaux sont compilés avant le match
 		cam.position = Vector3(0, 6, 10); cam.fov = 60.0
 		cam.look_at(Vector3(20.0 if prechauffe % 2 else -20.0, 1.0, 0.0), Vector3.UP)
-		return
+		return true
 	var b := ballon.position if ballon.is_inside_tree() else Vector3.ZERO
 	var pos: Vector3
 	var but: Vector3
@@ -363,7 +412,9 @@ func _camera(dt: float, net: bool) -> void:
 		pos = Vector3(c * 11.0, 2.3, 9.2); but = Vector3(lerpf(c * 15.0, b.x, 0.55), 1.15, b.z * 0.6); fov = 40.0
 	elif vue == 0:
 		var fx := clampf(b.x * 0.95, -15.2, 15.2)
-		pos = Vector3(fx * 0.8, 10.6, 23.0); but = Vector3(fx, 1.1, -0.2)
+		if tactile.actif: # plus près, décalée vers le but attaqué : le jeu reste au-dessus des pouces
+			fx += 3.6 * clampf(b.x / 9.0, -1.0, 1.0); fov = 26.6
+		pos = Vector3(fx * 0.8, 10.6, 23.0); but = Vector3(fx, 0.0, 2.3) if tactile.actif else Vector3(fx, 1.1, -0.2)
 	elif vue == 2:
 		var fx := clampf(b.x * 0.95, -13.0, 13.0)
 		pos = Vector3(fx, 14.4, 3.2); but = Vector3(fx, 0.0, 0.3); fov = 74.0
@@ -379,6 +430,7 @@ func _camera(dt: float, net: bool) -> void:
 	c_pos += (pos - c_pos) * k; c_but += (but - c_but) * k; c_fov += (fov - c_fov) * k
 	cam.position = c_pos; cam.fov = c_fov
 	cam.look_at(c_but, Vector3.UP)
+	return k == 1.0
 
 ## Cadre la scène pour une capture de contrôle.
 func cadrer(pos: Vector3, but: Vector3, fov: float) -> void:
@@ -409,4 +461,5 @@ func _surveiller(dt: float) -> void:
 		_lentes = _lentes + 1 if _qt / _qn > 0.0195 else 0
 		if _lentes >= 2 and qualite > 0:
 			_regler_qualite(qualite - 1); _lentes = 0
+		elif _lentes >= 2 and tactile.actif: get_viewport().scaling_3d_scale = 0.6; _lentes = 0 # dernier recours
 		_qt = 0.0; _qn = 0

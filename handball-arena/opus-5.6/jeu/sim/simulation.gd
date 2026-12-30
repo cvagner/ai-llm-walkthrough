@@ -1582,14 +1582,14 @@ func _diriger(c: Commande) -> void:
 	if c.passe and q.act == 0:
 		c.arme = false
 		var e := tm[c.team]
-		var r: Joueur = coeq(c.team, e.suivant) if not e.combo.is_empty() and e.suivant >= 0 and ml < 0.2 else null
+		var r: Joueur = coeq(c.team, e.suivant) if not e.combo.is_empty() and e.suivant >= 0 and c.vers().length() < 0.2 else null
 		if r == null:
-			r = receveur_vise(q, c.mx, c.mz)
+			r = receveur_vise(q, c.vers().x, c.vers().y)
 		if r != null:
 			arreter_dribble(q)
 			if lancer_passe(q, r): Appels.au_pivot(self, q, r)
 	if c.feinte and libre and q.act == 0:
-		_duel_demande(q, c, ml, d)
+		_duel_demande(q, c, d)
 	if c.kungfu and libre and q.act == 0:
 		var best: Joueur = null
 		var bd := 1e9
@@ -1611,14 +1611,14 @@ func _diriger(c: Commande) -> void:
 		lancer_combinaison(c.team, c.combinaison, -1)
 
 ## Duel demandé aux commandes : pendant l'armé, un schwenker ; vers un côté, le débordement de ce côté ; sinon, une roulette.
-func _duel_demande(q: Joueur, c: Commande, ml: float, d: float) -> void:
+func _duel_demande(q: Joueur, c: Commande, d: float) -> void:
 	var but := Vector2(d * DL - q.x, clampf(q.z, -1.0, 1.0) - q.z).normalized()
 	var m := -1.0 if q.lefty else 1.0
 	var type := Duels.ROULETTE
 	if c.arme:
 		type = Duels.SCHWENKER
-	elif ml > 0.2:
-		var v := Vector2(c.mx, c.mz) / ml
+	elif c.vers().length() > 0.2:
+		var v := c.vers().normalized()
 		if v.dot(but) > -0.5:
 			type = Duels.DEBORD_BRAS if but.cross(v) * m > 0.0 else Duels.DEBORD
 	var u := Duels.LISTE[type]

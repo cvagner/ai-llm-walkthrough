@@ -6,6 +6,8 @@ var source := ""       ## appareils lus : "" tous, "c_" clavier et souris, "a_" 
 var aide := false      ## dribble et visée automatiques, pas de marcher ni d'entrée en zone par mégarde, défenseur choisi seul
 var mx := 0.0          ## direction demandée, dans le repère de la salle
 var mz := 0.0
+var vers_x := 0.0      ## direction propre à la passe ou au duel demandé, choisie en glissant sur l'écran tactile ; nulle : celle du déplacement
+var vers_z := 0.0
 var tir := false       ## maintenu : armer, relâché : tirer ; en défense : monter au contact
 var dribble := false
 var vise_h := 0.0      ## -1 premier poteau, +1 second poteau
@@ -33,6 +35,9 @@ var vu := -1           ## dernier porteur adverse suivi par l'aide
 
 ## Gestes demandés pendant un arrêt de jeu : oubliés, sinon ils partiraient tout seuls à la reprise. Temps mort, système et combinaison restent demandés.
 func oublier_gestes() -> void:
-	passe = false; contre = false; feinte = false; kungfu = false
+	passe = false; contre = false; feinte = false; kungfu = false; vers_x = 0.0; vers_z = 0.0
 func vider() -> void:
-	passe = false; feinte = false; kungfu = false; changer = false; contre = false; systeme = false; temps_mort = false; combi = false; combinaison = -1
+	passe = false; feinte = false; kungfu = false; changer = false; contre = false; systeme = false; temps_mort = false; combi = false; combinaison = -1; vers_x = 0.0; vers_z = 0.0
+## Direction de la passe ou du duel demandé.
+func vers() -> Vector2:
+	return Vector2(mx, mz) if vers_x == 0.0 and vers_z == 0.0 else Vector2(vers_x, vers_z)

@@ -8,7 +8,11 @@ const NUIT := Color("042368")
 const FOND := Color("0f1826")
 const GRIS := Color("9299a5")
 
+const CREDITS := "Personnages : Microsoft Rocketbox (MIT). Déplacements : The 100STYLE Dataset, Ian Mason et al., adaptés (CC BY 4.0). Public : enregistrements de Beeld en Geluid, extraits et filtrés (CC BY-SA 3.0), et d'Amada44 (CC0). Sifflet : SpliceSound (CC0). Moteur : Godot (MIT)."
+
 var jeu: Node3D
+var page := "accueil"      ## dernier menu ouvert
+var tourner := ColorRect.new() ## téléphone tenu à la verticale
 var gras: Font = load("res://assets/polices/BarlowCondensed-Bold.ttf")
 var demi: Font = load("res://assets/polices/BarlowCondensed-SemiBold.ttf")
 var moyen: Font = load("res://assets/polices/BarlowCondensed-Medium.ttf")
@@ -109,8 +113,19 @@ func brancher(j: Node3D) -> void:
 	_ancrer(z, false, -18)
 	l_mesures = _texte("mesure…", 18, moyen, CLAIR); l_mesures.position = Vector2(16, 12); l_mesures.visible = false
 	add_child(l_mesures)
+	add_child(jeu.tactile); jeu.tactile.jeu = jeu
 	voile.color = Color(NUIT, 0.55); voile.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(voile)
+	tourner.color = FOND; tourner.set_anchors_preset(Control.PRESET_FULL_RECT); tourner.visible = false
+	var t := _texte("Tournez le téléphone\npour jouer", 64, gras)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; t.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tourner.add_child(t); add_child(tourner)
+
+## Taille des textes et des boutons : agrandie sur un petit écran tenu dans les mains.
+func adapter() -> void:
+	var f := get_window()
+	var haut := mini(f.size.x, f.size.y) / maxf(1.0, DisplayServer.screen_get_scale()) # environ 410 sur un téléphone, 800 sur une tablette
+	f.content_scale_factor = clampf(660.0 / maxf(1.0, haut), 1.0, 1.6) if jeu.tactile.actif else 1.0
 
 ## Tableau de bord d'une personne : pas, trois secondes, geste, force du tir.
 func _bord(teinte: Color) -> Dictionary:
@@ -141,6 +156,7 @@ func _ecrire(l: Label, t: String) -> void:
 func maj(dt: float) -> void:
 	var s: Simulation = jeu.s
 	hud.visible = s.phase != Regles.Phase.MENU
+	tourner.visible = jeu.tactile.actif and get_window().size.x < get_window().size.y
 	for i in 2:
 		_ecrire(l_score[i], str(s.score[i]))
 	var sec := int(s.clock)
@@ -152,7 +168,7 @@ func maj(dt: float) -> void:
 	var k := 1.0 - exp(-dt * 12.0)
 	p_msg.modulate.a += ((1.0 if s.msg_t > 0.0 and jeu.rejeu.is_empty() else 0.0) - p_msg.modulate.a) * k
 	if s.annonce_n != annonce_n:
-		annonce_n = s.annonce_n; annoncer(s.annonce)
+		annonce_n = s.annonce_n; annoncer(s.annonce.replace("avec les directions", "en glissant le pouce") if jeu.tactile.actif else s.annonce)
 	info_t = maxf(0.0, info_t - dt)
 	p_info.modulate.a += ((1.0 if info_t > 0.0 else 0.0) - p_info.modulate.a) * k
 	l_passif.visible = s.passif
@@ -175,7 +191,7 @@ func maj(dt: float) -> void:
 		b.temps.value = clampf(h.hold_t / 3.0, 0.0, 1.0) if mien and not h.drib else 0.0
 		b.force.value = c.charge if c.arme else 0.0
 		_ecrire(b.geste, "auto" if c.geste < 0 else Gestes.TIRS[c.geste].nom)
-		var etat: String = "Entraînement — T : ralenti" if not s.entr.is_empty() else "Exhibition" if s.auto else "Attaque" if s.poss == c.team else "Défense " + Terrain.NOMS_DEF[s.def_sys[c.team]]
+		var etat: String = ("Entraînement" if jeu.tactile.actif else "Entraînement — T : ralenti") if not s.entr.is_empty() else "Exhibition" if s.auto else "Attaque" if s.poss == c.team else "Défense " + Terrain.NOMS_DEF[s.def_sys[c.team]]
 		_ecrire(b.mode, "Joueur %d · %s" % [k2 + 1, etat] if deux else etat)
 
 # ---------- menus
@@ -214,7 +230,10 @@ func _sons(type: String) -> Array:
 
 func menu(type: String) -> void:
 	fermer_menu()
-	voile.visible = true
+	voile.visible = true; page = type
+	if jeu.tactile.actif:
+		_poser_menu(MenuTactile.construire(self, type), Rect2(0.04, 0.03, 0.92, 0.94), Vector2(36, 18)); return
+	if type in ["reglages", "aide"]: type = "accueil" if jeu.s.phase == Regles.Phase.MENU else "pause" # pages propres au tactile
 	var s: Simulation = jeu.s
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 9)
@@ -285,22 +304,26 @@ func menu(type: String) -> void:
 		_rang(v, "Son", _sons(type))
 	v.add_child(_commandes())
 	if type == "accueil":
-		var credits := _texte("Personnages : Microsoft Rocketbox (MIT). Déplacements : The 100STYLE Dataset, Ian Mason et al., adaptés (CC BY 4.0). Public : enregistrements de Beeld en Geluid, extraits et filtrés (CC BY-SA 3.0), et d'Amada44 (CC0). Sifflet : SpliceSound (CC0). Moteur : Godot (MIT).", 13, moyen, GRIS)
+		var credits := _texte(CREDITS, 13, moyen, GRIS)
 		credits.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; credits.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.add_child(credits)
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(v)
-	var fond := _boite(Color(FOND, 0.97), 10, Vector2(32, 24))
+	_poser_menu(sc, Rect2(0.17, 0.05, 0.66, 0.61 if type in ["pause", "fin"] else 0.90), Vector2(32, 24))
+	premier.grab_focus.call_deferred()
+
+## Pose le menu dans son cadre ; r : part de l'écran occupée.
+func _poser_menu(contenu: Control, r: Rect2, marge: Vector2) -> void:
+	var fond := _boite(Color(FOND, 0.97), 10, marge)
 	fond.border_width_top = 5; fond.border_color = TURQ
 	var pn := PanelContainer.new()
-	pn.add_theme_stylebox_override("panel", fond); pn.add_child(sc)
+	pn.add_theme_stylebox_override("panel", fond); pn.add_child(contenu)
 	voile.add_child(pn)
 	pn.set_anchors_preset(Control.PRESET_FULL_RECT)
-	pn.anchor_left = 0.17; pn.anchor_right = 0.83; pn.anchor_top = 0.05; pn.anchor_bottom = 0.66 if type in ["pause", "fin"] else 0.95
+	pn.anchor_left = r.position.x; pn.anchor_right = r.end.x; pn.anchor_top = r.position.y; pn.anchor_bottom = r.end.y
 	pn.offset_left = 0; pn.offset_right = 0; pn.offset_top = 0; pn.offset_bottom = 0
-	premier.grab_focus.call_deferred()
 
 func _commandes() -> Control:
 	var l := [["Se déplacer", "ZQSD ou flèches", "stick gauche"],

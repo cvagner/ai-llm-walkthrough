@@ -217,14 +217,17 @@ func _plier_doigts(c: String) -> void:
 			sk.set_bone_pose_rotation(i, sk.get_bone_rest(i).basis.get_rotation_quaternion() * Quaternion(Vector3(0, 0, 1), (0.22 if ph == "" else 0.38) * sens[c]))
 
 ## Met le personnage à l'image : f et g sont deux instantanés, a la position entre les deux.
+## Met le personnage à sa place, sans toucher à sa pose. Suffit pour un joueur hors du cadre.
+func placer(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float) -> void:
+	position = Vector3(_lire(f, g, o + I.X, a), _lire(f, g, o + I.Y, a), _lire(f, g, o + I.Z, a))
+	rotation = Vector3(0.0, PI * 0.5 - lerp_angle(f[o + I.CAP], g[o + I.CAP], a), 0.0)
+
 func maj(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt: float, ballon: Vector3) -> void:
-	var pos := Vector3(_lire(f, g, o + I.X, a), _lire(f, g, o + I.Y, a), _lire(f, g, o + I.Z, a))
+	placer(f, g, o, a)
 	var cap := lerp_angle(f[o + I.CAP], g[o + I.CAP], a)
 	var act := int(g[o + I.ACTION])
 	var tir := int(g[o + I.TIR]) if act == Joueur.TIR else -1
 	var q := (_lire(f, g, o + I.AT, a) if int(f[o + I.ACTION]) == act else g[o + I.AT]) / maxf(0.01, g[o + I.AD])
-	position = pos
-	rotation = Vector3(0.0, PI * 0.5 - cap, 0.0)
 	# allure captée, calée sur la foulée de la simulation : les pieds ne glissent pas
 	var vx := _lire(f, g, o + I.VX, a)
 	var vz := _lire(f, g, o + I.VZ, a)
@@ -241,7 +244,7 @@ func maj(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt: flo
 	arbre.set("parameters/melange/blend_amount", w_repos)
 	arbre.set("parameters/caler/seek_request", fposmod(lerpf(ph, ph2, a), 1.0))
 	arbre.advance(dt)
-	_ajuster(f, g, o, a, dt, ballon, act, tir, q, pos.y > 0.03)
+	_ajuster(f, g, o, a, dt, ballon, act, tir, q, position.y > 0.03)
 	if arbitre: _montrer_carton(int(g[o + I.SIGNE]))
 
 func _montrer_carton(sig: int) -> void:
