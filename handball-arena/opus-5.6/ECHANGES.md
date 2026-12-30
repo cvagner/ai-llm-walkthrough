@@ -876,3 +876,18 @@ Vidéo : `livraison/videos/mobile-gestes.mp4` (24 s), doigts visibles.
 - **Cause** : les joueurs hors du cadre n'étaient plus mis à jour, ni leur pose ni leur place. Quand la caméra suivait un repli, elle retombait sur un joueur resté affiché là où il n'était plus, puis il sautait à sa vraie place.
 - **Correction** : leur place est toujours à jour ; seule l'animation de leurs membres est épargnée. Les ordinateurs n'étaient pas touchés.
 - **Mesure**, sur 100 secondes de jeu avec replis : 307 affichages à plus de 50 cm de leur place avant, jusqu'à 21,6 m ; aucun après. Un nouveau test le surveille.
+
+## 19 — Publication en ligne (31 décembre 2026)
+
+> quel mode de déploiement ?
+
+**Réponse : trois options.** A. GitHub Pages, exporté et publié à chaque fusion dans `main`. B. githack, comme les autres versions, mais avec 174 Mo d'export commités à chaque version. C. itch.io, avec un dépôt à la main. Recommandation : A.
+
+> 1A 2 oui 3 tu peux couper
+> Avant cela : un seul fichier html web pc et mobile ?
+
+**Réponse : oui, une seule page et une seule adresse.** `index.html` reconnaît l'appareil, charge les textures à son format et affiche les bonnes commandes. Ce n'est pas un fichier autonome comme la version Fable : il a besoin du moteur et des données posés à côté de lui.
+
+- Automatisation dans `.github/workflows/handball-arena-pages.yml` et lien dans le README principal : deux changements hors de `opus-5.6`, acceptés.
+- Le moteur est téléchargé depuis la page officielle de Godot et son empreinte est contrôlée ; il n'entre pas dans git.
+- Le serveur d'essai par Wi-Fi est arrêté.

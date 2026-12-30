@@ -6,6 +6,8 @@ Un match de handball à 7 en 3D, fait avec [Godot 4.8](https://godotengine.org).
 
 ## Jouer
 
+**En ligne** : <https://cvagner.github.io/ai-llm-walkthrough/handball-arena/opus-5.6/>, sur ordinateur ou téléphone. Environ 100 Mo à charger la première fois.
+
 Les deux versions sont produites dans `livraison/`, qui n'est pas suivi par git (voir « Produire les deux versions »).
 
 - **Linux** : `livraison/linux/handball-arena.x86_64`. Il faut Vulkan. F11 quitte ou rétablit le plein écran.
@@ -38,6 +40,10 @@ Le moteur n'est pas dans le dépôt. Depuis la [page de la version 4.8](https://
 outils/exporter.sh          # les deux versions ; « linux » ou « web » pour une seule
 jeu/tests/lancer.sh         # tests des règles, des gestes, des taux de réussite, de l'interface et de la salle
 ```
+
+## Publier
+
+Chaque fusion dans `main` qui touche au jeu l'exporte et le publie sur GitHub Pages ([handball-arena-pages.yml](../../.github/workflows/handball-arena-pages.yml)). On peut aussi lancer la publication à la main, depuis l'onglet Actions. Il faut avoir choisi une fois « GitHub Actions » dans Settings > Pages > Source.
 
 ## Organisation
 

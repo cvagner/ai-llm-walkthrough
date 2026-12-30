@@ -6,6 +6,14 @@ Un LLM est un modèle d'apprentissage profond entraîné sur un gros volume de d
 
 ## Handball Arena
 
+### Claude code et modèle Opus 5.6, moteur Godot
+
+Reprise de la version Fable 5.2 avec le moteur de jeu [Godot](https://godotengine.org) : personnages détaillés, duels, deux joueurs, et commandes tactiles sur téléphone.
+
+Cf. [handball-arena/opus-5.6/README.md](handball-arena/opus-5.6/README.md)
+
+* [Jouer ici !](https://cvagner.github.io/ai-llm-walkthrough/handball-arena/opus-5.6/) (ordinateur ou téléphone, environ 100 Mo à charger)
+
 ### Claude code et modèle Fable 5.2, méthode `Abyssal Garden`
 
 Méthode d'[Abyssal Garden](https://github.com/Noniv/abyssal-garden) : un cahier des charges structuré, des contraintes dures, et des critiques indépendants qui ne voient que les rendus et les références.
