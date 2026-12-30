@@ -1,0 +1,92 @@
+# Exporte la version navigateur de handball-arena/opus-5.6 et la publie sur GitHub Pages.
+# Réglage nécessaire une fois : Settings > Pages > Source : GitHub Actions.
+name: Handball Arena sur GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - handball-arena/opus-5.6/jeu/**
+      - handball-arena/opus-5.6/outils/exporter.sh
+      - .github/workflows/handball-arena-pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  GODOT: 4.8-stable
+  GODOT_MODELES: 4.8.stable
+  DOSSIER: handball-arena/opus-5.6
+
+jobs:
+  exporter:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Reprendre Godot du cache
+        id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.DOSSIER }}/outils/godot
+          key: godot-${{ env.GODOT }}-web
+
+      - name: Installer Godot et son modèle d'export
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          source="https://github.com/godotengine/godot/releases/download/$GODOT"
+          moteur="Godot_v${GODOT}_linux.x86_64.zip"
+          modeles="Godot_v${GODOT}_export_templates.tpz"
+          tmp="$(mktemp -d)"
+          curl -fsSL --retry 3 -o "$tmp/$moteur" "$source/$moteur"
+          curl -fsSL --retry 3 -o "$tmp/$modeles" "$source/$modeles"
+          (cd "$tmp" && sha512sum --check --strict <<EOF
+          3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b  $moteur
+          1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307  $modeles
+          EOF
+          )
+          ici="$DOSSIER/outils/godot"
+          cible="$ici/editor_data/export_templates/$GODOT_MODELES"
+          mkdir -p "$cible"
+          unzip -q "$tmp/$moteur" -d "$tmp"
+          install -m 755 "$tmp/${moteur%.zip}" "$ici/godot"
+          touch "$ici/._sc_"
+          unzip -q -j "$tmp/$modeles" templates/version.txt templates/web_nothreads_release.zip -d "$cible"
+          rm -rf -- "${tmp:?}"
+
+      - name: Exporter le jeu
+        run: |
+          set -euo pipefail
+          unset GODOT # exporter.sh y attend le chemin du moteur
+          timeout 600 "$DOSSIER/outils/godot/godot" --headless --path "$DOSSIER/jeu" --import </dev/null
+          "$DOSSIER/outils/exporter.sh" web
+          mkdir -p "_site/$DOSSIER"
+          cp -R "$DOSSIER/livraison/web/." "_site/$DOSSIER/"
+          for f in index.html index.js index.wasm index.pck mobile.pck LICENCES-sons.md; do test -s "_site/$DOSSIER/$f"; done
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+
+  publier:
+    needs: exporter
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publication.outputs.page_url }}handball-arena/opus-5.6/
+    steps:
+      - id: publication
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

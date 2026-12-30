@@ -1,0 +1,734 @@
+class_name Personnage extends Node3D
+## Un joueur ou un arbitre à l'écran : maillage habillé, allures captées, puis bras, buste et regard ajustés sur la simulation.
+## Repère du squelette : +z vers l'avant, +x à gauche, +y vers le haut.
+
+const DOS := "res://assets/personnages/"
+const TAILLE_REPOS := 1.805
+const TETES := ["m301", "m026", "m300", "m003", "m013", "m014", "m017", "m019", "m011", "m009"]
+const I = preload("res://vue/instantane.gd")
+
+static var _infos: Dictionary
+static var _os: Array
+static var _noms := {}
+static var _allures: AnimationLibrary
+
+var sk: Skeleton3D
+var arbre: AnimationTree
+var lefty := false
+var gardien := false
+var arbitre := false
+var echelle := 1.0
+var w_bras := 0.0
+var w_air := 0.0
+var w_garde := 0.0
+var w_assis := 0.0
+var carton: MeshInstance3D    ## dans la main droite d'un arbitre
+var vrille := {"L ": 0.0, "R ": 0.0} ## rotation de chaque avant-bras autour de lui-même : suivie d'une image à l'autre, sans saut d'un demi-tour
+var chaine := {"L ": false, "R ": false} ## bras conduit par la chaîne du tir classique
+var fondu := {"L ": 1.0, "R ": 1.0} ## passage d'une conduite à l'autre, 0 à 1
+var bras_vu := {"L ": [], "R ": []} ## directions affichées au moment du passage : bras, avant-bras, doigts, paume
+var dernier := {}
+var vrille_vue := {"L ": 0.0, "R ": 0.0}
+var w_repos := 1.0
+var incl := Vector3.ZERO      ## buste : tangage, lacet, roulis (rad)
+var vl := Vector2.ZERO        ## vitesse locale lissée (droite, avant)
+var regard := Vector2.ZERO
+var bascule := Basis.IDENTITY ## corps entier incliné vers l'avant : plongeon du pivot, puis relevé
+var tir_vu := -1
+var paumes := {"L ": Vector3(0, 0, 1), "R ": Vector3(0, 0, 1)}
+var w_dehors := 0.0          ## pieds gardés devant la ligne des 6 m
+var w_pas := [0.0, 0.0]       ## pied guidé par un duel, gauche puis droit
+var pas_vus := [Transform3D.IDENTITY, Transform3D.IDENTITY] ## dernière place de ces pieds, dans la salle
+var b := {}                   ## indices des os utiles
+var lon := {}                 ## longueurs des segments
+var creux := {"L ": Vector3.ZERO, "R ": Vector3.ZERO} ## centre d'un ballon tenu dans chaque main, repère du squelette
+var droit := {}               ## orientation du cou et de la tête quand le regard est horizontal, droit devant
+var repos := {}               ## position au repos de chaque os dans son parent
+var sens := {"L ": 1.0, "R ": 1.0} ## côté de la paume sur l'axe y de la main
+
+static func charger() -> void:
+	if not _infos.is_empty():
+		return
+	_infos = JSON.parse_string(FileAccess.get_file_as_string(DOS + "personnages.json"))
+	_os = FileAccess.open(DOS + "squelette.var", FileAccess.READ).get_var()
+	_allures = load(DOS + "allures.res")
+	for i in _os.size():
+		_noms[_os[i][0]] = i
+
+func _os_i(n: String) -> int:
+	return _noms["Bip01" + ("" if n == "" else " " + n)]
+
+func construire(q: Joueur, tenue: String, encre: Color, tete: int) -> void:
+	charger()
+	lefty = q.lefty; gardien = q.role == 0 and not q.arbitre; arbitre = q.arbitre
+	echelle = q.h * 1.88 / TAILLE_REPOS
+	var large := echelle * lerpf(0.94, 1.12, clampf((q.build - 0.88) / 0.4, 0.0, 1.0))
+	scale = Vector3(large, echelle, large)
+	sk = Skeleton3D.new()
+	sk.name = "Squelette"
+	for o in _os:
+		sk.add_bone(o[0])
+	for i in _os.size():
+		sk.set_bone_parent(i, _os[i][1]); sk.set_bone_rest(i, _os[i][2])
+	sk.reset_bone_poses()
+	add_child(sk)
+	for n in ["", "Pelvis", "Spine", "Spine1", "Spine2", "Neck", "Head"]:
+		b[n] = _os_i(n)
+	for c in ["L ", "R "]:
+		for n in ["Clavicle", "UpperArm", "Forearm", "Hand", "Thigh", "Calf", "Foot", "Toe0", "Finger2"]:
+			b[c + n] = _os_i(c + n)
+		_plier_doigts(c)
+		lon[c + "bras"] = sk.get_bone_rest(b[c + "Forearm"]).origin.length(); lon[c + "avant"] = sk.get_bone_rest(b[c + "Hand"]).origin.length()
+		lon[c + "cuisse"] = sk.get_bone_rest(b[c + "Calf"]).origin.length(); lon[c + "jambe"] = sk.get_bone_rest(b[c + "Foot"]).origin.length()
+	for n in b:
+		repos[n] = sk.get_bone_rest(b[n]).origin
+	for n in ["Neck", "Head", "Spine2"]:
+		droit[n] = sk.get_bone_global_rest(b[n]).basis.get_rotation_quaternion()
+	var m: String = TETES[tete % TETES.size()]
+	var t: Dictionary = _infos.tetes[m]
+	var corps := ShaderMaterial.new()
+	corps.shader = load("res://vue/tenue.gdshader")
+	habiller(corps, tenue, q.num, encre, t)
+	_mailler("corps", corps)
+	var mt := ShaderMaterial.new()
+	mt.shader = load("res://vue/tete.gdshader")
+	mt.set_shader_parameter("couleur", load(DOS + "tete_%s.webp" % m)); mt.set_shader_parameter("relief", load(DOS + "tete_%s_relief.webp" % m))
+	_mailler("tete_" + m, mt)
+	if t.cheveux:
+		var mc := ShaderMaterial.new()
+		mc.shader = load("res://vue/meches.gdshader")
+		mc.set_shader_parameter("couleur", load(DOS + "cheveux_%s.webp" % m))
+		_mailler("cheveux_" + m, mc)
+	_animer()
+
+## Tenue, teinte de peau et numéro ; sert aussi aux remplaçants.
+static func habiller(corps: ShaderMaterial, tenue: String, num: int, encre: Color, t: Dictionary) -> void:
+	corps.set_shader_parameter("tenue", load(DOS + "tenue_%s.webp" % tenue))
+	for n in ["peau", "relief"]:
+		corps.set_shader_parameter(n, load(DOS + "corps_%s.webp" % n))
+	corps.set_shader_parameter("chiffres", load(DOS + "chiffres.webp"))
+	corps.set_shader_parameter("teinte", Vector3(t.teinte[0], t.teinte[1], t.teinte[2]))
+	corps.set_shader_parameter("numero", num); corps.set_shader_parameter("encre", encre)
+	for n in ["dos", "torse"]:
+		for k in 2:
+			var l: Array = _infos.numeros[n][k]
+			corps.set_shader_parameter(n + ("_x" if k == 0 else "_y"), Vector3(l[0], l[1], l[2]))
+
+func _mailler(f: String, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = load(DOS + f + ".res"); mi.skin = load(DOS + f + "_peau.res"); mi.material_override = mat
+	sk.add_child(mi)
+	mi.skeleton = mi.get_path_to(sk)
+	mi.custom_aabb = AABB(Vector3(-1.6, -0.6, -1.6), Vector3(3.2, 3.2, 3.2))
+
+func _animer() -> void:
+	var ap := AnimationPlayer.new()
+	ap.name = "Allures"
+	add_child(ap)
+	ap.add_animation_library("", _allures)
+	var esp := AnimationNodeBlendSpace2D.new()
+	esp.min_space = Vector2(-9, -9); esp.max_space = Vector2(9, 9); esp.sync = false
+	var pts := {debout = Vector2.ZERO}
+	for n in _infos.allures:
+		pts[n] = Vector2(_infos.allures[n].droite, _infos.allures[n].avant)
+	for n in pts:
+		var an := AnimationNodeAnimation.new()
+		an.animation = "attente" if n == "debout" else n
+		esp.add_blend_point(an, Vector2(0.0, pts[n].y) if absf(pts[n].x) < 0.1 else pts[n], -1, n)
+	var ar := AnimationNodeBlendTree.new()
+	ar.add_node("allures", esp); ar.add_node("caler", AnimationNodeTimeSeek.new())
+	var rep := AnimationNodeAnimation.new()
+	rep.animation = "attente2" if arbitre else "attente"
+	ar.add_node("repos", rep); ar.add_node("melange", AnimationNodeBlend2.new())
+	ar.connect_node("caler", 0, "allures"); ar.connect_node("melange", 0, "caler"); ar.connect_node("melange", 1, "repos"); ar.connect_node("output", 0, "melange")
+	arbre = AnimationTree.new()
+	arbre.tree_root = ar; arbre.name = "Arbre"
+	add_child(arbre)
+	arbre.root_node = arbre.get_path_to(self); arbre.anim_player = arbre.get_path_to(ap)
+	arbre.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	arbre.active = true
+
+## Deux segments vers une cible : renvoie la position de l'articulation (coude ou genou) et celle de l'extrémité.
+static func _plier(ep: Vector3, cible: Vector3, l1: float, l2: float, pole: Vector3) -> Array[Vector3]:
+	var v := cible - ep
+	var d := maxf(v.length(), 0.05) / (l1 + l2)
+	if d > 0.9: # près de l'extension, le coude ralentit au lieu de se bloquer
+		d = 0.9 + 0.085 * (1.0 - exp((0.9 - d) / 0.085))
+	d *= l1 + l2
+	var n := v.normalized()
+	var a := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
+	var h := sqrt(maxf(0.0, l1 * l1 - a * a))
+	var lat := (pole - n * pole.dot(n)).normalized()
+	return [ep + n * a + lat * h, ep + n * d]
+
+## Bras orienté pour que le coude plie dans son axe : l'avant-bras se referme vers le creux du bras (axe -y de l'os, légèrement
+## de biais, relevé sur les allures capturées), jamais de côté ni à l'envers.
+static func _charniere(c: String, bras: Vector3, avant: Vector3, pole: Vector3) -> Quaternion:
+	var pli := avant - bras * avant.dot(bras)
+	if pli.length() < 0.08: # bras presque tendu : le creux du coude est à l'opposé du coude
+		pli = bras * pole.dot(bras) - pole
+	pli = pli.normalized()
+	var l := Vector3(0, -0.995, 0.105 if c == "L " else -0.105)
+	return (Basis(bras, pli, bras.cross(pli)) * Basis(Vector3.RIGHT, l, Vector3.RIGHT.cross(l)).transposed()).get_rotation_quaternion()
+
+## Oriente un os (son axe x local va vers son enfant) le long de dir, au plus près de sa rotation actuelle.
+static func _viser(actuelle: Quaternion, dir: Vector3) -> Quaternion:
+	var x := (actuelle * Vector3.RIGHT).normalized()
+	if x.dot(dir) < -0.9999:
+		return Quaternion(Vector3.UP, PI) * actuelle
+	return Quaternion(x, dir) * actuelle
+
+static func _lire(f: PackedFloat32Array, g: PackedFloat32Array, k: int, a: float) -> float:
+	return lerpf(f[k], g[k], a)
+
+func _pose(n: String) -> Quaternion:
+	return sk.get_bone_pose_rotation(b[n])
+func _poser(n: String, q: Quaternion) -> void:
+	sk.set_bone_pose_rotation(b[n], q)
+func _base(n: String) -> Vector3:
+	return repos[n]
+## Doigts à demi fermés, comme une main au repos ou autour d'un ballon. L'axe z de chaque phalange est son axe de flexion.
+## deux : index et majeur tendus et écartés, les autres repliés dans la paume (geste n° 14) ; pince : ils serrent un carton.
+var forme := {"L ": "", "R ": ""}
+func _former(c: String, quoi: String) -> void:
+	if forme[c] == quoi:
+		return
+	forme[c] = quoi
+	_plier_doigts(c)
+	if quoi != "deux":
+		return
+	for d in ["0", "1", "2", "3", "4"]:
+		for ph in ["", "1", "2"]:
+			var i := _os_i(c + "Finger" + d + ph)
+			var r := sk.get_bone_rest(i).basis.get_rotation_quaternion()
+			if d == "0": # le pouce se rabat sur les doigts pliés
+				r *= Quaternion(Vector3(0, 0, 1), (0.25 if ph == "" else 0.7) * sens[c])
+			elif d in ["1", "2"]:
+				if ph == "": r *= Quaternion(Vector3(0, 1, 0), (-0.22 if d == "1" else 0.16) * sens[c])
+			else:
+				r *= Quaternion(Vector3(0, 0, 1), (1.35 if ph == "" else 1.5) * sens[c])
+			sk.set_bone_pose_rotation(i, r)
+func _plier_doigts(c: String) -> void:
+	var y := sk.get_bone_global_rest(b[c + "Hand"]).basis.y
+	sens[c] = 1.0 if y.x * (1.0 if c == "L " else -1.0) < 0.0 else -1.0 # la paume regarde le corps
+	for d in ["1", "2", "3", "4"]:
+		for ph in ["", "1", "2"]:
+			var i := _os_i(c + "Finger" + d + ph)
+			sk.set_bone_pose_rotation(i, sk.get_bone_rest(i).basis.get_rotation_quaternion() * Quaternion(Vector3(0, 0, 1), (0.22 if ph == "" else 0.38) * sens[c]))
+
+## Met le personnage à l'image : f et g sont deux instantanés, a la position entre les deux.
+## Met le personnage à sa place, sans toucher à sa pose. Suffit pour un joueur hors du cadre.
+func placer(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float) -> void:
+	position = Vector3(_lire(f, g, o + I.X, a), _lire(f, g, o + I.Y, a), _lire(f, g, o + I.Z, a))
+	rotation = Vector3(0.0, PI * 0.5 - lerp_angle(f[o + I.CAP], g[o + I.CAP], a), 0.0)
+
+func maj(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt: float, ballon: Vector3) -> void:
+	placer(f, g, o, a)
+	var cap := lerp_angle(f[o + I.CAP], g[o + I.CAP], a)
+	var act := int(g[o + I.ACTION])
+	var tir := int(g[o + I.TIR]) if act == Joueur.TIR else -1
+	var q := (_lire(f, g, o + I.AT, a) if int(f[o + I.ACTION]) == act else g[o + I.AT]) / maxf(0.01, g[o + I.AD])
+	# allure captée, calée sur la foulée de la simulation : les pieds ne glissent pas
+	var vx := _lire(f, g, o + I.VX, a)
+	var vz := _lire(f, g, o + I.VZ, a)
+	var c := cos(cap)
+	var s := sin(cap)
+	var cible := Vector2(-vx * s + vz * c, vx * c + vz * s) / echelle
+	vl += (cible - vl) * (1.0 - exp(-dt * 11.0))
+	var ph := f[o + I.PHASE]
+	var ph2 := g[o + I.PHASE]
+	if ph2 < ph - 0.5:
+		ph2 += 1.0
+	w_repos += ((1.0 if cible.length() < 0.25 else 0.0) - w_repos) * (1.0 - exp(-dt * 9.0))
+	arbre.set("parameters/allures/blend_position", vl)
+	arbre.set("parameters/melange/blend_amount", w_repos)
+	arbre.set("parameters/caler/seek_request", fposmod(lerpf(ph, ph2, a), 1.0))
+	arbre.advance(dt)
+	_ajuster(f, g, o, a, dt, ballon, act, tir, q, position.y > 0.03)
+	if arbitre: _montrer_carton(int(g[o + I.SIGNE]))
+
+func _montrer_carton(sig: int) -> void:
+	var jaune := sig == Regles.JAUNE
+	var visible_: bool = jaune or sig == Regles.ROUGE_JOUEUR or sig == Regles.ROUGE_TABLE
+	if carton == null:
+		carton = MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.078, 0.112, 0.003); carton.mesh = bm
+		var m := StandardMaterial3D.new()
+		m.roughness = 0.5; carton.material_override = m
+		add_child(carton)
+	carton.visible = visible_
+	if not visible_ or not dernier.has("R "):
+		return
+	(carton.material_override as StandardMaterial3D).albedo_color = Color(0.98, 0.80, 0.05) if jaune else Color(0.80, 0.03, 0.05)
+	var doigts: Vector3 = dernier["R "][2]
+	var paume: Vector3 = dernier["R "][3]
+	carton.transform = Transform3D(Basis(doigts.cross(paume), doigts, paume), sk.get_bone_global_pose(b["R Hand"]).origin + doigts * 0.175 + paume * 0.030)
+
+func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt: float, ballon: Vector3, act: int, tir: int, q: float, air: bool) -> void:
+	var post := int(g[o + I.POSTURE])
+	var duel := int(g[o + I.TIR]) if act == Joueur.DUEL else -1
+	var td := q * g[o + I.AD]
+	var sm := g[o + I.DU_M]
+	var plat := [] # corps du pivot qui plonge puis se relève
+	if tir == Gestes.PLONGEANT:
+		plat = Gestes.corps_plongeon(td)
+	elif act == Joueur.RELEVE:
+		plat = Gestes.corps_relever(q)
+	var sg := -1.0 if lefty else 1.0 # +1 : bras droit fort
+	var kv := 1.0 - exp(-dt * 16.0)
+	w_bras += ((1.0 if g[o + I.BRAS] > 0.5 else 0.0) - w_bras) * kv
+	w_air += ((1.0 if air else 0.0) - w_air) * kv
+	w_garde += ((1.0 if post > 0 or gardien else 0.0) * (1.0 - w_air) - w_garde) * (1.0 - exp(-dt * 7.0))
+	# buste : armé (torsion vers le bras fort), lâcher, contre, parade
+	var vise := Vector3.ZERO
+	var penche := 0.0
+	var flex := 0.0
+	if tir >= 0:
+		var gt := Gestes.TIRS[tir]
+		var arme := smoothstep(0.0, gt.rel * 0.5, q) * (1.0 - smoothstep(gt.rel * 0.72, gt.rel * 1.05, q))
+		var suite := smoothstep(gt.rel * 0.8, gt.rel * 1.15, q) * (1.0 - smoothstep(0.92, 1.0, q) * 0.4)
+		if Gestes.classique(gt): # le buste tourne avant le bras
+			var tc := Gestes.temps_chaine(gt, q)
+			arme = smoothstep(-0.40, -0.20, tc) * (1.0 - smoothstep(-0.16, -0.02, tc)); suite = smoothstep(-0.12, 0.03, tc) * (1.0 - smoothstep(0.12, 0.26, tc) * 0.4)
+		if tir == Gestes.PLONGEANT: # le corps bascule en entier ; le buste ne fait que s'enrouler autour du lâcher, puis se cambrer
+			vise = Vector3(0.10 * suite - 0.22 * smoothstep(0.45, 0.75, td), (-0.70 * (1.0 - smoothstep(0.12, 0.28, td)) + 0.45 * smoothstep(0.14, 0.30, td) * (1.0 - smoothstep(0.42, 0.6, td))) * sg, 0.0)
+		else:
+			vise = Vector3(-0.16 * arme + minf(gt.pitch, 0.55) * suite, (-0.75 * arme + 0.55 * suite) * sg, gt.roll * 0.45 * smoothstep(0.1, gt.rel, q) * sg)
+	elif duel >= 0:
+		var k := Duels.corps(duel, td)
+		vise = Vector3(deg_to_rad(k[5]), -deg_to_rad(k[6]) * sg, deg_to_rad(k[7]) * sm)
+		flex = maxf(0.0, k[4])
+	elif act == Joueur.PASSE:
+		vise = Vector3(0.05, lerpf(-0.4, 0.3, smoothstep(0.2, 0.7, q)) * sg, 0.0)
+	elif act == Joueur.RAMASSE: # se penche et plie les genoux, puis se relève avec le ballon
+		penche = smoothstep(0.0, 0.42, q) * (1.0 - smoothstep(0.55, 1.0, q))
+		vise = Vector3(0.95 * penche, 0.0, 0.0)
+	elif act == Joueur.CONTRE:
+		vise = Vector3(0.06, 0.0, 0.0)
+	elif w_garde > 0.1:
+		vise = Vector3(0.14 if gardien else 0.20, 0.0, 0.0)
+	elif w_assis > 0.02: # le dos rond, dépité
+		vise = Vector3(0.34 * w_assis, 0.0, 0.0)
+	if int(g[o + I.PORTE]) == 2:
+		vise.x += 0.14
+	var pt := _lire(f, g, o + I.P_T, a) if act == Joueur.PARADE else 0.0
+	var pl := Vector3.ZERO
+	if pt > 0.0:
+		pl = to_local(Vector3(g[o + I.P_X], g[o + I.P_Y], g[o + I.P_Z]))
+		vise.z = clampf(-pl.x, -1.2, 1.2) * 0.62 * pt * (1.0 if pl.y > Regles.MI_HAUT else 0.55)
+		vise.x = 0.05 if pl.y > Regles.MI_HAUT else 0.35 * pt
+		vise.y = clampf(atan2(pl.x, maxf(pl.z, 0.05)) * 0.35, -0.5, 0.5) * pt # les épaules s'ouvrent vers le ballon
+		if pl.y <= Regles.MI_HAUT: # tir bas : il descend en écartant la jambe
+			flex = 0.30 * pt * smoothstep(0.3, 1.1, absf(pl.x))
+	incl += (vise - incl) * (1.0 - exp(-dt * (30.0 if act != 0 else 9.0)))
+	w_assis += ((1.0 if g[o + I.HORS] > 1.5 else 0.0) - w_assis) * (1.0 - exp(-dt * 7.0))
+	# bassin et jambes : garde fléchie, suspension, parade du pied
+	var racine := Transform3D(Basis(_pose("")), sk.get_bone_pose_position(0))
+	bascule = Basis.IDENTITY
+	if not plat.is_empty():
+		bascule = Basis(Vector3.RIGHT, plat[0])
+		var bas := Vector3(0.0, (plat[1] * echelle * TAILLE_REPOS / 1.88 - position.y) / echelle, 0.0)
+		racine = Transform3D(bascule * racine.basis, racine.origin.lerp(bas, smoothstep(0.0, 0.1, td) if act == Joueur.TIR else 1.0 - smoothstep(0.85, 1.0, q)))
+		_poser("", racine.basis.get_rotation_quaternion()); sk.set_bone_pose_position(0, racine.origin)
+	var pb := racine * Transform3D(Basis(_pose("Pelvis")), _base("Pelvis"))
+	var sp0 := pb * Transform3D(Basis(_pose("Spine")), _base("Spine"))
+	var jambes := _cibles_pieds(sp0, act, tir, q, g[o + I.VY], pl, pt, sg)
+	if not plat.is_empty():
+		_pieds_plongeon(plat, jambes, smoothstep(0.0, 0.08, td) if act == Joueur.TIR else 1.0 - smoothstep(0.88, 1.0, q))
+	if w_assis > 0.02: # les fesses sur le banc, les pieds devant
+		flex = maxf(flex, (sp0 * _base("L Thigh")).y - 0.555 / echelle) * w_assis
+		for i in 2:
+			var rep := sk.get_bone_global_rest(b["L Foot" if i == 0 else "R Foot"])
+			var cap := Quaternion(Vector3.UP, 0.22 if i == 0 else -0.22)
+			jambes[i][0] = (jambes[i][0] as Vector3).lerp(Vector3(0.19 if i == 0 else -0.19, rep.origin.y, 0.44), w_assis)
+			jambes[i][1] = (jambes[i][1] as Quaternion).slerp(cap * rep.basis.get_rotation_quaternion(), w_assis)
+	var fente: bool = tir >= 0 and Gestes.TIRS[tir].lunge
+	if fente:
+		_fente(q / Gestes.TIRS[tir].rel, Vector2(g[o + I.VX], g[o + I.VZ]), sg)
+		flex = 0.10 * smoothstep(0.1, 0.6, q)
+	tir_vu = tir
+	var zt := _lire(f, g, o + I.ZERO, a) if g[o + I.ZERO] > f[o + I.ZERO] else g[o + I.ZERO]
+	if zt > 0.0 and duel < 0: # appui zéro : les genoux amortissent la réception
+		flex = 0.07 * smoothstep(0.12, 0.26, zt) * (1.0 - smoothstep(0.28, 0.46, zt))
+	_pieds_zero(zt if act == 0 else 0.0, sg)
+	_pieds_duel(duel, fente, td, Vector3(g[o + I.DU_X], g[o + I.DU_CAP], g[o + I.DU_Z]), sm, dt, jambes)
+	w_dehors = move_toward(w_dehors, g[o + I.DEHORS], dt * 8.0)
+	if w_dehors > 0.0:
+		_pieds_dehors(jambes, w_dehors)
+	var baisse := Vector3(0, 0.075 * w_garde + 0.30 * penche + flex, 0)
+	if baisse.y > 0.0:
+		racine.origin -= baisse; pb.origin -= baisse; sp0.origin -= baisse
+		sk.set_bone_pose_position(0, racine.origin)
+	# tronc
+	var par := Quaternion.from_euler(incl / 3.0)
+	var tronc := pb
+	var sp1 := sp0
+	for n in ["Spine", "Spine1", "Spine2"]:
+		var gl := tronc * Transform3D(Basis(_pose(n)), _base(n))
+		var rq := par * gl.basis.get_rotation_quaternion()
+		_poser(n, tronc.basis.get_rotation_quaternion().inverse() * rq)
+		tronc = Transform3D(Basis(rq), gl.origin)
+		if n == "Spine":
+			sp1 = tronc
+	_poser_jambes(sp0, sp1, jambes)
+	var qtr := tronc.basis.get_rotation_quaternion()
+	# regard : droit vers le point que fixe le joueur (Regles.regard_de), sans suivre l'inclinaison du buste
+	var cou := tronc * Transform3D(Basis(_pose("Neck")), _base("Neck"))
+	var vb := to_local(Vector3(_lire(f, g, o + I.R_X, a), _lire(f, g, o + I.R_Y, a), _lire(f, g, o + I.R_Z, a))) - cou.origin - Vector3(0, 0.14, 0)
+	var loin := Vector2(vb.x, vb.z).length()
+	var but := Vector2(clampf(atan2(vb.x, vb.z), -1.25, 1.25), clampf(atan2(vb.y, maxf(loin, 0.4)), -0.75 if act == Joueur.RAMASSE else -0.30, 0.6))
+	if absf(atan2(vb.x, vb.z)) > 2.2: # derrière lui : il regarde devant
+		but = Vector2.ZERO
+	regard += (but - regard) * (1.0 - exp(-dt * 7.0))
+	var tourne := Quaternion(Vector3.UP, regard.x)
+	var raide: float = plat[0] / (PI * 0.5) if not plat.is_empty() else 0.0 # allongé, le cou ne relève la tête qu'en partie
+	var qn := cou.basis.get_rotation_quaternion().slerp(Quaternion(Vector3.UP, regard.x * 0.5) * Quaternion(Vector3.RIGHT, -regard.y * 0.5) * droit["Neck"], 0.6 - 0.32 * raide)
+	_poser("Neck", qtr.inverse() * qn)
+	var qh := (qn * _pose("Head")).slerp(tourne * Quaternion(Vector3.RIGHT, -regard.y) * droit["Head"], 0.85 - 0.45 * raide)
+	_poser("Head", qn.inverse() * qh)
+	# bras
+	var sig := int(g[o + I.SIGNE])
+	var cou1 := Transform3D(Basis(qn), cou.origin)
+	var ex := 1.0 / scale.x
+	var ey := TAILLE_REPOS / 1.88
+	var mg := Vector3(-_lire(f, g, o + I.G_Z, a) * ex, _lire(f, g, o + I.G_Y, a) * ey, _lire(f, g, o + I.G_X, a) * ex)
+	var md := Vector3(-_lire(f, g, o + I.D_Z, a) * ex, _lire(f, g, o + I.D_Y, a) * ey, _lire(f, g, o + I.D_X, a) * ex)
+	var w := w_bras
+	if sig > 0: # gestes de l'arbitre
+		w = 1.0
+		mg = Vector3(0.28, 0.95, 0.1)
+		match sig:
+			Regles.DIRECTION: md = Vector3(-0.75, 1.42, 0.25)
+			Regles.PASSIF: md = Vector3(-0.3, 1.95, 0.15)
+			Regles.SEPT: md = Vector3(-0.2, 1.2, 0.65)
+			Regles.TEMPS: mg = Vector3(0.09, 2.00, 0.10); md = Vector3(-0.05, 1.86, 0.14) # une main à plat sur les doigts dressés de l'autre
+			_: # bras levé : deux doigts ou un carton ; l'autre main désigne le joueur
+				md = Vector3(-0.24, 2.30, 0.06)
+				if sig in [Regles.DEUX_JOUEUR, Regles.ROUGE_JOUEUR, Regles.JAUNE]: mg = Vector3(0.26, 1.36, 0.62)
+	elif w_assis > 0.02: # assis : les mains sur les cuisses
+		w = maxf(w, w_assis)
+		mg = mg.lerp(Vector3(0.17, 0.68, 0.40), w_assis); md = md.lerp(Vector3(-0.17, 0.68, 0.40), w_assis)
+	if arbitre:
+		_former("R ", "deux" if sig == Regles.DEUX_JOUEUR or sig == Regles.DEUX_TABLE else "")
+	# paume : vers l'avant en défense, au tir et à la passe ; vers le sol en dribble ; vers le ballon quand il est tenu à deux mains
+	var porte := int(g[o + I.PORTE])
+	for c in ["L ", "R "]:
+		var cote := 1.0 if c == "L " else -1.0
+		var forte := cote == -sg
+		var face := Vector3(-cote * 0.25, 0.15, 1.0)
+		if sig == Regles.TEMPS:
+			face = Vector3(0, -1.0, 0.1) if cote > 0.0 else Vector3(0.9, 0.0, 0.4)
+		elif sig >= Regles.DEUX_JOUEUR:
+			face = Vector3(0, 0.1, 1.0) if cote < 0.0 else Vector3(-0.7, 0.5, 0.2)
+		elif sig > 0:
+			face = Vector3(-cote, 0, 0.3)
+		elif w_assis > 0.5:
+			face = Vector3(0, -1.0, 0.1)
+		elif porte == 2 and forte:
+			face = Vector3(-cote * 0.1, -1.0, 0.15)
+		elif forte and tir >= 0:
+			face = _paume(tir, q, cote)
+		elif act == Joueur.RELEVE or tir == Gestes.PLONGEANT: # il se reçoit sur les paumes
+			face = Vector3(0, -1.0, 0.2)
+		elif duel >= 0:
+			face = Vector3(-cote * 0.9, 0.1, 0.45) if (mg - md).length() < 0.42 else Vector3(-cote * 0.35, -0.25, 1.0) if forte else Vector3(-cote * 0.6, 0.0, 0.7)
+		elif porte == 1 and act == 0:
+			face = Vector3(-cote * 0.9, 0.1, 0.45)
+		if forte and porte == 1 and tir < 0: # bras armé sans tirer encore : le ballon regarde derrière
+			var m := mg if cote > 0.0 else md
+			var arme := smoothstep(0.12, -0.12, m.z) * smoothstep(1.35, 1.6, m.y)
+			if arme > 0.0: face = _paume_armee(cote, lerpf(117.0, 340.0, arme))
+		var visee := face.normalized()
+		var proche: float = (paumes[c] as Vector3).dot(visee)
+		if proche > 0.99999: # déjà en place : l'axe de rotation serait indéfini
+			paumes[c] = visee
+		else:
+			paumes[c] = (paumes[c] as Vector3).slerp(visee, 1.0 - exp(-dt * (70.0 if tir >= 0 or porte == 2 else 25.0))).normalized()
+		face = paumes[c]
+		var suit: bool = forte and tir >= 0 and (Gestes.classique(Gestes.TIRS[tir]) or Gestes.monte(Gestes.TIRS[tir]) and q < Gestes.TIRS[tir].rel * 0.5)
+		if suit != chaine[c]:
+			chaine[c] = suit; fondu[c] = 0.0
+			bras_vu[c] = dernier.get(c, [])
+		fondu[c] = minf(1.0, fondu[c] + dt / (0.09 if suit or tir >= 0 else 0.2))
+		if suit:
+			_bras_tir(c, cou, cou1, cote, Gestes.TIRS[tir], maxf(q, Gestes.TIRS[tir].rel + Gestes.ARME / Gestes.TIRS[tir].dur if Gestes.classique(Gestes.TIRS[tir]) else Gestes.TIRS[tir].rel * 0.42) if g[o + I.DU_M] > 0.5 else q, w)
+			continue
+		_bras(c, cou, cou1, mg if cote > 0.0 else md, w, cote, face.normalized(), qtr * droit["Spine2"].inverse(), forte and (tir >= 0 or porte == 2 and (mg if cote > 0.0 else md).y < 1.12) or sig > 0) # en dribble, le bras n'est libre qu'une fois la main descendue
+
+## Direction de la paume du bras tireur. Le poignet casse après le lâcher ; à la roucoulette, l'avant-bras tourne en pronation :
+## paume vers le haut à l'armé, vers l'intérieur au lâcher, puis vers le sol et l'extérieur, pouce en bas. Le ballon part avec
+## cet effet, dans le sens inverse des aiguilles d'une montre vu d'un tireur droitier.
+static func _paume(tir: int, q: float, cote: float) -> Vector3:
+	var rel := Gestes.TIRS[tir].rel
+	if tir == Gestes.ROUCOULETTE:
+		var a := lerpf(deg_to_rad(15.0), deg_to_rad(95.0), smoothstep(rel * 0.70, rel, q)) + deg_to_rad(125.0) * smoothstep(rel, minf(1.0, rel * 1.22), q)
+		return Vector3(-cote * sin(a), cos(a), lerpf(0.55, 0.12, smoothstep(rel * 0.70, rel, q)))
+	var av := Vector3(-cote * 0.25, 0.15, 1.0)
+	if tir != Gestes.KUNGFU and q < rel: # tir classique : à l'armé le ballon regarde derrière ; l'avant-bras pivote pendant la frappe
+		var recu := lerpf(200.0, 340.0, smoothstep(0.0, rel * 0.34, q))
+		av = _paume_armee(cote, lerpf(recu, 194.0, smoothstep(rel * 0.56, rel * 0.97, q)))
+	if tir == Gestes.LOB or tir == Gestes.CHABALA: # main sous le ballon au lâcher
+		return av.lerp(Vector3(-cote * 0.1, 0.95, 0.45), smoothstep(rel * 0.72, rel, q))
+	if tir == Gestes.PLONGEANT and q > rel * 1.6: # il se reçoit sur les paumes
+		return Vector3(0, -1.0, 0.2)
+	return av.lerp(Vector3(-cote * 0.35, -0.95, 0.30), smoothstep(rel, minf(1.0, rel + 0.16), q))
+
+## Paume du bras fort autour de l'avant-bras levé, en degrés : 90 vers la tête, 180 vers le but, 270 vers l'extérieur, 360 vers l'arrière.
+## À l'armé, le poignet d'un droitier tourne dans le sens horaire vu de dessus, par l'extérieur ; il revient par le même chemin en frappant.
+static func _paume_armee(cote: float, degres: float) -> Vector3:
+	var a := deg_to_rad(degres)
+	return Vector3(-cote * sin(a), 0.12, -cos(a)).normalized()
+
+## Empreinte d'un pied au sol : base orientée du talon vers la pointe ; la hauteur est celle de la cheville au-dessus de sa position à plat.
+func pied(c: int) -> Transform3D:
+	var n := "L " if c == 0 else "R "
+	var t := sk.global_transform * sk.get_bone_global_pose(b[n + "Toe0"]).origin
+	var a := sk.global_transform * sk.get_bone_global_pose(b[n + "Foot"]).origin
+	var v := Vector3(t.x - a.x, 0, t.z - a.z)
+	v = v.normalized() if v.length() > 0.02 else Vector3.FORWARD
+	return Transform3D(Basis(v.cross(Vector3.UP) * 0.19, Vector3.UP, v * 0.40), Vector3((a.x + t.x) * 0.5, minf(a.y - 0.09, t.y - 0.02), (a.z + t.z) * 0.5))
+
+## Tête affichée, dans la salle.
+func tete() -> Vector3:
+	return sk.global_transform * sk.get_bone_global_pose(b["Head"]).origin
+
+## Centre d'un ballon tenu dans la main affichée.
+func ballon_en_main() -> Vector3:
+	return to_global(creux["L " if lefty else "R "])
+
+## cou0 : cou tel que capté, dont dépend l'épaule ; cou1 : cou tourné par le regard, parent réel de la clavicule.
+func _bras(c: String, cou0: Transform3D, cou1: Transform3D, cible: Vector3, w: float, cote: float, face: Vector3, buste: Quaternion, lance: bool) -> void:
+	var qc := cou0.basis.get_rotation_quaternion() * _pose(c + "Clavicle")
+	var oc := cou0 * _base(c + "Clavicle")
+	var haut := clampf((cible.y - 1.45) / 0.6, 0.0, 1.0) * w # l'épaule monte avec le bras
+	if haut > 0.01:
+		qc = Quaternion(Vector3(0, 0, 1), 0.42 * haut * cote) * qc
+	_poser(c + "Clavicle", cou1.basis.get_rotation_quaternion().inverse() * qc)
+	sk.set_bone_pose_position(b[c + "Clavicle"], cou1.affine_inverse() * oc)
+	var ep := oc + qc * _base(c + "UpperArm")
+	if w < 0.01:
+		var q1a := qc * _pose(c + "UpperArm")
+		var lb := _pose(c + "Forearm")
+		var lm := _pose(c + "Hand")
+		dernier.erase(c)
+		var qa := q1a * lb
+		var qm := qa * lm
+		creux[c] = ep + q1a * _base(c + "Forearm") + qa * _base(c + "Hand") + qm * Vector3(0.075, 0.10 * sens[c], 0)
+		return
+	var pole := Vector3(cote * 0.45, -0.85, -0.3).lerp(Vector3(cote * 0.9, -0.1, -0.35), smoothstep(1.45, 1.75, cible.y))
+	if bascule != Basis.IDENTITY: # allongé, les coudes s'écartent
+		pole = Vector3(cote * 0.95, 0.25, -0.1)
+	var r: Array[Vector3]
+	if lance or bascule != Basis.IDENTITY: # le bras qui lance s'arme derrière l'épaule
+		r = _plier(ep, cible, lon[c + "bras"], lon[c + "avant"], pole)
+		if tir_vu < 0 and bascule == Basis.IDENTITY: # il dribble en pivotant : la main reste sur le ballon, le coude recule
+			var av0 := buste * Vector3(0, 0, 1)
+			for recul in [0.4, 0.9, 1.8, 4.0]:
+				if (r[1] - r[0]).normalized().dot(av0) > -0.02: break
+				r = _plier(ep, cible, lon[c + "bras"], lon[c + "avant"], pole - av0 * recul)
+	else: # partout ailleurs, la main reste devant l'épaule et l'avant-bras ne part jamais vers l'arrière du buste
+		var devant := buste * Vector3(0, 0, 1)
+		cible += devant * maxf(0.0, 0.10 - (cible - ep).dot(devant))
+		# main tout près de l'épaule : le coude resterait au-dessus ou passerait derrière. Il recule d'abord, puis la main s'écarte un peu du buste.
+		var plafond := ep.y + 0.05 + maxf(0.0, cible.y - ep.y - 0.15)
+		for avance in 9:
+			var bon := false
+			for recul in [0.0, 0.4, 0.9, 1.8, 4.0]:
+				r = _plier(ep, cible + devant * 0.03 * avance, lon[c + "bras"], lon[c + "avant"], pole - devant * recul)
+				bon = (r[1] - r[0]).dot(devant) >= 0.0 and r[0].y <= plafond
+				if bon: break
+			if bon: break
+	# main : la paume (axe y) regarde face, les doigts prolongent l'avant-bras et se redressent jusqu'à 60 degrés
+	var av := (r[1] - r[0]).normalized()
+	var doigts := (av - face * av.dot(face) + (Vector3.UP - face * face.y) * 0.2).normalized() # le léger appel vers le haut évite un saut quand l'avant-bras pointe comme la paume
+	doigts = av.slerp(doigts, minf(1.0, 1.05 / maxf(0.01, av.angle_to(doigts))))
+	_monter(c, qc, ep, (r[0] - ep).normalized(), av, doigts, (face - doigts * face.dot(doigts)).normalized(), w)
+
+## Bras fort d'un tir classique : les angles de la chaîne sont appliqués tels quels, l'épaule suit le buste.
+func _bras_tir(c: String, cou0: Transform3D, cou1: Transform3D, cote: float, g: Gestes.Geste, q: float, w: float) -> void:
+	var l := Gestes.chaine(Gestes.temps_chaine(g, q))
+	var m := Gestes.main_chaine(l)
+	var ici := func(v: Vector3) -> Vector3: return Vector3(cote * v.z, v.y, v.x) # du repère du geste à celui du personnage, en miroir pour un gaucher
+	var bras: Vector3 = ici.call(l[0])
+	var qc := cou0.basis.get_rotation_quaternion() * _pose(c + "Clavicle")
+	var oc := cou0 * _base(c + "Clavicle")
+	qc = Quaternion(Vector3(0, 0, 1), 0.42 * clampf((bras.y + 0.15) * 1.3 + 0.2, 0.0, 1.0) * w * cote) * qc
+	_poser(c + "Clavicle", cou1.basis.get_rotation_quaternion().inverse() * qc)
+	sk.set_bone_pose_position(b[c + "Clavicle"], cou1.affine_inverse() * oc)
+	_monter(c, qc, oc + qc * _base(c + "UpperArm"), bras, ici.call(l[1]), ici.call(m[0]), ici.call(m[1]), w)
+
+## Place les os du bras d'après leurs directions. Au passage d'une conduite à l'autre, ce sont les directions qui se rejoignent :
+## le coude plie toujours dans son axe. La main ne tourne pas seule sur le poignet, l'avant-bras fait la moitié du chemin.
+func _monter(c: String, qc: Quaternion, ep: Vector3, bras: Vector3, av: Vector3, doigts: Vector3, paume: Vector3, w: float) -> void:
+	var k := smoothstep(0.0, 1.0, fondu[c] as float)
+	if k < 1.0 and bras_vu[c].size() == 4:
+		bras = _vers(bras_vu[c][0], bras, k); av = _vers(bras_vu[c][1], av, k)
+		doigts = _vers(bras_vu[c][2], doigts, k); paume = _vers(bras_vu[c][3], paume, k)
+		paume = (paume - doigts * paume.dot(doigts)).normalized()
+	dernier[c] = [bras, av, doigts, paume]
+	var q1a := qc * _pose(c + "UpperArm")
+	var lb := _pose(c + "Forearm")
+	var lm := _pose(c + "Hand")
+	var ny: Vector3 = paume * sens[c]
+	var q1 := _charniere(c, bras, av, -av)
+	var q2 := _viser(q1 * lb, av)
+	var q3 := Basis(doigts, ny, doigts.cross(ny)).get_rotation_quaternion()
+	var y0: Vector3 = (q2 * lm) * Vector3.UP
+	y0 = (y0 - av * y0.dot(av)).normalized()
+	var y1: Vector3 = (ny - av * ny.dot(av)).normalized()
+	q2 = Quaternion(av, _vriller(c, y0.signed_angle_to(y1, av)) * 0.5) * q2
+	var q1f := q1a.slerp(q1, w)
+	var q2f := (q1a * lb).slerp(q2, w)
+	var q3f := (q1a * lb * lm).slerp(q3, w)
+	_poser(c + "UpperArm", qc.inverse() * q1f); _poser(c + "Forearm", q1f.inverse() * q2f); _poser(c + "Hand", q2f.inverse() * q3f)
+	creux[c] = ep + q1f * _base(c + "Forearm") + q2f * _base(c + "Hand") + q3f * Vector3(0.075, 0.10 * sens[c], 0)
+static func _vers(de: Vector3, a: Vector3, k: float) -> Vector3:
+	return a if de.dot(a) < -0.999 else de.slerp(a, k)
+
+## Rotation de l'avant-bras la plus proche de la précédente : pas de saut d'un demi-tour. Au bout de la rotation possible, il revient par l'autre côté.
+func _vriller(c: String, angle: float) -> float:
+	var v: float = vrille[c] + wrapf(angle - vrille[c], -PI, PI)
+	if absf(v) > 4.2:
+		v = angle
+	vrille_vue[c] = lerpf(vrille_vue[c], v, 0.35) if absf(v - vrille_vue[c]) > 1.0 else v
+	vrille[c] = v
+	return vrille_vue[c]
+
+## Tir en appui : pied opposé au bras loin devant, l'autre pied derrière ; il pivote sur la pointe quand le bras part. k = 1 au lâcher.
+func _fente(k: float, v: Vector2, sg: float) -> void:
+	for i in 2:
+		var cote := 1.0 if i == 0 else -1.0
+		var devant: bool = cote == sg
+		if tir_vu < 0:
+			var l := Vector3(cote * 0.15, 0.0, 0.46 if devant else -0.24)
+			pas_vus[i] = Transform3D(global_transform.basis.orthonormalized(), to_global(l) * Vector3(1, 0, 1) + Vector3(v.x, 0, v.y) * 0.10)
+			w_pas[i] = 0.0
+		w_pas[i] = maxf(w_pas[i], smoothstep(0.05, 0.62 if devant else 0.35, k))
+		if not devant:
+			pas_vus[i].origin.y = 0.07 * smoothstep(0.75, 1.15, k)
+
+## Pieds d'un duel : posés là où la simulation les compte, immobiles jusqu'au pas suivant. dep : départ (x, cap, z).
+## Appui zéro : les pieds se rejoignent en l'air, se posent ensemble et restent en place ; le premier pas part du pied opposé au bras fort.
+var joints := [false, false]
+func _pieds_zero(zt: float, sg: float) -> void:
+	for i in 2:
+		var cote := 1.0 if i == 0 else -1.0
+		joints[i] = zt > 0.0 and zt < (0.33 if cote == sg else 0.42)
+		if not joints[i]:
+			continue
+		if zt < 0.21 or position.y > 0.004: # en l'air : il prépare sa réception, pieds de niveau
+			var l := Vector3(cote * 0.13, 0.0, 0.07)
+			pas_vus[i] = Transform3D(global_transform.basis.orthonormalized(), global_transform * l)
+		pas_vus[i].origin.y = position.y * 1.15
+		w_pas[i] = maxf(w_pas[i], smoothstep(0.0, 0.09, zt))
+
+func _pieds_duel(duel: int, fente: bool, td: float, dep: Vector3, m: float, dt: float, jambes: Array) -> void:
+	var ca := cos(dep.y)
+	var sa := sin(dep.y)
+	for i in 2: # 0 : pied gauche
+		if duel >= 0:
+			var p := Duels.pied(duel, i if m > 0.0 else 1 - i, td)
+			if p[4] > 0.0:
+				var c := p[2] * m
+				var haut := p[1]
+				if not Duels.LISTE[duel].saut.is_empty():
+					haut += position.y * (1.0 if haut > 0.0 else 0.0)
+				pas_vus[i] = Transform3D(Basis(Vector3.UP, PI * 0.5 - (dep.y + m * deg_to_rad(p[3]))), Vector3(dep.x + ca * p[0] - sa * c, haut, dep.z + sa * p[0] + ca * c))
+			w_pas[i] = p[4]
+		elif not fente and not joints[i]:
+			w_pas[i] *= exp(-dt * 14.0)
+		if w_pas[i] < 0.02:
+			continue
+		var n := "L " if i == 0 else "R "
+		var rep := sk.get_bone_global_rest(b[n + "Foot"])
+		var l: Transform3D = global_transform.affine_inverse() * pas_vus[i]
+		var cap := l.basis.get_rotation_quaternion()
+		var leve := clampf((pas_vus[i].origin.y - position.y) / 0.13, 0.0, 1.0)
+		# le corps passe devant l'appui : le talon se lève, la pointe reste en place
+		var derriere := (cap.inverse() * -l.origin).z
+		var talon := Quaternion(Vector3.RIGHT, 0.85 * smoothstep(0.18, 0.55, derriere))
+		var pointe := Vector3(0, 0.02, Duels.POINTE)
+		var but := l.origin + cap * (pointe + talon * (Vector3(0, rep.origin.y, 0) - pointe))
+		jambes[i][0] = (jambes[i][0] as Vector3).lerp(but, w_pas[i])
+		jambes[i][1] = (jambes[i][1] as Quaternion).slerp(cap * talon * Quaternion(Vector3.RIGHT, 0.45 * leve) * rep.basis.get_rotation_quaternion(), w_pas[i])
+
+## Semelle au repos, depuis la cheville : talon, pointe, bords de l'avant-pied (pied gauche, à l'échelle 1).
+const SEMELLE := [Vector3(0.0, -0.10, -0.072), Vector3(0.045, -0.10, 0.215), Vector3(-0.045, -0.10, 0.12), Vector3(0.09, -0.10, 0.14)]
+## Un pied posé, ou qui va se poser, reste devant la ligne des 6 m : le pas est raccourci. En l'air, il peut la survoler.
+func _pieds_dehors(jambes: Array, w: float) -> void:
+	for i in 2:
+		var tourne: Quaternion = (jambes[i][1] as Quaternion) * sk.get_bone_global_rest(b["L Foot" if i == 0 else "R Foot"]).basis.get_rotation_quaternion().inverse()
+		var pousse := Vector3.ZERO
+		for e: Vector3 in SEMELLE:
+			var m := global_transform * ((jambes[i][0] as Vector3) + tourne * Vector3(e.x if i == 0 else -e.x, e.y, e.z))
+			var s := signf(m.x)
+			var u := Terrain.DEMI_L - absf(m.x)
+			var ez := m.z - clampf(m.z, -1.5, 1.5)
+			var l := maxf(0.01, sqrt(u * u + ez * ez))
+			var k := (Terrain.R6 + 0.025 - l) * (1.0 - smoothstep(0.045, 0.14, m.y))
+			if k > pousse.length(): pousse = Vector3(-s * u / l, 0.0, ez / l) * k
+		jambes[i][0] = (jambes[i][0] as Vector3) + global_transform.basis.inverse() * pousse * w
+
+## Jambes du pivot qui plonge : tendues derrière lui, puis pliées, pieds vers le haut.
+func _pieds_plongeon(plat: Array, jambes: Array, w: float) -> void:
+	for i in 2:
+		var cote := 1.0 if i == 0 else -1.0
+		var v: Vector3 = plat[5] if (i == 0) == lefty else plat[4]
+		var n := "L " if i == 0 else "R "
+		var rep := sk.get_bone_global_rest(b[n + "Foot"])
+		var pied := Vector3(cote * absf(v.z), v.y - position.y / echelle + rep.origin.y * (1.0 - plat[0] / PI), v.x)
+		var pointe := bascule * Basis(Vector3.RIGHT, 0.75 * sin(plat[0]))
+		var bout := pied.y + (pointe * (sk.get_bone_global_rest(b[n + "Toe0"]).origin - rep.origin)).y + position.y / echelle
+		pied.y += maxf(0.0, 0.03 - bout) # la pointe ne traverse pas le sol
+		jambes[i][0] = (jambes[i][0] as Vector3).lerp(pied, w)
+		jambes[i][1] = (jambes[i][1] as Quaternion).slerp((pointe * rep.basis).get_rotation_quaternion(), w)
+
+## Position voulue et orientation de chaque pied, gauche puis droit.
+func _cibles_pieds(sp: Transform3D, act: int, tir: int, q: float, vy: float, pl: Vector3, pt: float, sg: float) -> Array:
+	var res := []
+	for c in ["L ", "R "]:
+		var cote := 1.0 if c == "L " else -1.0
+		var qt := sp.basis.get_rotation_quaternion() * _pose(c + "Thigh")
+		var han := sp * _base(c + "Thigh")
+		var qk := qt * _pose(c + "Calf")
+		var cib := han + qt * _base(c + "Calf") + qk * _base(c + "Foot")
+		cib.x += cote * 0.09 * w_garde * w_repos
+		if w_air > 0.02:
+			var libre: bool = cote != sg # jambe du côté du bras tireur
+			var v := Vector3(cote * 0.17, 0.46, 0.12) if libre else Vector3(cote * 0.10, 0.08, -0.14) # genou libre haut, jambe d'appel tendue
+			if tir >= 0: # au lâcher, ciseau : la jambe libre part en arrière, la jambe d'appel revient devant pour la réception
+				var rel := Gestes.TIRS[tir].rel
+				var ci := smoothstep(rel * 0.72, rel * 1.08, q)
+				var fin := smoothstep(rel * 1.1, 1.0, q)
+				v = v.lerp(Vector3(cote * 0.16, 0.30, -0.36) if libre else Vector3(cote * 0.10, 0.12, 0.10), ci).lerp(Vector3(cote * 0.15, 0.20, -0.20) if libre else Vector3(cote * 0.10, 0.02, 0.08), fin)
+			if tir < 0:
+				v = Vector3(cote * 0.12, 0.14, -0.10).lerp(Vector3(cote * 0.13, 0.05, 0.05), clampf((-vy - 1.2) / 1.6, 0.0, 1.0))
+			cib = cib.lerp(v, w_air)
+		if act == Joueur.PARADE and pt > 0.0 and signf(pl.x) == cote:
+			if pl.y <= Regles.MI_HAUT: # pied tendu vers le ballon, pointe vers l'extérieur
+				var large := maxf(absf(pl.x), 0.42) # la jambe reste écartée, même quand le corps a suivi le ballon
+				var d := Vector3(cote * large, lerpf(0.06, maxf(0.06, pl.y - 0.1), smoothstep(0.45, 0.8, large)), maxf(pl.z, 0.1)) - han
+				cib = cib.lerp(han + d.limit_length((lon[c + "cuisse"] + lon[c + "jambe"]) * 0.985), pt)
+			else:
+				cib.x += cote * 0.22 * pt
+		var ouvre := pt if act == Joueur.PARADE and pl.y <= Regles.MI_HAUT and signf(pl.x) == cote else 0.0
+		res.append([cib, Quaternion(Vector3.UP, cote * 0.95 * ouvre) * qk * _pose(c + "Foot"), qt, Vector3(cote * (0.22 + 0.9 * ouvre), 0.0, 1.0)])
+	return res
+
+## sp0 : colonne telle que captée, qui place les hanches ; sp1 : colonne inclinée, parent réel des cuisses.
+func _poser_jambes(sp0: Transform3D, sp1: Transform3D, cibles: Array) -> void:
+	var qs := sp1.basis.get_rotation_quaternion().inverse()
+	var inv := sp1.affine_inverse()
+	for i in 2:
+		var c := "L " if i == 0 else "R "
+		var han := sp0 * _base(c + "Thigh")
+		var r := _plier(han, cibles[i][0], lon[c + "cuisse"], lon[c + "jambe"], bascule * (cibles[i][3] as Vector3))
+		if bascule != Basis.IDENTITY: # au ras du sol, le genou s'ouvre sur le côté
+			for ouvre in [0.6, 1.1, 1.8, 3.0]:
+				if (r[0] as Vector3).y + position.y / echelle > 0.05: break
+				r = _plier(han, cibles[i][0], lon[c + "cuisse"], lon[c + "jambe"], bascule * Vector3(ouvre if i == 0 else -ouvre, 0.0, 1.0))
+		var q1 := _viser(cibles[i][2], (r[0] - han).normalized())
+		var q2 := _viser(q1 * _pose(c + "Calf"), (r[1] - r[0]).normalized())
+		sk.set_bone_pose_position(b[c + "Thigh"], inv * han)
+		_poser(c + "Thigh", qs * q1); _poser(c + "Calf", q1.inverse() * q2); _poser(c + "Foot", q2.inverse() * cibles[i][1])

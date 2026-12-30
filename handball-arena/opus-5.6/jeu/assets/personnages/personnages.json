@@ -1,0 +1,179 @@
+{
+	"allures": {
+		"arriere": {
+			"avant": -1.08,
+			"droite": -0.061,
+			"foulee": 0.92
+		},
+		"arriere_vite": {
+			"avant": -2.626,
+			"droite": -0.061,
+			"foulee": 1.608
+		},
+		"course": {
+			"avant": 3.075,
+			"droite": 0.0,
+			"foulee": 2.357
+		},
+		"droite": {
+			"avant": 0.0,
+			"droite": 1.494,
+			"foulee": 0.822
+		},
+		"droite_vite": {
+			"avant": 0.0,
+			"droite": 3.175,
+			"foulee": 1.397
+		},
+		"gauche": {
+			"avant": 0.0,
+			"droite": -1.494,
+			"foulee": 0.822
+		},
+		"gauche_vite": {
+			"avant": 0.0,
+			"droite": -3.175,
+			"foulee": 1.397
+		},
+		"marche": {
+			"avant": 1.402,
+			"droite": 0.0,
+			"foulee": 1.496
+		},
+		"marche_lente": {
+			"avant": 0.821,
+			"droite": 0.0,
+			"foulee": 1.204
+		},
+		"sprint": {
+			"avant": 5.839,
+			"droite": 0.0,
+			"foulee": 3.504
+		},
+		"trot": {
+			"avant": 2.411,
+			"droite": 0.0,
+			"foulee": 1.848
+		}
+	},
+	"numeros": {
+		"cuisse": [
+			[
+				0.4718,
+				-0.2912,
+				-0.1514
+			],
+			[
+				0.6765,
+				-1.1034,
+				0.6945
+			]
+		],
+		"dos": [
+			[
+				1.5745,
+				0.0059,
+				-0.7878
+			],
+			[
+				-0.0008,
+				1.5325,
+				0.8126
+			]
+		],
+		"torse": [
+			[
+				1.6678,
+				0.0111,
+				-0.8412
+			],
+			[
+				0.0236,
+				-1.7287,
+				2.3377
+			]
+		]
+	},
+	"tetes": {
+		"m003": {
+			"cheveux": true,
+			"teinte": [
+				0.941,
+				1.138,
+				1.063
+			]
+		},
+		"m009": {
+			"cheveux": true,
+			"teinte": [
+				0.988,
+				1.05,
+				1.063
+			]
+		},
+		"m011": {
+			"cheveux": true,
+			"teinte": [
+				0.798,
+				0.741,
+				0.622
+			]
+		},
+		"m013": {
+			"cheveux": true,
+			"teinte": [
+				0.788,
+				0.755,
+				0.607
+			]
+		},
+		"m014": {
+			"cheveux": true,
+			"teinte": [
+				0.863,
+				0.904,
+				0.807
+			]
+		},
+		"m017": {
+			"cheveux": true,
+			"teinte": [
+				0.988,
+				1.155,
+				1.063
+			]
+		},
+		"m019": {
+			"cheveux": false,
+			"teinte": [
+				1.111,
+				1.286,
+				1.36
+			]
+		},
+		"m026": {
+			"cheveux": false,
+			"teinte": [
+				0.988,
+				0.967,
+				0.959
+			]
+		},
+		"m300": {
+			"cheveux": true,
+			"teinte": [
+				0.614,
+				0.561,
+				0.39
+			]
+		},
+		"m301": {
+			"cheveux": false,
+			"teinte": [
+				1.0,
+				1.0,
+				1.0
+			]
+		}
+	}
+}

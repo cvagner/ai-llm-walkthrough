@@ -1,0 +1,893 @@
+# Échanges
+
+Journal de la conversation qui produit la version Opus 5.6 du jeu. Les messages de l'utilisateur sont repris mot pour mot ; les réponses de Claude Opus 5.6 sont résumées (décisions, mesures, réserves).
+
+## 1 — Demande initiale (30 décembre 2026)
+
+> J'ai produit un jeu de hand dans ../fable-5.2. A partir des mêmes données, reprends le jeu et améliore le dans une nouvelle version à placer ici (répertoire opus-5.6). Ne modifie rien du reste du projet. Tu peux t'inspirer des images, fichiers pdf, etc. que j'ai déjà fournis.
+> Exemples d'amélioration par ordre de priorité : utiliser un moteur de jeu (unity, autre ?) afin d'améliorer la fluidité et la définition (les personnages doivent être beaucoup plus fins), amélioration du tir du pivot qui est moche. Limiter les passes en sautant un poste (ex : demi-centre vers aillier, cela peut arriver mais rester rare). Aussi, les tirs à 6m sont appelés "immanquables" : leur taux de réussite est supérieur aux tirs à 9m (vérifie les statistiques officielles). Un point de détails : pour une roucoulette, le mouvement du poignet semble inversé (le reste est parfait). Il manque des duels : un contre un et roulette (plus rare) ou encore schwenker (1 ou 2 fois max par match). Deux points de réglement également : 1 un joueur ne peut pas pénétrer dans la zone (constaté sans que l'arbitre siffle). 2 lors d'une remise en jeu après un but, les autres attaquants ne peuvent passer la ligne que lorsque l'arbitre a sifflé et que le lanceur a lâché le ballon. Il faut un mode 2 joueurs clavier + manette ou 2 manettes. Il faudrait également faciliter le jeu au clavier. Tu as la liberté de consulter youtube ou une autre plateforme vidéo et d'autres sites de réfernce. Tu peux créer des agents et des critiques règlement de handball, visuel ou autre. également, trace nos échanges dans un fichier ECHANGES.md. Que proposes-tu pour la réalisation ?
+
+Pendant l'étude :
+
+> pour info, j'ai récupéré 16Go avec `docker builder prune -a`.
+
+**Réponse : étude et proposition, aucun code de jeu écrit.**
+
+### Constats sur la version Fable 5.2
+
+Mesures faites hors du projet, sur une copie des sources : 40 matchs automatiques de 2 × 5 min.
+
+| Tir | EHF EURO 2024 | Fable 5.2 |
+|---|---|---|
+| 6 m | 68 % (1 084 / 1 584) | 93 % (252 / 272, percées comprises) |
+| Aile | 61 % (464 / 757) | 55 % (293 / 537) |
+| 9 m | 43 % (843 / 1 961) | 62 % (264 / 427) |
+| 7 m | 75 % (358 / 480) | 79 % (27 / 34) |
+| Contre-attaque | 84 % (393 / 470) | non isolé |
+| Percée | 73 % (489 / 668) | non isolé |
+
+Source : [analyse qualitative de l'EHF EURO 2024 masculin](https://activities.eurohandball.com/media/2fqf50oi/m_ehfeuro-_2024_qualitative-analysis.pdf).
+
+- **Zone non sifflée** : reproduit. Après un tir en suspension, l'indicateur `landed` du joueur reste actif et désactive le contrôle de la surface ; il peut alors la traverser avec le ballon jusqu'au but.
+- **Engagement** : sur 904 engagements, les coéquipiers passent toujours la ligne entre le sifflet et le lâcher, jamais avant le sifflet. Le lanceur garde le ballon 0,9 s après le sifflet.
+- **Passes sautant un poste** : 6 sur 10 336 en jeu placé automatique, mais 1 057 sur 2 660 en montée de balle et 126 sur 361 dans les combinaisons. Pour le joueur dirigé, la direction en diagonale vise l'ailier au lieu de l'arrière.
+- **Roucoulette** : le squelette n'a pas d'articulation du poignet, et le ballon tourne toujours autour du même axe, quel que soit l'effet.
+
+### Point de règlement à trancher
+
+Le livret fourni (règle 10.3 et interprétation n° 5) autorise les coéquipiers à franchir la ligne médiane **dès le coup de sifflet**, et précise que c'est une exception au principe général. La demande ajoute l'attente du lâcher.
+
+### Essai de moteur
+
+Godot 4.8 (licence MIT), 16 personnages Microsoft Rocketbox (licence MIT, 7 520 triangles, 81 os), 1920×1080, Radeon 780M, sur batterie, sans salle ni public.
+
+| Moteur de rendu de Godot | Temps GPU moyen |
+|---|---|
+| Forward+, tous les effets | 27,3 ms |
+| Forward+, réglage de base | 15,6 ms |
+| Mobile, même réglage de base | 6,3 ms |
+| Mobile, avec MSAA 2× | 7,6 ms |
+
+### Proposition
+
+Godot 4.8 en version native, moteur de rendu Mobile, personnages détaillés, règles et intelligence de jeu portées depuis Fable 5.2, en quatre lots avec un arrêt après chacun. Deux questions posées : jeu natif ou dans le navigateur ; règle de l'engagement.
+
+## 2 — Choix (30 décembre 2026)
+
+> 1A et B
+> 2A
+
+**Compris ainsi :** le jeu est livré à la fois en natif sous Linux et dans le navigateur, les deux étant produits et vérifiés à chaque lot ; l'engagement suit le livret (coéquipiers libres de passer la ligne dès le sifflet), avec un lâcher presque immédiat. Lot 1 lancé.
+
+
+## 3 — Lot 1 : le socle (30 décembre 2026)
+
+**Réalisé**
+
+- Personnages : corps et dix têtes Rocketbox (MIT), tenues peintes pour le jeu, numéros au dos et au torse. Courses et marches captées, calées sur la foulée de la simulation. Bras, buste, appuis et regard ajustés à chaque image.
+- Simulation réécrite en GDScript, à pas fixe et reproductible. Règles, combinaisons et tactique reprises de Fable 5.2.
+- Salle aux cotes de la règle 1, trois caméras, ralenti après but, menus, entraînement, clavier, souris et manette.
+- Versions Linux et navigateur, produites par `outils/exporter.sh`.
+
+**Demandes traitées**
+
+| Demande | Résultat |
+|---|---|
+| Entrée dans la zone non sifflée | Corrigé : sifflée, y compris après un tir en suspension. La retombée après le tir reste permise (règle 6.3a). |
+| Engagement | Livret suivi : 36 engagements contrôlés sur quatre matchs, personne au-delà de la ligne avant le sifflet, ballon lâché en 0,22 s au plus. |
+| Passes qui sautent un poste | 277 passes en jeu placé, aucune par-dessus un voisin. La passe dirigée va d'abord au voisin. La montée de balle et les combinaisons restent à mesurer (lot 3). |
+
+**Défauts trouvés en cours de route et corrigés**
+
+- Pendant un arrêt de jeu, le ballon restait sur place puis apparaissait dans les mains de l'exécutant au coup de sifflet. Il est maintenant ramassé et rendu ; l'arbitre attend qu'il soit en main. 137 reprises contrôlées, aucun saut du ballon.
+- Au jet de 7 m, un ailier attendait hors du terrain.
+- Dans le squelette Rocketbox, les bras dépendent du cou et les cuisses de la colonne. Le regard et l'inclinaison du buste déplaçaient donc bras et jambes, et le ballon flottait à 35 cm de la main pendant les tirs. Il est maintenant dans la paume pour les onze tirs.
+- Dans le navigateur, une image de 365 ms à la première apparition du but. Les matériaux sont préparés au chargement ; pire image mesurée ensuite : 22 ms.
+
+**Mesures** (1920×1080, Radeon 780M, sur batterie)
+
+| | Natif Linux | Navigateur (Chrome) |
+|---|---|---|
+| Image, en moyenne | 16,6 ms (60 images/s) | 16,7 ms (60 images/s) |
+| 99 % des images sous | 18,2 ms | 20,9 ms |
+| GPU | 5,0 ms | non mesuré |
+| Calcul du jeu et des animations | 2,0 ms | 4 à 5 ms |
+| Taille | 124 Mio | 82 Mio, chargés en 5 s en local |
+
+Tests : 68 réussis sur 68 (règles, interface, ballon en main). Les manettes n'ont été vérifiées qu'avec des appuis simulés, pas avec un vrai appareil.
+
+**Critiques** (deux agents neufs, qui n'ont vu que les images, le livret et les résultats de tests)
+
+| Remarque | Suite |
+|---|---|
+| Règlement : au jet de 7 m, défenseurs à moins de 3 m de la ligne des 7 m (règle 14.8) | Corrigé. Mes tests validaient ce placement à tort : ils contrôlent maintenant 14.8. |
+| Règlement : exécutant du jet franc sur la ligne des 9 m (13.6) | Corrigé : 23 cas sur 128 avant, 0 sur 137 ensuite. |
+| Règlement : chronomètre arrêté à chaque jet (2.8) | Corrigé : il ne s'arrête que pour une exclusion, une disqualification ou un temps mort. |
+| Règlement : disque central de 3,8 m au lieu de 4 m (1.9) | Corrigé. |
+| Visuel : ballon au niveau du coude, bras en travers du cou, défenseurs tous identiques, têtes baissées | Corrigé. |
+| Visuel : marquages flous au loin, taches blanches au sol, pieds qui semblent flotter, « BUT ! » trop discret, ballon difficile à suivre | Corrigé. Un anneau blanc suit le porteur. |
+| Visuel : bord des shorts anguleux, fentes dans les cheveux du n° 4 | À reprendre au lot 4. |
+| Entraîneur : arrières trop loin du but et statiques, deux défenseurs sur l'ailier, avancé de la 3-2-1 mal placé, gardien trop loin de son premier poteau | À traiter au lot 3. |
+
+**Non couvert par les tests** : changements de joueurs, renvoi avant la ligne des 6 m, gardien hors de sa surface, limite d'un temps mort dans les cinq dernières minutes.
+
+**Constat à traiter au lot 3** : la défense 0-6 encaisse beaucoup plus que la 3-2-1. Sur 10 matchs de 2 × 4 min joués avant les dernières corrections, l'équipe en 0-6 a perdu à chaque fois.
+
+## 4 — Corrections avant le lot 2 (30 décembre 2026)
+
+> Avant de lancer le lot 2, il faut corriger la roulette. Retire ce mouvement qui est trop mal fait. Il s'agit d'un type de un contre un et qui doit être réalisé sans marcher (4 appuis / 3 pas max doivent être respectés). Egalement, le ballon doit être relancé par le gardien lorsqu'un but est encaissé ou pour une montée de balle. S'il le faut, le gardien se déplace pour aller récupérer le ballon lui-même et si ce dernier est dans les gradin, il reçoit le ballon, se replace dans la zone des 6m et relance. Aussi, le temps faible l'est un peu trop et les joueurs regardent un peu trop le sol (ils devraient regarder les adversaires en face).
+
+| Demande | Cause trouvée | Avant | Maintenant |
+|---|---|---|---|
+| Roulette à retirer | Ce n'était pas un geste programmé. Pendant un arrêt de jeu, celui qui tenait le ballon devait « regarder le ballon », donc sa propre main : il tournait en rond. | 48 à 53 rotations de plus de 250° par match, ballon en main | Aucun tour complet du porteur sur 16 matchs. Un demi-tour passe face au jeu et déroule le précédent. |
+| Relance par le gardien | Le délai expirait avant que le gardien n'arrive : le ballon sortait seul du filet. | « Ramassé par personne » après presque chaque but | 26 buts, 26 relances du gardien. Il se baisse, ramasse, ressort du but et lance. |
+| Ballon derrière la cage ou dans les gradins | Le ballon s'arrêtait contre un mur invisible et revenait seul. | — | Il rebondit sur les panneaux ou finit dans les rangs. Le gardien contourne la cage pour le chercher, ou sort le recevoir, puis revient dans sa surface et relance sans coup de sifflet (règle 12.2). |
+| Temps faible trop mou | Les arrières attendaient le ballon à l'arrêt. | 1,3 à 1,5 m/s en moyenne | 1,9 à 2,0 m/s. Prise de balle en mouvement, bras armé, ailiers et pivot qui bougent. |
+| Regards vers le sol | La tête suivait le ballon, donc les mains du porteur. | Têtes penchées de 17° en moyenne, à plus de 20° pendant 34 % du temps | 0° en moyenne. Chacun regarde son vis-à-vis, le porteur ou le partenaire. |
+
+**Interprétations retenues**
+
+- Montée de balle : le gardien relance quand il récupère le ballon (arrêt, renvoi). Après une interception, le joueur de champ part directement.
+- Roulette : elle reviendra au lot 2 comme un vrai duel, rare, sur quatre appuis au plus (réception, puis trois pas).
+
+**Autres effets**
+
+- Une passe ne part plus dans un couloir fermé : 39 interceptions sur huit matchs de 2 × 5 min, contre 64 avant.
+- Le tireur de 7 m était parfois sifflé avant d'être arrivé à sa marque : corrigé.
+
+Tests : 77 réussis sur 77, dont neuf nouveaux (relances, tours, appuis, regards, têtes affichées, temps faible). Ils contrôlent aussi les arrêts de jeu, où se trouvait le défaut.
+
+**Limite** : la tribune est encore vide, le ballon revient donc des gradins sans personne pour le lancer. Le public est prévu au lot 4.
+
+## 5 — Dribble, arrêts et tir face au but (30 décembre 2026)
+
+> Avant cela, corrige ceci. Lors d'un drible, le ballon va de la main au sol de manière droite. Actuellement, il descend puis part à 45°C vers l'avant (environ). POur l'angle c'est à voir : le rebond est anticipé pour être dans la course, vers l'avant. Aussi, les joueurs ne doivent pas faire de pause. Il arrive régulièrement qu'on voie 1/2sec d'arrêt. Dernier commentaire : lorsqu'un attaquant est seul sans défenseur devant, il va tirer.
+
+| Demande | Cause trouvée | Avant | Maintenant |
+|---|---|---|---|
+| Dribble droit | Le ballon descendait à la verticale, puis l'affichage le ramenait vers la main selon sa hauteur : il partait d'un coup vers l'avant. | Vertical jusqu'à 65 cm du sol, puis 60 cm vers l'avant | Une ligne droite de la main au sol, à 2 cm près au plus, puis une remontée vers la main. |
+| Joueurs qui se figent | L'ailier porteur attendait 0,5 s, les arrières attendaient à leur place, le jet franc 0,7 s. | Plus de 600 arrêts de 0,4 s ou plus par match de 2 × 5 min, arrêts de jeu compris ; presque tout le monde immobile pendant 2 à 9 s | 42 à 54 arrêts par match ; jamais presque tout le monde immobile |
+| Attaquant seul face au but | Il suivait la circulation de balle comme les autres. | Aucune règle | Il court au but et tire. Un voisin seul est servi en priorité. Aucune passe faite avec la voie libre, sur les deux matchs du test. |
+
+**Interprétations retenues**
+
+- Angle du dribble : le rebond est choisi au lâcher, là où sera la main, plus une avance de 6 cm à l'arrêt et d'environ 20 cm en pleine course.
+- « Seul » : aucun défenseur à moins de 1,7 m, ni assez près de sa course pour la fermer. Le pivot garde ses propres choix, car il joue au contact.
+- « Pas de pause » : chacun garde des appuis en mouvement, même pendant un arrêt de jeu. L'exécutant d'un jet s'arrête encore, le temps de jouer.
+
+**Effets sur le jeu** (six matchs de 2 × 5 min, mêmes graines)
+
+| | Avant | Maintenant |
+|---|---|---|
+| Tirs | 215 | 244, dont 114 voie libre |
+| Buts | 153 | 174 |
+| Temps forts | 179 | 159 |
+
+Le premier réglage laissait trop d'attaquants seuls. Le défenseur le mieux placé court maintenant fermer la voie, et l'extérieur garde son ailier quand le ballon est de son côté.
+
+**Défauts trouvés en cours de route et corrigés**
+
+- Des joueurs se bloquaient l'un contre l'autre en rejoignant leur place : l'arbitre sifflait alors avec un adversaire à moins de 3 m. Ils se contournent.
+- Un joueur de champ entrait dans la surface pour ramasser le ballon : c'est maintenant le gardien, qui relance loin si besoin.
+- En passant du bras armé au dribble, la main sautait de 86 cm en une image. La vitesse du bras est limitée.
+
+Tests : 80 réussis sur 80, dont trois nouveaux (dribble droit, joueurs figés, tir voie libre). Mesures après export : 13,8 ms par image en natif, 16,7 ms dans Chrome.
+
+**Limites** : environ 14 % de buts en plus, à régler avec les taux de réussite au lot 3. Il reste de rares arrêts du pivot ballon en main (trois sur quatre matchs).
+
+## 6 — Lot 2 : les gestes (30 décembre 2026)
+
+> oui
+
+Accord donné pour le lot 2 : tir du pivot, poignet de la roucoulette, un contre un, roulette sans marcher, schwenker.
+
+| Demande | Avant | Maintenant |
+|---|---|---|
+| Tir du pivot | Debout face au but, petit saut sur place | Dos au but, il tourne sur son pied d'appui du côté libre, plonge, lâche le ballon en l'air, se reçoit sur les mains puis la poitrine, glisse et se relève. |
+| Poignet de la roucoulette | La main finissait paume vers le haut, à l'inverse de l'effet du ballon | La paume part vers le haut, passe vers l'intérieur au lâcher et finit vers le sol. Main et ballon tournent dans le même sens. |
+| Un contre un | Absent | Deux formes : passement de bras (feinte de tir, sortie à l'opposé) et départ côté bras. |
+| Roulette | Retirée au tour précédent | Refaite appui par appui : quatre appuis au plus, tir compris. |
+| Schwenker | Absent | Feinte de tir en suspension, ballon lâché au sol avant la retombée, repris au rebond. Le défenseur saute au contre. |
+
+Les autres tirs ont été revus : fente avant pour les tirs en appui, ciseau de jambes en suspension, poignet qui casse après le lâcher.
+
+**Fréquence** (six matchs de 2 × 5 min, les deux équipes ensemble)
+
+| | Par match | Total |
+|---|---|---|
+| Un contre un | 4 à 14 | 61 |
+| Roulette | 0 à 3 | 9 |
+| Schwenker | 0 à 2 | 9 |
+| Rotation du pivot | 2 à 7 | 24 |
+
+**Commandes** : `H` + direction pour le un contre un du côté choisi, `H` seul pour la roulette, `H` pendant l'armé pour le schwenker (`B` à la manette). La feinte de corps, sur la même touche, disparaît. Chaque duel a son bouton d'entraînement à l'accueil.
+
+**Interprétations retenues**
+
+- « 1 ou 2 fois max par match » : deux schwenkers pour les deux équipes réunies. Le plafond ne vaut que pour les joueurs dirigés par l'ordinateur ; la personne qui joue n'est pas limitée.
+- Roulette « plus rare » : deux par équipe et par match au plus, pour les joueurs dirigés par l'ordinateur.
+- Un duel qui demanderait un pas de trop ou un second dribble ne part pas : la touche reste sans effet.
+
+**Défauts trouvés en cours de route et corrigés**
+
+- Un pied compté comme posé glissait jusqu'à 60 cm, car le corps était déjà trop loin pour la jambe. Il quitte maintenant le sol à la poussée, talon d'abord : moins de 1 cm de glissement.
+- En se relevant, le pivot passait les pieds 8 cm sous le sol.
+
+**Effets sur le jeu** (douze matchs de 2 × 5 min, mêmes graines)
+
+| | Avant | Maintenant |
+|---|---|---|
+| Tirs | 481 | 494 |
+| Buts | 347 (72 %) | 365 (74 %) |
+| Réussite du pivot | 50 sur 70 (71 %) | 64 sur 72 (89 %) |
+| Interceptions | 92 | 92 |
+
+Tests : 96 réussis sur 96, dont dix-sept nouveaux ; celui de la feinte de corps est retiré. Mesures après export : 13,9 ms par image en natif, 16,7 ms dans Chrome, aucune erreur.
+
+**Limites** : le pivot marque trop, et les tirs de loin aussi (77 %, contre 43 % à 9 m à l'EURO 2024). Les deux sont à régler au lot 3. La manette n'a été essayée que par simulation d'appuis, et Firefox n'a pas été essayé.
+
+Sources : [lexique Decathlon](https://conseilsport.decathlon.fr/handball-decouvrez-tout-le-lexique-de-ce-sport-collectif) et [Ouest-France](https://www.ouest-france.fr/sport/handball/handball-kung-fu-roucoulette-flopping-le-vocabulaire-decrypte-7127521) pour le schwenker, [Sportplan](https://www.sportplan.net/sketches/Handball/openSketch/5325209) pour la réception du plongeon.
+
+## 7 — Lot 3 : le jeu (30 décembre 2026)
+
+> oui, lance le lot 3 après avoir revu les postures des gardiens. Les avant-bras ne peuvent pas partir en arrière.
+
+> Aussi, le ballon doit "regarder" vers l'arrière lors d'un tir classique (poignet pivoté dans le sens horaire pour un droitier, donnant plus de vitesse au shoot grâce à pivot, cela fait un levier de plus).
+
+### Postures
+
+| Demande | Cause | Maintenant |
+|---|---|---|
+| Avant-bras des gardiens | Le coude pliait à 56° de son axe naturel, et la main visait parfois un point derrière l'épaule | Le coude plie dans son axe et la main reste devant l'épaule, pour tous les joueurs. Seul le bras qui tire part en arrière. |
+| Garde du gardien | Mains trop en arrière du corps | Coudes pliés, mains à hauteur de tête, paumes vers l'avant. Sur une parade, il s'ouvre du côté du ballon ; en bas, il plie la jambe et tourne la pointe du pied vers l'extérieur. |
+| Ballon à l'armé | Le ballon n'était pas tourné vers l'arrière | Paume et ballon vers l'arrière à l'armé, puis l'avant-bras pivote et la main fait face au but au lâcher. Vaut pour les tirs en appui, en suspension, d'ailier et le 7 m. |
+
+### Taux de réussite
+
+Référence : analyse qualitative de l'EHF EURO 2024 (6 099 tirs). Mesure du jeu : 42 matchs de 2 × 5 min entre équipes dirigées par l'ordinateur, 14 contre chaque défense, mêmes graines avant et après.
+
+| Tir | EURO 2024 | Lot 2 | Lot 3 | Part des tirs, EURO | Part, lot 3 |
+|---|---|---|---|---|---|
+| 6 m | 68 % | 92 % | 70 % | 26 % | 22 % |
+| Aile | 61 % | 69 % | 59 % | 12 % | 13 % |
+| 9 m | 43 % | 77 % | 42 % | 32 % | 37 % |
+| 7 m | 75 % | 72 % | 82 % | 8 % | 5 % |
+| Montée de balle | 84 % | 70 % | 82 % | 8 % | 8 % |
+| Percée | 73 % | 81 % | 66 % | 11 % | 16 % |
+| Ensemble | 62 % | 77 % | 59 % | | |
+
+Il y a 74 jets de 7 m et une centaine de montées de balle dans l'échantillon : ces deux taux sont connus à 4 ou 5 points près.
+
+Ce qui a changé pour y arriver :
+
+- les ballons touchés par le gardien finissaient souvent dans le but ; ils sont repoussés ;
+- aucun tir ne passait à côté ni n'était contré ; la dispersion dépend maintenant de la distance et de la gêne, et les bras du contreur suivent le ballon (17 % des tirs à 9 m sont contrés) ;
+- le tireur vise le coin que le gardien masque le moins, à marge constante du poteau ; l'ailier choisit son coin en l'air ;
+- le gardien avance sur le pivot et se colle au premier poteau quand le ballon est à l'aile.
+
+### Passes et défenses
+
+| | Lot 2 | Lot 3 |
+|---|---|---|
+| Passes par-dessus un poste | 4,2 % | 2,3 % |
+| Dont en attaque placée | 0,7 % | 0,1 % |
+| Interceptions par match | 8,0 | 3,5 |
+| Buts par attaque contre une 0-6 | 0,67 | 0,49 |
+| Buts par attaque contre une 1-5 | 0,60 | 0,51 |
+| Buts par attaque contre une 3-2-1 | 0,38 | 0,45 |
+
+À l'EURO 2024 : 0,54 but par attaque. En montée de balle, la longue passe est réservée à l'ailier vraiment seul. Quand un défenseur coupe la ligne, l'arrière se démarque et le ballon passe par-dessus. Le défenseur avancé de la 3-2-1 joue à 9 m au lieu de 10.
+
+### Deux joueurs
+
+- **Face à face** (Hérons contre Atlas) ou **même équipe**, au clavier et à la manette ou avec deux manettes.
+- Un anneau et un tableau de bord par personne : turquoise pour la première, orange pour la seconde.
+- Même équipe : la passe sans direction va au partenaire ; sans ballon, on se démarque.
+- Une manette débranchée met le jeu en pause.
+
+### Clavier : quatre actions
+
+| Touche (AZERTY) | Manette | En attaque | En défense |
+|---|---|---|---|
+| J | X | Tir : maintenir, relâcher | Monter au contact |
+| K ou Espace | A | Passe | Contrer |
+| L | B | Duel | Changer de défenseur |
+| M | Y | Combinaison selon le porteur | Changer de système |
+
+Une **aide au jeu**, active par défaut, dribble toute seule en course, vise le coin ouvert si aucune direction n'est tenue, empêche le marcher et l'entrée en zone, et choisit le défenseur le mieux placé. Elle se coupe à l'accueil. Les anciennes touches restent valables, sauf `Y` à la manette, qui changeait de défenseur : c'est maintenant `B`.
+
+### Interprétations retenues
+
+- « Mode 2 joueurs » : les deux formes sont proposées, adversaires et coéquipiers.
+- « Faciliter le jeu au clavier » : moins de touches, et une aide qui évite les fautes involontaires.
+
+### Défauts trouvés en cours de route et corrigés
+
+- Quand les deux arrières étaient exclus ensemble, l'engagement restait bloqué jusqu'aux trois secondes.
+- Le lanceur de tests annonçait « 0 en échec » quand un groupe ne démarrait pas ; il le compte maintenant comme un échec.
+
+Tests : 121 réussis sur 121, dont 25 nouveaux. Mesures après export : 16,7 ms par image dans Chrome et 16,8 ms en natif, aucune erreur.
+
+**Limites**
+
+- Les manettes n'ont été essayées que par simulation d'appuis, jamais avec un vrai appareil ; Firefox n'a pas été essayé.
+- Les taux sont calés entre équipes de l'ordinateur. Une personne qui vise bien marquera davantage.
+- L'ailier se retrouve encore avec deux défenseurs près de lui un quart du temps contre une 1-5 ou une 3-2-1, surtout quand il rentre pour les fixer.
+
+Sources : [analyse qualitative de l'EHF EURO 2024](https://activities.eurohandball.com/media/2fqf50oi/m_ehfeuro-_2024_qualitative-analysis.pdf) pour les taux, [mobilesport.ch, technique du gardien](https://assets01.sdd1.ch/assets/lbwp-cdn/mobilesport/files/1681493040/mobilesport-handball--gardien-parlons-technique.pdf) pour les postures.
+
+## 8 — Lot 4 : les finitions (30 décembre 2026)
+
+> lot 4
+
+**Réponse : lot livré, dans les deux versions.** Il termine le découpage proposé au départ.
+
+### La salle
+
+- 2 922 spectateurs, un kop par équipe avec drapeaux, bancs de remplaçants, encadrement, table de marque, escaliers, banderoles et deux tableaux d'affichage qui suivent le score.
+- Le camp qui marque se lève, l'autre reste assis. Le public applaudit les arrêts, réagit aux poteaux et proteste quand les Hérons sont exclus. Le kop turquoise tape dans ses mains au rythme du tambour pendant certaines attaques placées.
+- La salle ne fait que regarder le match : à graine égale, il est identique avec et sans elle (test).
+
+### Le son
+
+- Ballon, mains, tirs, parades, poteau, filet, semelles, sifflets, corne et tambours, sur un fond de public qui suit l'action. Deux coups de sifflet brefs après un but.
+- Réglage « coupé, doux, fort » à l'accueil et à la pause ; touche `N` pour couper et rétablir.
+- Le public et le sifflet viennent d'enregistrements libres de Wikimedia Commons ; le reste est calculé. Détail dans `jeu/assets/sons/LICENCES.md`.
+
+### Finitions
+
+- Bas des shorts et des manches arrondis.
+- Cheveux du n° 4 : les fentes sombres ont disparu.
+- Crédits à l'accueil et fichier des licences à côté de chaque version : les livraisons précédentes ne citaient pas l'auteur des mouvements 100STYLE, ce que sa licence demande.
+
+### Défauts trouvés en cours de route et corrigés
+
+- **Passe involontaire à la reprise.** Appuyer sur « passe » pendant un arrêt faisait partir une passe toute seule à la reprise : 86 fois sur 171 reprises, 0 après correction. Même chose pour le contre et le duel. Le défaut existait déjà au lot 3 ; un test qui échouait une fois sur huit environ l'a révélé.
+- Dans le navigateur, chaque son était décodé à sa première lecture, avec un à-coup de 30 à 45 ms en plein match. Ils le sont maintenant au chargement.
+- Dans le navigateur, le public et les drapeaux étaient trop sombres.
+
+### Mesures
+
+Portable sur batterie, 1920 × 1080, lots 3 et 4 mesurés en alternance.
+
+| | Lot 3 | Lot 4 |
+|---|---|---|
+| Carte graphique, version Linux | 5,0 ms | 7,3 ms |
+| Image dans Chrome, en jeu | 16,7 ms | 16,7 ms |
+| Chargement dans Chrome, en local | 5,0 s | 7,1 s |
+| Données de la version navigateur | 53 Mo | 71 Mo |
+
+Pour 60 images par seconde, il faut rester sous 16,7 ms. Dans Chrome, les premières secondes d'un match sont à 18 ms environ par image, puis la cadence est tenue. Si la machine peine, un tiers des places se vide.
+
+Tests : 134 réussis sur 134, dont 13 nouveaux.
+
+### Interprétations retenues
+
+- Les Hérons jouent à domicile : leur kop et leurs réactions sont plus présents.
+- Les remplaçants restent sur le banc ; il n'y a pas de changement de joueur en cours de match.
+
+**Limites**
+
+- Les sons ont été contrôlés par leur niveau et leur spectre, pas à l'oreille : le mixage est à juger en jouant.
+- Cinq enregistrements du public, dont proviennent neuf fichiers du jeu, sont sous CC BY-SA 3.0 : ces fichiers doivent garder cette licence et citer leur auteur s'ils sont redistribués.
+- Les manettes n'ont toujours pas été essayées avec un vrai appareil, ni le jeu avec Firefox.
+- Freesound, LaSonothèque, OpenGameArt et Kenney refusent les outils automatiques : rien n'en a été pris.
+
+Sources : [Wikimedia Commons](https://commons.wikimedia.org) pour les sons (liens dans `jeu/assets/sons/LICENCES.md`), [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) pour les spectateurs.
+
+## 9 — Un contre un, décalages, applaudissements et poteau (30 décembre 2026)
+
+> Je vois trop peu de uns contre uns ; lorsqu'un attaquant a un intervalle important entre deux défenseurs, il peut tenter de s'y engouffrer directement si c'est son intervalle, ou avec un un contre un pou . L'ailier qui reçoit le ballon est isolé. Le public et le banc applaudissent de manière trop synchronisée, ce n'est pas naturel.
+
+> avec un un contee un pour attirer le dénenseur suivant et crée un décalage.*
+
+> Termine tranquillement ce que tu fais. Puis, il faudra revoir le bruit du poteau qui ressemble à une cloche sourde actuellement. C'est plus un claquement dans la réalité. Il arrive régulièrement qu'il y ait un poteau rentrant. Dans ce cas, on entand le claquement égalemeent. […]
+
+> […] J'ai vu qu'un tireur de penalty fait une zone non sifflée : les 2 pieds doivent être derrière la ligne de 7m.
+
+La suite de ces deux derniers messages est reprise en section 10.
+
+**Réponse : corrigé, dans les deux versions.**
+
+### Le jeu d'attaque
+
+- **Son intervalle est ouvert** : le porteur s'y engouffre lancé. Il tire s'il passe, il donne si la défense se referme.
+- **L'intervalle ouvert est celui d'à côté** : il joue le un contre un et sort vers cet intervalle. Le défenseur suivant vient aider, et le ballon part vers le partenaire qu'il vient de lâcher, qui arrive lancé. Le défenseur suivant lit l'action à temps sept fois sur dix ; sinon la voie est ouverte.
+- **Après un duel gagné**, le joueur utilise les appuis qui lui restent pour s'enfoncer au lieu de tirer de 8 ou 9 m.
+- **L'ailier** : l'arrière de son côté vient en soutien, le pivot glisse vers lui, et il joue son propre un contre un quand il est seul face à l'extérieur.
+
+| Par match de 2 × 5 min | Lot 4 | Maintenant |
+|---|---|---|
+| Duels | 17 | 33 |
+| dont contre une 0-6, une 1-5, une 3-2-1 | 26, 14, 12 | 41, 29, 29 |
+| Tirs dans les 2,5 s après un duel | 7,5 | 15 |
+| Engouffrements dans un intervalle | non mesurés | 26 |
+| Décalages, et buts qui en découlent | non mesurés | 39, dont 8 buts |
+| Partenaire le plus proche de l'ailier porteur | 5,7 m | 4,4 m |
+
+La roulette (0,6 par match) et le schwenker (0,4) restent rares.
+
+Les taux de réussite ont été recalés après ces changements (21 matchs, EURO 2024 entre parenthèses) : 6 m 69 % (68), aile 67 % (61), 9 m 43 % (43), 7 m 77 % (75), contre-attaque 90 % (84), percée 67 % (73), soit 0,56 but par attaque (0,54).
+
+### Le public et le banc
+
+- Chacun a sa cadence (2,3 à 4,6 battements par seconde), sa force, ses pauses, et commence ou s'arrête à son propre moment. Tout le monde n'applaudit pas : la part dépend de l'action.
+- Pendant le tambour, tout le camp frappait au même instant. Seul un tiers du kop le suit désormais, avec un léger écart propre à chacun.
+- Les applaudissements gagnent le camp en une seconde environ et s'éteignent en trois ou quatre ; ils démarraient et cessaient presque d'un coup.
+
+### Le poteau
+
+- Nouveau son, calculé : un claquement sec. L'ancien mettait 0,8 s à baisser de 20 dB, avec presque toute son énergie dans des notes tenues, comme une cloche ; le nouveau met 0,05 s. Quatre variantes, plus ou moins fortes selon la vitesse du ballon.
+- **Poteau rentrant** : il n'existait pas, tout ballon touchant le montant repartait vers le terrain. Le rebond dépend maintenant du point touché : de face le ballon revient, sur l'arête intérieure il rentre, sur l'arête extérieure il sort. La barre suit la même règle. On entend le claquement, puis le filet. Environ 2,7 poteaux par match, dont 0,9 rentrant.
+
+### Jet de 7 m
+
+- La pointe du pied avant dépassait la ligne de 38 cm. Le tireur se place plus loin : elle reste 17 cm derrière jusqu'au lâcher (règles 14.2 et 14.3).
+
+### Défauts trouvés en cours de route et corrigés
+
+- Une équipe pouvait avoir ses six joueurs de champ exclus en même temps ; l'arbitre engageait alors à leur place. Pas plus de trois exclus à la fois désormais.
+- Un porteur faisait parfois un tour complet sur lui-même hors roulette : 8 fois sur 14 matchs, 2 fois maintenant.
+- Le coude d'un joueur pouvait sauter au-dessus de son épaule pendant quelques images.
+
+Tests : 148 réussis sur 148, dont 14 nouveaux. Cadence inchangée : 60 images par seconde dans Chrome, 6,4 ms de carte graphique pour la version Linux.
+
+### Interprétation retenue
+
+- « L'ailier est isolé » : compris comme un manque de soutien autour de lui.
+
+**Limites**
+
+- Le son du poteau a été contrôlé par la mesure, pas à l'oreille.
+- Les blocs, les rentrées et les inductions ne sont pas encore là : ils sont prévus en section 10.
+
+## 10 — La suite proposée (30 décembre 2026)
+
+> […] Pour les itérations d'après, il faudra améliorer davantage le rendu avec la lumière nottament. Un mode mobile sera intéressant avec un nouveau moyen de contrôler avec le tactile. Puis sur quelques tirs dans le match (entre 0 et 1 par 2 minutes aléatoirement), lorsque le tireur est à 6m, un mode duel pour lequel on passe en vue immersive et au ralenti (/2 ou par 5, à tester, peut être progressif lent puis retour à la normale ?), on doit choisir où tirer face au gardien qui anticipe légèrement. Dans ce mode, le choix est crucial pour marquer. En mode deux joueurs face à face, le gardien est piloté par le second joueur. On choisit si on active dans les paramètres. Organise-toi pour la réalisation et ma validation pour ces évolutions.
+
+> Egalement pour la suite : le pivot doit faire des blocs. En cas de grosse faute, il faut une exclusion pour 2 minutes (à réduire dans le cadre du jeu : une ou deux attaques, à voir). […]
+
+> A ajouter à la liste : les joueurs doivent également jouer sans balon : de temps en temps une rentrée d'ailier ou une induction (un contre un sans ballon pour forcer le déplacement d'un défenseur).
+
+**Proposition : quatre lots, chacun livré dans les deux versions et validé avant le suivant.**
+
+| Lot | Contenu | À valider |
+|---|---|---|
+| 5 — Jeu sans ballon | Blocs du pivot, rentrée d'ailier, induction, exclusion comptée en attaques | Chaque mouvement seul à l'entraînement, puis sa fréquence en match |
+| 6 — Duel au tir | Vue immersive et ralenti sur certains tirs à 6 m, choix du coin, gardien qui anticipe ou piloté par le second joueur, réglage pour l'activer | D'abord trois ralentis à essayer (deux fois, cinq fois, progressif), puis le duel complet |
+| 7 — Lumière | Éclairage de la salle, ombres, reflets du sol, peau et tissus | D'abord des images avant et après, puis l'ensemble |
+| 8 — Mobile | Commandes tactiles, affichage adapté, rendu allégé | D'abord la disposition des commandes, puis un essai sur votre téléphone |
+
+Le mobile vient en dernier : il doit reprendre les commandes du duel et alléger la lumière du lot 7.
+
+## 11 — Lot 5 : jeu sans ballon, avantage et gestes (30 décembre 2026)
+
+> 1A 2A 3 oui
+
+Soit : une exclusion dure une attaque adverse, le mode mobile sera la version navigateur ouverte sur le téléphone, et l'ordre des lots 5 à 8 est retenu.
+
+> Pour la suite, quelques points d'amélioration. L'arbitre siffle trop vite. Même s'il y a une faute, l'avantage permet à l'équipe qui attaque de continuer à jouer (cela fait partie du jeu au handball). L'ailier ne doit pas faire de petite passe lobée ou uniquement en dernier recours : s'il est trop isolé, il revient en driblant. Parfois, un attaquant qui reçoit le ballon fait son appui 0. Il se lance sans ballon, prends une très légère impulsion à deux pieds (quelques centimètres), ce qui lui permet d'arriver les 2 pieds en même temps au sol. Il peut alors enchainer ses 3 appuis pour son un contre un par exemple. Le coup de poignet d'un tir normal reste à améliorer : le geste doit être mécaniquement fluide. Le marqueur qui revient en défense évite de passer par le centre pour ne pas gêner l'engagement adverse.
+
+> A ajouer à la liste : les drapeaux des kops sont agités trop rapidement lors d'un tir.
+
+**Réponse : tout est dans le lot 5, livré dans les deux versions.**
+
+### Jeu sans ballon
+
+- **Bloc du pivot** : il se plante à côté du défenseur, bras croisés contre lui, et lui barre le déplacement latéral. L'arrière s'engage de ce côté, puis le pivot roule vers le but. Il ne retient le défenseur qu'une fois immobile et sans les bras (règles 8.1c et 8.2b).
+- **Rentrée d'ailier** : l'ailier opposé au ballon longe la défense et s'installe en deuxième pivot. Le pivot prend alors l'autre moitié.
+- **Induction** : un arrière sans ballon attaque un défenseur pour l'emmener, et la passe part vers l'espace libéré. Le défenseur se laisse prendre environ sept fois sur dix.
+- **À l'entraînement**, la ligne « Sans ballon » permet de revoir chaque mouvement en boucle.
+
+### Arbitrage
+
+- **Avantage** (règles 13.2 et 14.2) : la faute est relevée, mais le jeu continue. L'arbitre ne siffle que si le porteur est ceinturé ou si la faute fait perdre le ballon. La sanction attend la fin de l'action. Un tireur bousculé qui marque garde son but ; s'il manque, il obtient un jet de 7 m.
+- **Grosse faute** (règle 8.4) : un contact par derrière ou de côté sur un joueur lancé vaut une exclusion directe.
+- **Exclusion** : l'équipe joue à un de moins jusqu'à la fin de la prochaine attaque adverse complète, soit 21 s en moyenne. L'attaque en cours au moment de la faute ne compte pas, ni une attaque de moins de 3 s sans but.
+
+### Joueurs et gestes
+
+- **Ailier isolé** : il attend un instant son soutien, puis revient en dribblant vers son arrière jusqu'à ce qu'un couloir s'ouvre. Les lobes restants partent surtout quand il a déjà dribblé et qu'il est serré à moins d'un mètre.
+- **Appui zéro** : une impulsion de 5 cm juste avant la réception, les deux pieds posés ensemble, puis trois pas au plus.
+- **Retour du buteur** : il sprinte par les côtés, entre l'arrière et l'ailier adverses, à plus de 5 m du centre.
+- **Tir normal** : le bras est maintenant une chaîne. Le buste tourne, l'épaule avance, le coude mène, l'avant-bras s'ouvre, puis le poignet casse au lâcher et la main accompagne le ballon. Les autres tirs ont reçu la même montée de bras, et le tir désaxé passe au-dessus de la tête.
+- **Drapeaux** : un aller-retour dure 4,2 s au calme et 2,6 s au plus vif.
+
+### Mesures
+
+| Par match de 2 × 5 min | Avant | Lot 5 |
+|---|---|---|
+| Fautes sifflées | 25 | 6, pour 30 relevées |
+| Jets francs | 24 | 6 |
+| Jeu entre deux arrêts | 6,5 s | 10,3 s |
+| Exclusions | 3,3 | 5,3 |
+| Blocs posés, dont utilisés par le porteur | aucun | 8,7, dont 2,8 |
+| Rentrées d'ailier | aucune | 4,9 |
+| Inductions, réussies et lues | aucune | 4,5 |
+| Appuis zéro | aucun | 26 |
+| Retours de l'ailier en dribble | aucun | 22 |
+| Passes lobées de l'ailier en attaque placée | non mesurées | 1,5 sur 57 |
+
+| Bras d'un tir classique | Avant | Lot 5 |
+|---|---|---|
+| Rotation la plus rapide d'une articulation | plus de 9 000 °/s, en une image | 3 130 °/s |
+| Main au lâcher, puis image suivante | 11 puis 3,7 m/s | 13,8 puis 11,3 m/s |
+
+Sur 42 matchs, il se marque 0,54 but par attaque et 62 % des tirs réussissent, comme à l'EURO 2024. Les tirs à 6 m réussissent à 70 % (68 % à l'EURO), ceux à 9 m à 44 % (43 %). Tests : 166 réussis sur 166, dont 18 nouveaux.
+
+### Défauts trouvés en cours de route et corrigés
+
+- **Drapeaux** : leur position était calculée en multipliant le temps écoulé par une vitesse variable. Dès que le kop s'animait, ils rattrapaient d'un coup tout le temps passé.
+- **Bras** : à l'armé, l'avant-bras faisait un demi-tour en une seule image.
+- **Engagement** : ceux qui revenaient après un but coupaient parfois la première passe adverse. Aucune passe coupée sur 101 engagements après correction.
+
+### Interprétations retenues
+
+- « Grosse faute » : contact par derrière ou de côté sur un porteur à plus de 4,4 m/s.
+- « Le marqueur qui revient » : la règle vaut pour toute son équipe.
+- L'appui zéro et le retour en dribble de l'ailier concernent les joueurs automatiques. Celui que vous dirigez garde ses commandes.
+
+**Limites**
+
+- Contre une 0-6, la réussite est plus basse que contre les autres défenses : 0,49 but par attaque sur 14 matchs, 51 % à 6 m et 37 % à 9 m. Contre une 1-5, c'est l'inverse : 0,59.
+- Deux blocs sur trois ne sont pas utilisés par le porteur, qui choisit une autre solution.
+- La fluidité du geste est mesurée et vérifiée sur images ; elle reste à juger en jouant.
+
+## 12 — Bloc de dos, exclusion signalée et début du lot 6 (30 décembre 2026)
+
+> 1 oui mais le bloc se fait généralement de dos. Le pivot reste fixe, choisit un côté et pose son bloc, c'est à dire qu'il fait un ou deux pas en avant en commençant à s'orienter pour le tir en se mettant entre 45°C et 90°C par rapport à la ligne des 6m, derrière le défenseur de manière à gêner son déplacement, permettant ainsi à l'attaquant de prendre l'intervalle (souvent avec un un contre un qui pousse le défenseur à choquer le pivot) ou à faire une passe au pivot (ex : une passe à rebond dans l'intervalle, que prend le pivot est intéressante).
+> 2 oui
+> 3 oui
+> 4 oui
+> 5 oui
+> Je n'ai pas vu de 2 minutes de l'arbitre sur faute grave. Il doit l'indiquer avec 2 doigts en l'air (index et majeur) en direction du joueur et vers la table de marque. Juste avant cela, il arrête le temps en sifflant 3 fois. Le joueur sort sur le banc.
+
+**Réponse : les deux corrections sont faites, et les trois ralentis du duel au tir sont prêts à comparer.**
+
+### Bloc du pivot
+
+- Le pivot attend dos au but, fixe, derrière le défenseur. Quand le ballon arrive du bon côté, il choisit son côté et fait un ou deux pas.
+- Il se plante dos au défenseur, les mains devant lui. Ses épaules s'ouvrent de 45° jusqu'à près de 90° par rapport à la ligne des 6 m.
+- Le porteur a deux suites : prendre l'intervalle, souvent par un un contre un qui pousse le défenseur sur le pivot, ou servir le pivot d'une passe à rebond.
+
+### Exclusion de 2 minutes
+
+1. L'arbitre siffle trois coups brefs et montre le temps arrêté, les mains en T.
+2. Il lève deux doigts, index et majeur, face au joueur, l'autre bras tendu vers lui, puis face à la table de marque.
+3. Le joueur sort, s'assoit sur le banc de son équipe et revient par la zone de changement.
+
+Dans le lot 5, l'exclusion n'était annoncée que par un texte et un long coup de sifflet, sans geste de l'arbitre. Une grosse faute est maintenant sifflée aussitôt, sauf si un tir part ou si l'attaquant a une occasion nette (règle 13.2). L'avertissement et la disqualification sont montrés avec leur carton.
+
+### Duel au tir : trois ralentis à comparer
+
+Dans **Entraînement**, ligne « Duel au tir ». On voit par les yeux du tireur, en suspension vers 7 m. Les directions choisissent le coin, un anneau le montre, et le gardien part un peu avant le tir. La touche T passe d'un ralenti à l'autre.
+
+| | Deux fois | Cinq fois | Progressif |
+|---|---|---|---|
+| De l'envol au lâcher | 0,7 s | 1,7 s | 1,6 s |
+| Reste après le départ du gardien | 0,4 s | 1,0 s | 0,8 s |
+| Vol du ballon | 0,4 s | 1,0 s | 0,2 s |
+
+Sur 60 duels simulés, viser à contre-pied donne 46 buts, tenir un coin sans regarder le gardien 39, et tirer au centre 15. Le ralenti ne change pas l'issue du tir.
+
+### Mesures
+
+| Par match de 2 × 5 min | Lot 5 | Maintenant |
+|---|---|---|
+| Fautes sifflées, sur 30 relevées | 6 | 5,8 |
+| Exclusions | 5,3 | 4,1 |
+| Blocs posés | 8,7 | 7,1 |
+| Intervalle pris derrière un bloc | 2,8 | 2,7 |
+| Un contre un vers le bloc | aucun | 0,9 |
+| Pivot servi derrière son bloc | non mesuré | 2,1, dont 84 % suivis d'un tir |
+
+Ces chiffres viennent de 15 matchs. Sur 21 autres, 62 % des tirs réussissent et il se marque 0,52 but par attaque. Tests : 182 réussis sur 182, dont 16 de plus qu'au lot 5.
+
+### Défauts trouvés en cours de route et corrigés
+
+- **Un contre un** : quand le geste commençait sur un appui déjà posé, le corps pivotait d'un coup, jusqu'à 48° en une image.
+- **Armé du tir** : la main, donc le ballon, sautait de 70 cm en une image au début du geste. Le bras a maintenant une vitesse maximale.
+- **Demi-tours** : un porteur finissait parfois un tour complet sur lui-même, 5 fois en 15 matchs. Plus aucun sur 15 matchs avec le nouveau réglage.
+- **Reprise après une sanction** : le délai de placement courait pendant le geste de l'arbitre, et le jeu pouvait reprendre avant que chacun soit en place. Aucune reprise irrégulière sur 503.
+- **Ballon sorti** : arrivé contre un banc par le côté ou par l'arrière, il était ramené devant d'un coup.
+
+### Interprétations retenues
+
+- La caméra se rapproche de l'arbitre pendant la sanction. La passe ou le tir abrège cette séquence.
+- Le texte annonce « 2 minutes », mais l'exclusion dure toujours une attaque adverse complète.
+- Le chronomètre est arrêté pendant toute la sanction. Le jeu reprend environ 5 s après le geste.
+- Les bancs ont été allongés pour asseoir les exclus.
+
+**Limites**
+
+- Le duel n'existe pour l'instant qu'à l'entraînement. En match, à deux et avec son réglage, il viendra après le choix du ralenti.
+- Contre une 0-6, la réussite à 6 m reste basse : 56 % sur 7 matchs.
+- Le ressenti des ralentis n'a pas pu être jugé : seuls les durées, les images et les résultats sont vérifiés.
+
+## 13 — Bloc visible, duel en match et silence au menu (30 décembre 2026)
+
+> 1 je ne vois pas de bloc. Fais une extraction vidéo pour me montrer.
+> 2 oui
+> 3C
+> 4 je n'ai pas vu non plus
+> Après un match au retour sur le menu principal, le son doit se couper.
+
+**Réponse : la vidéo est dans `livraison/videos/bloc-et-duel.mp4` (39 s). Le bloc est maintenant fréquent et signalé quand une personne joue, le duel au tir arrive en plein match avec le ralenti progressif, et le menu est silencieux.**
+
+### Pourquoi le bloc ne se voyait pas
+
+Les mesures de la section 12 venaient de matchs entièrement automatiques. Avec une personne aux commandes :
+
+- le pivot n'avait qu'une petite chance de bloquer à chaque réception, et il renonçait dès que le ballon changeait de mains ;
+- avec la caméra du match, le défenseur le cachait en partie.
+
+| Équipe dirigée par une personne, par match de 2 × 5 min | Avant | Maintenant |
+|---|---|---|
+| Blocs posés, pour 27 attaques environ | 6,7 | 24,4 |
+| Temps passé en bloc | 7,7 s | 22,4 s |
+| Passes au pivot pendant son bloc | aucune relevée | 7,2 |
+
+Ces chiffres viennent de 12 matchs joués par une personne simulée.
+
+- **Anneau jaune** sous le pivot quand il bloque pour vous, avec une consigne aux deux premiers blocs du match. Il n'apparaît qu'avec l'aide au jeu.
+- **Votre passe vers lui** pendant le bloc devient une passe à rebond, jusqu'à 6,5 m.
+- Entre équipes automatiques aussi, les blocs sont plus fréquents : 11,2 par match au lieu de 7,1.
+
+### Duel au tir en match
+
+- **Quand** : au plus une fois par tranche de deux minutes, au hasard, sur un tir demandé à moins de 8 m, face au but et sans défenseur devant. Cela donne 2,9 duels par match de 2 × 5 min avec une personne simulée.
+- **Comment** : la vue passe dans les yeux du tireur, presque à l'arrêt le temps de s'y retrouver. On a environ 1,9 s pour choisir le coin avec les directions, puis la balle part à vitesse réelle.
+- **À deux face à face** : le second joueur dirige le gardien. Il tient la direction où plonger. L'anneau de visée est masqué, puisque l'écran est partagé.
+- **Réglage** : « Duel au tir », Avec ou Sans, à l'accueil.
+- **Entraînement** : il reste un seul exercice, avec le ralenti progressif.
+
+| Sur 60 duels simulés | Buts |
+|---|---|
+| Gardien automatique, tir à contre-pied | 53 |
+| Gardien automatique, coin tenu sans regarder | 36 |
+| Gardien automatique, tir au centre | 30 |
+| Gardien dirigé, bon coin deviné | 2 |
+| Gardien dirigé, parti de l'autre côté | 54 |
+
+### Son
+
+Au menu principal, tout s'éteint en moins d'une demi-seconde. En quittant un match, l'ambiance restait figée à son dernier niveau et les applaudissements tournaient sans fin. Ils retombent maintenant aussi sur l'écran de fin de match.
+
+### Défauts trouvés en cours de route et corrigés
+
+- **Marcher** : le un contre un vers le bloc démarrait parfois un pas trop tard et se terminait à quatre pas. Aucun cas sur 15 matchs après correction, contre 3 avant.
+- **Gardien en duel** : à 5 m, il n'a pas le temps de réagir. Son départ décide maintenant de tout : parti du bon côté, il finit souvent sur le ballon ; parti de l'autre, il ne revient pas.
+- **Export** : les fichiers livrés sont remplacés d'un bloc, sans perturber une partie en cours.
+
+Tests : 189 réussis sur 189.
+
+**Limites**
+
+- Le duel à deux n'a été vérifié que par des tests, pas avec deux personnes et une manette.
+- La fluidité n'a pas pu être remesurée dans de bonnes conditions : ordinateur sur batterie et partie ouverte. À conditions égales, le coût par image est le même qu'avant.
+- L'ailier et le jet de 7 m ne déclenchent pas de duel.
+
+## 14 — Pieds hors de la zone, et premières images de lumière (30 décembre 2026)
+
+> 1 oui. Cependant, la vidéo montre une zone du pivot et de l'arrière qui prend le bloc
+> 2 non
+> 3 oui
+> 4 après le réglage du problème de zone
+
+**Réponse : c'était exact, et c'est corrigé pour tous les joueurs. L'anneau jaune est retiré. Deux ambiances de lumière sont prêtes à comparer.**
+
+### Le défaut
+
+La simulation arrêtait le centre du corps à 6,14 m du but, sans tenir compte des pieds, qui vont jusqu'à 32 cm devant. Mes tests contrôlaient le corps, pas les pieds affichés. Dans la vidéo précédente :
+
+- l'arrière avait les deux pieds sur la ligne ou au-delà pendant un quart de seconde avant de sauter, de 21 cm au plus ;
+- le pivot y restait plus d'une seconde avant son tir, de 22 cm au plus.
+
+### La correction
+
+- **Limite selon l'orientation du corps** : 20 cm de marge dos au but, 32 cm de côté ou de face. Elle vaut aussi pour les défenseurs.
+- **Pas raccourci** : un pied qui se pose reste devant la ligne. En l'air, il peut la survoler.
+- **Sifflet** : sans l'aide au jeu, la zone est sifflée dès que le pied touche la ligne.
+
+| Empiètements sur 8 matchs de 110 s | Avant | Maintenant |
+|---|---|---|
+| Porteur du ballon | 17 | 0 |
+| Pivot sans ballon ou en bloc | 61 | 0 |
+| Autres attaquants | 14 | 0 |
+| Défenseurs | 117 | 7 |
+
+Les 7 cas restants sont des défenseurs qui retombent dans la zone après avoir sauté au contre.
+
+Un nouveau test mesure les semelles affichées pendant deux matchs. Il échoue sur la version précédente et réussit sur celle-ci. L'équilibre du jeu n'a pas bougé : 63 % de tirs réussis, 0,55 but par attaque.
+
+Vidéo : `livraison/videos/bloc-pieds-hors-zone.mp4` (30 s).
+
+### Autres changements
+
+- L'anneau jaune est retiré. La phrase d'aide aux deux premiers blocs du match reste, sans le mentionner.
+- Le coude d'un dribbleur qui pivote très vite ne part plus vers l'arrière.
+
+Tests : 191 réussis sur 191.
+
+### Lot 7, lumière : images à comparer
+
+Images dans `livraison/images/`. Rien n'est encore dans le jeu ; l'essai est gardé dans `outils/essais/lumiere.patch`.
+
+- **A, télévision** : lumière régulière, deux ombres douces par joueur, sol satiné qui reflète joueurs, panneaux et lampes.
+- **B, spectacle** : même sol, public dans la pénombre, contre-jour froid et faisceaux dans l'air.
+
+| Temps de calcul par image | Actuel | A | B |
+|---|---|---|---|
+| Version Linux, carte graphique | 7,6 ms | 9,7 ms | 10,2 ms |
+| Navigateur, image complète, sur batterie en mode économie | 34,7 ms | 35,9 ms | 37,9 ms |
+
+**Limite** : la cadence du navigateur sera à remesurer sur secteur. Elle était de 16,7 ms par image juste avant le passage en mode économie, avec l'éclairage actuel.
+- Dans le navigateur, les deux ambiances sont plus contrastées que dans la version Linux. Les réglages seront accordés à l'intégration.
+
+## 15 — Bloc au contact, poignet dans l'autre sens, lumière « télévision » (30 décembre 2026)
+
+> zone ok, intègre la lumière télévision, on retire la phrase d'aide
+> pour le bloc, l'objectif est de compliquer le déplacement du défenseur. Le dos du bloqueur doit être presque contre le défenseur et c'est le mouvement de l'attaquant qui a le ballon qui provoque le déplacement du défenseur contre l'attaquant bloqueur. Pour le tir, le poignet qui pivote pour que le balon regarde derrière semble inversé.
+
+**Réponse : les quatre points sont faits. Le sens du poignet est à confirmer.**
+
+### Bloc du pivot
+
+**Le défaut** : le jeu gardait toujours 90 cm entre les centres de deux joueurs, soit environ 50 cm de vide entre le pivot et le défenseur. Pour simuler le bloc, une règle cachée ralentissait le défenseur, même sans contact.
+
+**Maintenant** :
+
+1. Le pivot attend derrière la ligne de défense que le porteur fixe le défenseur.
+2. Il vient coller son dos à l'épaule du défenseur et ne bouge plus.
+3. Le porteur part de ce côté. Le défenseur veut le suivre et bute dans le dos du pivot : il doit le contourner à petits pas.
+4. Le porteur prend l'intervalle. Si un autre défenseur vient le fermer, il peut servir le pivot, resté seul.
+
+La règle cachée est supprimée : seul le contact gêne le défenseur.
+
+| Quand une personne joue, 8 matchs | Avant | Maintenant |
+|---|---|---|
+| Distance entre les centres au moment du bloc | 90 cm | 51 cm |
+| Blocs où le défenseur appuie contre le dos | 0 % | 51 %, pendant 0,6 s en général |
+| Durée du bloc | 0,5 s | 0,9 s |
+| Défenseur lancé qui percute le dos | 0 % des blocs | 41 % |
+
+Dans les matchs automatiques du test, le défenseur pousse contre le dos du pivot dans 17 blocs sur 24.
+
+La phrase d'aide aux deux premiers blocs est retirée.
+
+### Poignet au tir
+
+Le ballon tournait vers l'arrière en passant côté tête. Il passe maintenant par l'extérieur, dans le sens horaire vu de dessus pour un droitier. Mon test ne contrôlait que le départ et l'arrivée, qui sont les mêmes dans les deux sens. Il contrôle maintenant aussi le côté du passage.
+
+Image : `livraison/images/poignet-avant-apres.png`.
+
+### Lumière « télévision »
+
+Elle est intégrée aux deux versions, et l'ancien éclairage est supprimé. Les lampes de la version navigateur ont leur propre réglage, accordé aux couleurs de la version Linux.
+
+| Sur secteur, en 1920 × 1080 | Mesure |
+|---|---|
+| Navigateur (Chrome) | 16,7 ms par image, aucune au-dessus de 20 ms sur 479 |
+| Linux, carte graphique | 8,6 ms par image |
+
+En qualité légère, choisie par le jeu si l'image ralentit, chaque joueur n'a plus qu'une ombre au lieu de deux.
+
+### Tests
+
+194 réussis sur 194. Trois tests ont changé :
+
+- **Bloc** : les contrôles ne mesuraient plus rien quand le bloc était court, et le rapport ne le disait pas. Ils échouent désormais s'il n'y a pas assez de blocs à mesurer, et vérifient le contact.
+- **Pieds hors de la zone** : un pivot retombé légalement dans la zone après son tir (règle 6.3a) était compté en faute en ressortant. Son dernier appui est maintenant toléré.
+- **Réussite d'ensemble par défense** : le plancher passe de 50 % à 43 %. Contre une 0-6, la réussite est de 51 % sur 18 matchs, avant comme après ce lot : avec quatre matchs, l'ancien seuil passait ou échouait au hasard.
+
+### Limites
+
+- En match automatique, le pivot reçoit le ballon après un bloc moins souvent qu'avant : 0,8 fois par match au lieu de 2,3. Le porteur tire plus souvent lui-même.
+- Un bloc ne rapporte pas plus de buts qu'avant : 22 % sont suivis d'un but, contre 26 %.
+- Sur l'ensemble du match, 61 % des tirs sont marqués, contre 63 % avant.
+- À l'entraînement au bloc, le défenseur est au contact mais pousse rarement (2 blocs sur 7) : le porteur donne vite le ballon.
+
+Vidéo : `livraison/videos/bloc-contact-et-poignet.mp4` (35 s) : deux blocs au ralenti, un bloc en vue de match, puis le poignet avant et maintenant.
+
+## 16 — Lot 8, mobile : disposition des commandes à choisir (30 décembre 2026)
+
+> 1 oui, 2 oui, 2A, 4 oui 5 oui
+
+**Réponse : le bloc, le poignet et la lumière sont validés. « 2A » est lu comme « 3A » : la fréquence des passes au pivot reste telle quelle. Le mode mobile commence par la disposition des commandes. Rien n'est encore dans le jeu.**
+
+### Trois dispositions
+
+Les images sont faites sur de vraies vues du jeu, à l'échelle d'un téléphone de 6,1 pouces. Dans les trois cas, le pouce gauche déplace le joueur.
+
+| | Pouce droit | Avantage | Inconvénient |
+|---|---|---|---|
+| **A** (`mobile-A-attaque.png`, `mobile-A-defense.png`) | Quatre boutons : tir, passe, duel, combinaison. En défense : contact, contre, joueur, système. | Mêmes actions qu'au clavier et à la manette ; chaque appui n'a qu'un sens. | Les boutons couvrent le coin en bas à droite. |
+| **B** (`mobile-B-gestes.png`) | Aucun bouton : toucher, maintenir et glisser, balayer, toucher à deux doigts. | Écran dégagé. | Gestes à apprendre. Le jeu doit attendre un instant pour distinguer une passe d'un tir. |
+| **C** (`mobile-C-mixte.png`) | Tir et passe en boutons, duel en balayant, combinaison en haut. | Moins de boutons sous le pouce. | Combinaison et système plus loin du pouce. |
+
+**Recommandation : A.** Pour viser, on garde TIR appuyé et on glisse vers le coin ; un petit but montre le coin visé. Sans glisser, l'aide choisit le coin le plus ouvert, comme aujourd'hui.
+
+### Hypothèses
+
+- Téléphone tenu à l'horizontale. À la verticale, le jeu demande de le tourner.
+- Une seule personne par téléphone. Le jeu à deux reste au clavier et à la manette.
+- Aide au jeu activée par défaut. Le choix du geste de tir, le kung-fu et le choix d'une combinaison précise restent au clavier et à la manette ; le temps mort passe dans le menu de pause.
+- Pendant un duel au tir, on glisse le pouce vers le coin.
+
+### Ce que l'essai a montré
+
+Le jeu a été lancé dans Chrome avec un écran de téléphone simulé de 844 × 390 points :
+
+- **Menus** : illisibles à cette taille. Ils auront leur propre mise en page.
+- **Caméra** : le bas du terrain passait sous les pouces. Un cadrage plus bas et décalé vers le but dégage l'ailier ; c'est celui des images.
+- **Textures** : elles sont compressées pour les ordinateurs seulement. Il faudra ajouter le format des téléphones.
+- **Téléchargement** : environ 100 Mo aujourd'hui. À réduire pour le mobile.
+- **Connexion** : la page n'exige pas de HTTPS. Un essai par le Wi-Fi local devrait suffire ; le son reste à vérifier dans ce cas.
+
+La fluidité ne peut pas être mesurée ici : elle dépend du téléphone.
+
+## 17 — Lot 8, mobile : commandes tactiles à l'essai (30 décembre 2026)
+
+> commite le travail présent dans une branche dédiée. quels fichiers ?
+> Ensuite, ça sera 1A, j'ai une question concernant l'ergonomie : pour les passes, on appuie et on vise pour la direction ? pour les duels, on fait un un-contre-un avec un mouvement simulaire ?
+> 2 pixel 8a
+> 3 oui
+
+**Réponse : les lots 1 à 7 sont dans la branche `feat/handball-arena-opus-5.6`, en six commits (370 fichiers, 19 Mo). Oui aux deux questions : TIR, PASSE et DUEL se font du même geste. Le mode tactile est jouable, reste à l'essayer sur le Pixel 8a.**
+
+### Le geste : appuyer, glisser, relâcher
+
+| Bouton | En glissant | Sans glisser |
+|---|---|---|
+| **PASSE** | Un anneau jaune montre le coéquipier visé ; la passe part au relâcher. | Vers la direction du stick, sinon le plus proche. |
+| **DUEL** | Le un contre un part du côté du glissement, sans attendre le relâcher. Vers l'arrière : roulette. | Du côté du stick, sinon roulette. |
+| **TIR** | Un petit but, vu par le tireur, montre le coin ; un anneau le montre aussi dans le vrai but. | L'aide choisit le coin le plus ouvert. |
+
+En défense, un simple appui suffit : CONTACT (maintenir), CONTRE, JOUEUR, SYSTÈME. Pendant un duel au tir, l'écran entier sert à viser.
+
+Vidéo : `livraison/videos/mobile-gestes.mp4` (24 s), doigts visibles.
+
+### Fait aussi
+
+- **Menus** refaits pour le téléphone, avec une page « Comment jouer ».
+- **Plein écran** à l'horizontale dès le premier bouton touché. À la verticale, le jeu se met en pause et demande de tourner le téléphone.
+- **Appel ou changement d'application** : pause, et le son se coupe.
+- **Textures** : un second paquet, au format des téléphones, est chargé à la place de celui des ordinateurs. Le téléchargement reste d'environ 100 Mo.
+- **Image** : « Légère » au départ sur téléphone, à changer dans Réglages. Les joueurs hors du cadre ne sont pas animés.
+
+### Vérifié
+
+- 214 tests réussis sur 214, dont 20 nouveaux qui posent des doigts sur le vrai jeu.
+- Chrome réglé comme un Pixel 8a : deux pouces ensemble, plein écran et son, y compris par l'adresse Wi-Fi.
+- Vitesse, en ralentissant le processeur de l'ordinateur : 60 images par seconde à une puissance divisée par 2,5, environ 40 par 4. La puce graphique du téléphone n'est pas simulée : seul l'essai dira ce qu'il en est.
+- Navigateur sur ordinateur, inchangé : 16,7 ms par image, aucune au-dessus de 20 ms sur 479.
+
+### Limites connues
+
+- Le schwenker demande un doigt de plus : DUEL pendant que TIR est maintenu.
+- L'ailier du bas passe parfois sous les boutons.
+
+## 18 — Joueurs fantômes sur téléphone (31 décembre 2026)
+
+> testé, ça fonctionne bien. Parfois, il arrive que des personnages restent en fantome. Par exemple sur un repli adverse. Puis cela revient. Mais c'est léger.
+
+**Réponse : corrigé. Le défaut venait de l'allègement fait pour le téléphone.**
+
+- **Cause** : les joueurs hors du cadre n'étaient plus mis à jour, ni leur pose ni leur place. Quand la caméra suivait un repli, elle retombait sur un joueur resté affiché là où il n'était plus, puis il sautait à sa vraie place.
+- **Correction** : leur place est toujours à jour ; seule l'animation de leurs membres est épargnée. Les ordinateurs n'étaient pas touchés.
+- **Mesure**, sur 100 secondes de jeu avec replis : 307 affichages à plus de 50 cm de leur place avant, jusqu'à 21,6 m ; aucun après. Un nouveau test le surveille.
+
+## 19 — Publication en ligne (31 décembre 2026)
+
+> quel mode de déploiement ?
+
+**Réponse : trois options.** A. GitHub Pages, exporté et publié à chaque fusion dans `main`. B. githack, comme les autres versions, mais avec 174 Mo d'export commités à chaque version. C. itch.io, avec un dépôt à la main. Recommandation : A.
+
+> 1A 2 oui 3 tu peux couper
+> Avant cela : un seul fichier html web pc et mobile ?
+
+**Réponse : oui, une seule page et une seule adresse.** `index.html` reconnaît l'appareil, charge les textures à son format et affiche les bonnes commandes. Ce n'est pas un fichier autonome comme la version Fable : il a besoin du moteur et des données posés à côté de lui.
+
+- Automatisation dans `.github/workflows/handball-arena-pages.yml` et lien dans le README principal : deux changements hors de `opus-5.6`, acceptés.
+- Le moteur est téléchargé depuis la page officielle de Godot et son empreinte est contrôlée ; il n'entre pas dans git.
+- Le serveur d'essai par Wi-Fi est arrêté.

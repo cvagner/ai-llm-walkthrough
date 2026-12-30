@@ -1,0 +1,465 @@
+extends Node3D
+## Boucle de jeu : fait avancer la simulation à pas fixe, affiche une image interpolée entre deux pas, gère caméras, ralentis et menus.
+
+const I = preload("res://vue/instantane.gd")
+const TENUES := ["herons", "atlas"]
+const ENCRES := [Color("0a2a6e"), Color("f4c542"), Color("20242c"), Color("15181d")]
+const TETES := [0, 1, 2, 3, 4, 5, 6, 7, 8, 2, 0, 5, 4, 1, 9, 3]
+const MEMOIRE := 900 ## instantanés gardés pour le ralenti (15 s)
+
+var s := Simulation.new()
+var cmd := Commande.new()       ## première personne
+var cmd2 := Commande.new()      ## seconde personne
+enum { SEUL, FACE_A_FACE, ENSEMBLE }
+var a_deux := SEUL              ## une personne, deux adversaires ou deux coéquipiers
+var deux_manettes := false      ## à deux : deux manettes, sinon clavier et manette
+const TEINTES := [Color("59ffed"), Color("ffa53d")] ## anneau et tableau de bord de chaque personne
+var gens: Array[Personnage] = []
+var salle: Salle
+var cam := Camera3D.new()
+var ballon: MeshInstance3D
+var anneaux: Array[MeshInstance3D] = []
+var cible: MeshInstance3D    ## anneau jaune sous le coéquipier que désigne le pouce posé sur PASSE
+var repere: MeshInstance3D   ## anneau blanc sous le porteur, quand ce n'est pas le joueur dirigé
+var ombres := MultiMeshInstance3D.new() ## ombre de contact sous chaque pied
+var ui: Affichage
+var tactile := Tactile.new()
+var ambiance := Ambiance.new()
+var son := Son.new()
+var avant: PackedFloat32Array
+var apres: PackedFloat32Array
+var acc := 0.0
+var pause := true
+var vue := 0               ## caméra : 0 retransmission, 1 rapprochée, 2 tactique
+var camera_libre := false  ## placée par un script de contrôle
+var geste: int:            ## geste de tir choisi par la première personne
+	get: return cmd.geste
+	set(v): cmd.geste = v
+var ralenti := false
+var prechauffe := 8        ## images pendant lesquelles tout est dessiné, pour compiler les matériaux
+var film: Array[PackedFloat32Array] = []
+var but_a := -1            ## indice du but dans le film
+var rejeu := {}
+var qualite := 0
+var _qt := 0.0
+var _qn := 0
+var _lentes := 0
+var ecart := Vector3.ZERO  ## écart entre le ballon affiché et celui de la simulation, résorbé après le lâcher
+var ecart_main := Vector3.ZERO ## écart entre la main affichée et la main calculée
+var c_pos := Vector3(0, 10.6, 23)
+var c_but := Vector3(0, 1.1, -0.2)
+var c_fov := 28.6
+var duels := true          ## réglage : duels au tir pendant le match
+var duel_t := 0.0          ## temps réel écoulé depuis le début du duel en cours
+var allure := 1.0          ## vitesse de jeu affichée, lissée
+var viseur: MeshInstance3D ## anneau dans le but, là où le tir est visé
+var immersif := false
+var _retard := PackedFloat32Array() ## temps écoulé depuis la dernière pose calculée de chaque joueur
+var gros_plan := false     ## la caméra montre l'arbitre qui sanctionne
+
+var _maillots := PackedColorArray()
+var _shorts := PackedColorArray()
+
+func _ready() -> void:
+	Entrees.declarer()
+	Input.joy_connection_changed.connect(_manette_changee)
+	cmd.aide = true; cmd2.aide = true
+	s.commandes = [cmd]
+	s.creer_joueurs(); s.placer_equipes()
+	salle = Salle.new()
+	add_child(salle)
+	for q in s.p:
+		var g := Personnage.new()
+		add_child(g)
+		g.construire(q, "arbitre" if q.arbitre else ("gardien_" if q.role == 0 else "") + TENUES[q.team], ENCRES[2] if q.arbitre else ENCRES[q.team + (2 if q.role == 0 else 0)], TETES[q.id])
+		gens.append(g)
+		_maillots.append(Color(0.85, 0.75, 0.12) if q.arbitre else [Color(0.92, 0.50, 0.06), Color(0.12, 0.62, 0.12)][q.team] if q.role == 0 else [Color(0.80, 0.87, 0.92), Color(0.78, 0.08, 0.06)][q.team])
+		_shorts.append(Color(0.04, 0.13, 0.48) if not q.arbitre and q.role > 0 and q.team == 0 else Color(0.03, 0.03, 0.04))
+	ballon = MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = Regles.BR; sm.height = Regles.BR * 2.0; sm.radial_segments = 32; sm.rings = 16
+	var bm := ShaderMaterial.new()
+	bm.shader = load("res://vue/ballon.gdshader")
+	ballon.mesh = sm; ballon.material_override = bm
+	add_child(ballon)
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.40; tm.outer_radius = 0.47; tm.rings = 40; tm.ring_segments = 6
+	for c in [TEINTES[0], TEINTES[1], Color(1, 1, 1, 0.75), Tactile.JAUNE]:
+		var am := StandardMaterial3D.new()
+		am.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; am.albedo_color = c
+		if c.a < 1.0:
+			am.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var an := MeshInstance3D.new()
+		an.mesh = tm
+		if c.a == 1.0: # sous les joueurs dirigés : large, pour se repérer d'un coup d'œil
+			an.mesh = tm.duplicate(); an.mesh.inner_radius = 0.42; an.mesh.outer_radius = 0.66
+		an.material_override = am; an.scale = Vector3(1, 0.12, 1); an.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; an.visible = false
+		add_child(an)
+		anneaux.append(an)
+	cible = anneaux.pop_back(); repere = anneaux.pop_back()
+	viseur = MeshInstance3D.new()
+	var vm := TorusMesh.new()
+	vm.inner_radius = 0.135; vm.outer_radius = 0.175; vm.rings = 40; vm.ring_segments = 8
+	var va := StandardMaterial3D.new()
+	va.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; va.albedo_color = TEINTES[0]; va.no_depth_test = true; va.render_priority = 10
+	viseur.mesh = vm; viseur.material_override = va; viseur.rotation.z = PI * 0.5; viseur.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; viseur.visible = false
+	add_child(viseur)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true
+	var qm := PlaneMesh.new()
+	qm.size = Vector2(1, 1); mm.mesh = qm; mm.instance_count = I.JOUEURS * 2
+	var om := ShaderMaterial.new()
+	om.shader = load("res://vue/contact.gdshader")
+	ombres.multimesh = mm; ombres.material_override = om; ombres.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; ombres.custom_aabb = AABB(Vector3(-25, -1, -15), Vector3(50, 3, 30))
+	add_child(ombres)
+	add_child(cam)
+	cam.near = 0.15; cam.far = 120.0
+	add_child(son)
+	ui = Affichage.new()
+	add_child(ui)
+	ui.brancher(self)
+	_retard.resize(I.JOUEURS)
+	avant = I.prendre(s); apres = avant
+	_regler_qualite(0 if Tactile.telephone() else 1)
+	if Tactile.telephone(): passer_au_tactile(true)
+	_camera(0.0, true)
+	ui.menu("accueil")
+
+# ---------- lancement, appelé par les menus et les scripts de contrôle
+func jouer(auto: bool, duree: float, graine := -1) -> void:
+	s.auto = auto; _asseoir(auto)
+	if auto: # exhibition : même défense des deux côtés
+		s.def_sys = [s.def_sys[1], s.def_sys[1]]
+	var g := graine if graine >= 0 else int(Time.get_ticks_usec()) & 0xffffff
+	s.debuter(g, duree); s.preparer_duels(duels and not auto, g)
+	_lancer(0)
+## Répartit les appareils et les équipes entre les personnes.
+func _asseoir(seul: bool) -> void:
+	var deux := a_deux != SEUL and not seul
+	cmd.source = ("a_" if deux_manettes else "c_") if deux else ""
+	cmd2.source = "b_" if deux_manettes else "a_"
+	cmd.team = 0; cmd2.team = 1 if a_deux == FACE_A_FACE else 0
+	s.commandes.assign([cmd, cmd2] if deux else [cmd])
+## Combien de manettes manquent pour le mode choisi.
+func manettes_manquantes() -> int:
+	return 0 if a_deux == SEUL else maxi(0, (2 if deux_manettes else 1) - Entrees.manettes.size())
+func _manette_changee(_appareil: int, branchee: bool) -> void:
+	Entrees.recenser()
+	if s.phase == Regles.Phase.MENU:
+		ui.menu("accueil")
+	elif not branchee and s.commandes.size() > 1 and manettes_manquantes() > 0 and s.phase != Regles.Phase.FIN:
+		pause = true; ui.menu("pause")
+
+func entrainer(kind: String, a: int, vi := 0) -> void:
+	_asseoir(true)
+	s.preparer_duels(false, 0); s.entrainer(kind, a, vi)
+	_lancer(2 if kind in ["combo", "appel"] else 1)
+func _lancer(v: int) -> void:
+	film.clear(); but_a = -1; rejeu = {}; acc = 0.0; vue = v; pause = false
+	avant = I.prendre(s); apres = avant
+	_camera(0.0, true)
+	ui.fermer_menu()
+
+func _process(dt: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_image(minf(dt, 0.1))
+	_mesurer(dt, (Time.get_ticks_usec() - t0) / 1000.0)
+
+func _image(dt: float) -> void:
+	if Input.is_action_just_pressed("plein_ecran"):
+		var plein := DisplayServer.window_get_mode() >= DisplayServer.WINDOW_MODE_FULLSCREEN
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if plein else DisplayServer.WINDOW_MODE_FULLSCREEN)
+	if Input.is_action_just_pressed("son"):
+		son.niveau = 2 if son.niveau == 0 else 0
+		ui.annoncer("Son coupé" if son.niveau == 0 else "Son rétabli")
+	if Input.is_action_just_pressed("pause"): basculer_pause()
+	if tactile.actif and not pause and get_window().size.x < get_window().size.y: basculer_pause() # tenu à la verticale
+	if not pause:
+		_commandes_generales()
+		if gros_plan and _abrege(): s.abreger_sanction()
+		if rejeu.is_empty():
+			_avancer(dt)
+		else:
+			_rejouer(dt)
+	tactile.touche = false; tactile.maj()
+	_afficher(dt if not pause else 0.0)
+	_surveiller(dt)
+
+func basculer_pause() -> void:
+	if s.phase == Regles.Phase.MENU or s.phase == Regles.Phase.FIN: return
+	pause = not pause
+	if not pause: AudioServer.set_bus_mute(0, false)
+	if pause: ui.menu("pause")
+	else: ui.fermer_menu()
+## Une passe ou un tir, de n'importe quel appareil, ou l'écran touché : abrège un ralenti ou une sanction.
+func _abrege() -> bool:
+	return tactile.touche or Input.is_action_just_pressed("passe") or Input.is_action_just_pressed("tir")
+
+## Affichage pour les doigts ou pour le clavier et les manettes. Un téléphone commence avec le premier ; toucher l'écran ou appuyer sur une touche fait changer.
+func passer_au_tactile(oui: bool) -> void:
+	tactile.actif = oui; tactile.oublier()
+	if oui: a_deux = SEUL; cmd.aide = true; cmd.geste = -1
+	ui.adapter()
+	if ui.voile.visible: ui.menu(ui.page)
+## Appel reçu, changement d'application : le jeu se met en pause et se tait, jusqu'au retour.
+func _notification(quoi: int) -> void:
+	if quoi in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_WINDOW_FOCUS_OUT] and tactile.actif:
+		AudioServer.set_bus_mute(0, true)
+		if not pause: basculer_pause()
+	elif quoi in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_WM_WINDOW_FOCUS_IN]:
+		AudioServer.set_bus_mute(0, false)
+
+var mesures := {n = 0, img = 0.0, pire = 0.0, script = 0.0, script_pire = 0.0}
+## F3 : temps par image et temps de script, en moyenne sur une seconde.
+func _mesurer(dt: float, script: float) -> void:
+	if Input.is_action_just_pressed("mesures"):
+		ui.l_mesures.visible = not ui.l_mesures.visible
+	var m := mesures
+	m.n += 1; m.img += dt * 1000.0; m.pire = maxf(m.pire, dt * 1000.0); m.script += script; m.script_pire = maxf(m.script_pire, script)
+	if m.img >= 1000.0:
+		if tactile.actif and m.img / m.n < 9.2: Engine.max_fps = 60 # écran à 120 images par seconde : une sur deux, régulières
+		if ui.l_mesures.visible:
+			ui.l_mesures.text = "image %.1f ms (pire %.0f) · script %.1f ms (pire %.0f) · qualité %d" % [m.img / m.n, m.pire, m.script / m.n, m.script_pire, qualite]
+			print(ui.l_mesures.text)
+		mesures = {n = 0, img = 0.0, pire = 0.0, script = 0.0, script_pire = 0.0}
+
+func _commandes_generales() -> void:
+	if Input.is_action_just_pressed("camera"):
+		vue = (vue + 1) % 3
+		if vue == 1 and s.commandes.size() > 1: # la vue rapprochée ne suit qu'une personne
+			vue = 2
+	if Input.is_action_just_pressed("ralenti") and not s.entr.is_empty():
+		ralenti = not ralenti
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and e.physical_keycode >= KEY_0 and e.physical_keycode <= KEY_9:
+		if s.commandes[0].source in ["", "c_"]:
+			geste = int(e.physical_keycode - KEY_0) - 1
+
+func _avancer(dt: float) -> void:
+	if s.phase == Regles.Phase.MENU:
+		return
+	for c in s.commandes:
+		if tactile.actif: tactile.lire(c, _lacet())
+		else: Entrees.lire(c, _lacet())
+	var apres_but: bool = s.phase == Regles.Phase.ARRET and s.rs.type == "eng" and s.rs.t < 1.6 and s.b.etat == Regles.B_FILET and (s.proces.is_empty() or s.proces.t < 0.0)
+	duel_t = duel_t + dt if not s.vs.is_empty() and s.vs.e <= DuelTir.ARME else 0.0
+	allure += (_allure_duel() - allure) * (1.0 - exp(-dt * 16.0))
+	acc += dt * (allure if not s.vs.is_empty() or allure < 0.98 else 0.3 if ralenti and not s.entr.is_empty() else 0.45 if apres_but else 1.0)
+	var n := 0
+	while acc >= Regles.DT and n < 6:
+		avant = apres
+		s.pas()
+		apres = I.prendre(s)
+		acc -= Regles.DT; n += 1
+		film.append(apres)
+		_evenements()
+	if n == 6:
+		acc = 0.0
+	if film.size() > MEMOIRE:
+		var trop := film.size() - MEMOIRE
+		film = film.slice(trop); but_a -= trop
+	if but_a > 0 and film.size() - but_a > 54 and s.entr.is_empty() and s.phase == Regles.Phase.ARRET:
+		rejeu = {i = float(maxi(0, but_a - 150)), fin = float(film.size() - 2), cote = film[but_a][I.BALLON] > 0.0}
+		ui.annoncer("Ralenti — touchez l'écran pour l'abréger" if tactile.actif else "Ralenti — passe pour l'abréger")
+	if s.phase == Regles.Phase.FIN and not pause:
+		pause = true; ui.menu("fin")
+
+## Vitesse voulue pendant un duel au tir : de l'envol jusqu'à ce que le ballon soit dans le but, arrêté ou dehors.
+func _allure_duel() -> float:
+	if s.vs.is_empty() or s.vs.e == DuelTir.ELAN or s.vs.e == DuelTir.FINI:
+		return 1.0
+	var surprise := 1.0 if not s.entr.is_empty() else lerpf(0.12, 1.0, smoothstep(0.25, 0.8, duel_t)) # en match, la vue change d'un coup : presque arrêté, le temps de s'y retrouver
+	return lerpf(0.17, 1.0, smoothstep(0.70, 1.0, DuelTir.avancement(s))) * surprise # très lent tant qu'il faut choisir ; la frappe et le vol du ballon à vitesse réelle
+
+func _evenements() -> void:
+	for e in s.sons:
+		if e == "but":
+			but_a = film.size() - 1
+			salle.secouer(s.filet.x, s.filet.y, s.filet.z)
+		son.entendre(e, s)
+	s.sons.clear()
+
+func _rejouer(dt: float) -> void:
+	var proche: float = 1.0 - clampf(absf(rejeu.i - (but_a - 30)) / 50.0, 0.0, 1.0)
+	rejeu.i += dt * 60.0 * lerpf(0.75, 0.32, proche)
+	var k := int(rejeu.i)
+	if k == but_a and not rejeu.has("filet"):
+		rejeu.filet = true
+		var f := film[but_a]
+		salle.secouer(signf(f[I.BALLON]), f[I.BALLON + 1], f[I.BALLON + 2]); son.jouer("filet", 0.5, Vector3(f[I.BALLON], 1, 0), 0.6)
+	if rejeu.i >= rejeu.fin or _abrege():
+		rejeu = {}; but_a = -1; avant = apres
+		_camera(0.0, true)
+
+func _afficher(dt: float) -> void:
+	var f := avant
+	var g := apres
+	var a := clampf(acc / Regles.DT, 0.0, 1.0)
+	if not rejeu.is_empty():
+		var k := clampi(int(rejeu.i), 0, film.size() - 2)
+		f = film[k]; g = film[k + 1]; a = fposmod(rejeu.i, 1.0)
+	var o := I.BALLON
+	var bal := Vector3(lerpf(f[o], g[o], a), lerpf(f[o + 1], g[o + 1], a), lerpf(f[o + 2], g[o + 2], a))
+	var champ := cam.get_frustum()
+	for i in I.JOUEURS:
+		_retard[i] += dt
+		if not tactile.actif or i == int(g[o + 8]) or _dans_le_cadre(g, i * I.N, champ): # sur un téléphone, seuls les joueurs du cadre sont animés
+			gens[i].maj(f, g, i * I.N, a, _retard[i], bal); _retard[i] = 0.0
+		else: gens[i].placer(f, g, i * I.N, a) # sa place reste juste : la caméra peut revenir sur lui
+	var pt := int(g[o + 8])
+	if pt >= 0 and int(g[o + 7]) == Regles.B_TENU:
+		# le ballon suit la simulation, décalé de l'écart entre la main affichée et la main calculée ; cet écart s'annule au sol
+		var m := I.MAIN
+		var fm := f if int(f[o + 8]) == pt and int(f[o + 7]) == Regles.B_TENU else g
+		var tenu := Vector3(lerpf(fm[m], g[m], a), lerpf(fm[m + 1], g[m + 1], a), lerpf(fm[m + 2], g[m + 2], a))
+		var tr := lerpf(f[I.TRAJET], g[I.TRAJET], a)
+		if not (g[I.TRAJET] > f[I.TRAJET] and f[I.TRAJET] > 0.0): # figé pendant la descente : le trajet reste une droite
+			ecart_main = gens[pt].ballon_en_main() - tenu
+		ecart = ecart_main * (1.0 - tr)
+	else:
+		ecart *= exp(-dt * 16.0)
+	ballon.position = bal + ecart
+	ballon.quaternion = Quaternion(f[o + 3], f[o + 4], f[o + 5], f[o + 6]).slerp(Quaternion(g[o + 3], g[o + 4], g[o + 5], g[o + 6]), a)
+	var pj := s.porteur()
+	var en_jeu := rejeu.is_empty() and s.phase == Regles.Phase.JEU
+	repere.visible = en_jeu and pj != null and s.commandes.all(func(c): return c.joueur != pj.id)
+	for i in 2:
+		var qui := s.commandes[i].joueur if i < s.commandes.size() else -1
+		anneaux[i].visible = en_jeu and qui >= 0
+		if qui >= 0:
+			anneaux[i].position = Vector3(gens[qui].position.x, 0.012, gens[qui].position.z)
+	viseur.visible = not s.vs.is_empty() and s.vs.e <= DuelTir.VOL and s.vs.com >= 0 and s.vs.com2 < 0 and rejeu.is_empty() # à deux face à face, il trahirait le tireur
+	if viseur.visible:
+		viseur.position = Vector3(s.dir[s.p[s.vs.q].team] * (Regles.DL - 0.06), s.vs.y, s.vs.z)
+	elif en_jeu and tactile.actif and cmd.arme and not cmd.vise_auto and cmd.joueur >= 0: # au doigt, le coin choisi se voit aussi dans le vrai but
+		var w := tactile.point_vise()
+		viseur.visible = true; viseur.position = Vector3(s.dir[cmd.team] * (Regles.DL - 0.06), w.x, w.y)
+	cible.visible = en_jeu and tactile.actif and tactile.receveur >= 0
+	if cible.visible: cible.position = Vector3(gens[tactile.receveur].position.x, 0.012, gens[tactile.receveur].position.z)
+	if prechauffe > 0: # dessinés une fois derrière le menu : leur compilation ne fera pas d'à-coup en jeu
+		prechauffe -= 1; repere.visible = true; viseur.visible = true; cible.visible = true
+		for an in anneaux: an.visible = true
+	if pj != null:
+		repere.position = Vector3(gens[pj.id].position.x, 0.012, gens[pj.id].position.z)
+	for i in I.JOUEURS:
+		for c in 2:
+			var m := gens[i].pied(c)
+			var h := maxf(0.0, m.origin.y)
+			ombres.multimesh.set_instance_transform(i * 2 + c, Transform3D(m.basis, Vector3(m.origin.x, 0.007, m.origin.z)))
+			ombres.multimesh.set_instance_color(i * 2 + c, Color(0, 0, 0, 0.6 * clampf(1.0 - h / 0.30, 0.0, 1.0)))
+	salle.refleter(gens, gens.map(func(g): return g.visible), _maillots, _shorts)
+	ambiance.maj(dt, s, rejeu.is_empty()); son.maj(dt, s, ambiance, rejeu.is_empty())
+	salle.maj(dt if dt > 0.0 or s.phase != Regles.Phase.MENU else get_process_delta_time(), ambiance); salle.afficher_score(s)
+	if _camera(dt, false): _rattraper(f, g, a, bal)
+	ui.maj(dt)
+
+## Le joueur est-il dans le cadre, à deux mètres près ? Son ombre peut y entrer avant lui.
+func _dans_le_cadre(g: PackedFloat32Array, k: int, champ: Array[Plane]) -> bool:
+	var ou := Vector3(g[k + I.X], g[k + I.Y] + 1.0, g[k + I.Z])
+	for plan in champ:
+		if plan.distance_to(ou) > 2.0: return false
+	return true
+## La vue vient de sauter : ceux qui n'étaient pas dans le cadre prennent leur pose avant d'être vus.
+func _rattraper(f: PackedFloat32Array, g: PackedFloat32Array, a: float, bal: Vector3) -> void:
+	for i in I.JOUEURS:
+		if _retard[i] > 0.0: gens[i].maj(f, g, i * I.N, a, _retard[i], bal); _retard[i] = 0.0
+
+func _lacet() -> float:
+	if vue != 1:
+		return 0.0
+	var d := cam.global_transform.basis.z
+	return atan2(d.x, d.z)
+
+## Place la caméra. Vrai si la vue a changé d'un coup.
+func _camera(dt: float, net: bool) -> bool:
+	if camera_libre:
+		return false
+	if prechauffe > 0: # au chargement, montrer chaque but : ses matériaux sont compilés avant le match
+		cam.position = Vector3(0, 6, 10); cam.fov = 60.0
+		cam.look_at(Vector3(20.0 if prechauffe % 2 else -20.0, 1.0, 0.0), Vector3.UP)
+		return true
+	var b := ballon.position if ballon.is_inside_tree() else Vector3.ZERO
+	var pos: Vector3
+	var but: Vector3
+	var fov := 28.6
+	var dedans: bool = rejeu.is_empty() and not s.vs.is_empty() and s.vs.com >= 0
+	net = net or dedans and (not immersif or s.vs.e == DuelTir.ELAN and s.vs.t < 0.05)
+	net = net or immersif and not dedans
+	immersif = dedans
+	var vue_sanction := s.sanction_vue() if rejeu.is_empty() else []
+	var gros: bool = not vue_sanction.is_empty() and vue_sanction[1] != "jaune"
+	net = net or gros != gros_plan
+	gros_plan = gros
+	if dedans: # par les yeux du tireur ; la caméra saute avec lui
+		var q := s.p[s.vs.q]
+		var d: float = s.dir[q.team]
+		var yeux := gens[q.id].tete() + Vector3(0, 0.07, 0)
+		var vers := (Vector3(d * Regles.DL, yeux.y, s.vs.z * 0.3) - yeux).normalized()
+		pos = yeux + vers * 0.17
+		but = Vector3(d * Regles.DL, lerpf(1.15, s.vs.y, 0.15), s.vs.z * 0.22); fov = 40.0
+	elif gros: # l'arbitre de face quand il se tourne vers la table, le fautif dans le champ
+		var a := gens[s.proces.arb].position
+		var o := gens[vue_sanction[0]].position
+		var vers := (Vector3(0, 0, -12.4) - Vector3(a.x, 0, a.z)).normalized()
+		var cote := vers.cross(Vector3.UP)
+		pos = a + vers * 4.8 - cote * 0.35 * (1.0 if (o - a).dot(cote) > 0.0 else -1.0)
+		if pos.z < -11.0: # trop près des bancs : la caméra recule le long de la touche
+			pos = Vector3(pos.x + (1.0 if a.x < pos.x else -1.0) * (-11.0 - pos.z), 0.0, -11.0)
+		pos.y = 1.8; but = a.lerp(o, 0.25) * Vector3(1, 0, 1) + Vector3(0, 1.42, 0); fov = 40.0
+	elif not rejeu.is_empty(): # ralenti : caméra basse, près de la surface, côté du but
+		var c := 1.0 if rejeu.cote else -1.0
+		pos = Vector3(c * 11.0, 2.3, 9.2); but = Vector3(lerpf(c * 15.0, b.x, 0.55), 1.15, b.z * 0.6); fov = 40.0
+	elif vue == 0:
+		var fx := clampf(b.x * 0.95, -15.2, 15.2)
+		if tactile.actif: # plus près, décalée vers le but attaqué : le jeu reste au-dessus des pouces
+			fx += 3.6 * clampf(b.x / 9.0, -1.0, 1.0); fov = 26.6
+		pos = Vector3(fx * 0.8, 10.6, 23.0); but = Vector3(fx, 0.0, 2.3) if tactile.actif else Vector3(fx, 1.1, -0.2)
+	elif vue == 2:
+		var fx := clampf(b.x * 0.95, -13.0, 13.0)
+		pos = Vector3(fx, 14.4, 3.2); but = Vector3(fx, 0.0, 0.3); fov = 74.0
+	else:
+		var q := s.p[cmd.joueur] if cmd.joueur >= 0 else s.porteur() if s.porteur() != null else s.p[3]
+		var d: float = s.dir[maxi(s.poss, 0)]
+		var v := Vector3(d * 20.0 - q.x, 0, -q.z * 0.5).normalized()
+		pos = Vector3(q.x, 3.4, q.z) - v * 7.2; but = Vector3(q.x, 1.3, q.z) + v * 6.0; fov = 43.0
+	var k := 1.0 if net or (not rejeu.is_empty() and not rejeu.has("cadre")) else 1.0 - exp(-dt * 3.2)
+	if not rejeu.is_empty():
+		rejeu.cadre = true
+	if dedans and not net: k = 1.0 - exp(-dt * 26.0) # elle colle au tireur, sans les secousses de la course
+	c_pos += (pos - c_pos) * k; c_but += (but - c_but) * k; c_fov += (fov - c_fov) * k
+	cam.position = c_pos; cam.fov = c_fov
+	cam.look_at(c_but, Vector3.UP)
+	return k == 1.0
+
+## Cadre la scène pour une capture de contrôle.
+func cadrer(pos: Vector3, but: Vector3, fov: float) -> void:
+	camera_libre = true
+	cam.position = pos; cam.fov = fov
+	cam.look_at(but, Vector3.UP)
+
+# ---------- qualité : 0 légère, 1 normale, 2 élevée ; baisse d'elle-même si l'image ralentit
+func _regler_qualite(n: int) -> void:
+	qualite = n
+	var v := get_viewport()
+	v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][n]
+	v.scaling_3d_scale = [0.77, 1.0, 1.0][n]
+	salle.public.alleger(n == 0)
+	salle.lampes[1].shadow_enabled = n > 0 # une seule ombre par joueur en qualité légère
+	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096][n], true)
+
+## Mesure par tranches de 180 images de jeu ; deux tranches lentes de suite, hors lancement, font baisser la qualité.
+func _surveiller(dt: float) -> void:
+	if pause:
+		_qt = 0.0; _qn = -120; _lentes = 0
+		return
+	_qn += 1
+	if _qn <= 0:
+		return
+	_qt += dt
+	if _qn >= 180:
+		_lentes = _lentes + 1 if _qt / _qn > 0.0195 else 0
+		if _lentes >= 2 and qualite > 0:
+			_regler_qualite(qualite - 1); _lentes = 0
+		elif _lentes >= 2 and tactile.actif: get_viewport().scaling_3d_scale = 0.6; _lentes = 0 # dernier recours
+		_qt = 0.0; _qn = 0

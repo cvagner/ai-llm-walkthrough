@@ -1,0 +1,7 @@
+# Moteur et modèles d'export : voir README.md pour les réinstaller
+outils/godot/
+# Versions produites par outils/exporter.sh
+livraison/
+# Fichiers générés
+jeu/.godot/
+__pycache__/
