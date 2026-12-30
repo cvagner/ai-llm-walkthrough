@@ -825,3 +825,54 @@ Le jeu a été lancé dans Chrome avec un écran de téléphone simulé de 844 �
 - **Connexion** : la page n'exige pas de HTTPS. Un essai par le Wi-Fi local devrait suffire ; le son reste à vérifier dans ce cas.
 
 La fluidité ne peut pas être mesurée ici : elle dépend du téléphone.
+
+## 17 — Lot 8, mobile : commandes tactiles à l'essai (30 décembre 2026)
+
+> commite le travail présent dans une branche dédiée. quels fichiers ?
+> Ensuite, ça sera 1A, j'ai une question concernant l'ergonomie : pour les passes, on appuie et on vise pour la direction ? pour les duels, on fait un un-contre-un avec un mouvement simulaire ?
+> 2 pixel 8a
+> 3 oui
+
+**Réponse : les lots 1 à 7 sont dans la branche `feat/handball-arena-opus-5.6`, en six commits (370 fichiers, 19 Mo). Oui aux deux questions : TIR, PASSE et DUEL se font du même geste. Le mode tactile est jouable, reste à l'essayer sur le Pixel 8a.**
+
+### Le geste : appuyer, glisser, relâcher
+
+| Bouton | En glissant | Sans glisser |
+|---|---|---|
+| **PASSE** | Un anneau jaune montre le coéquipier visé ; la passe part au relâcher. | Vers la direction du stick, sinon le plus proche. |
+| **DUEL** | Le un contre un part du côté du glissement, sans attendre le relâcher. Vers l'arrière : roulette. | Du côté du stick, sinon roulette. |
+| **TIR** | Un petit but, vu par le tireur, montre le coin ; un anneau le montre aussi dans le vrai but. | L'aide choisit le coin le plus ouvert. |
+
+En défense, un simple appui suffit : CONTACT (maintenir), CONTRE, JOUEUR, SYSTÈME. Pendant un duel au tir, l'écran entier sert à viser.
+
+Vidéo : `livraison/videos/mobile-gestes.mp4` (24 s), doigts visibles.
+
+### Fait aussi
+
+- **Menus** refaits pour le téléphone, avec une page « Comment jouer ».
+- **Plein écran** à l'horizontale dès le premier bouton touché. À la verticale, le jeu se met en pause et demande de tourner le téléphone.
+- **Appel ou changement d'application** : pause, et le son se coupe.
+- **Textures** : un second paquet, au format des téléphones, est chargé à la place de celui des ordinateurs. Le téléchargement reste d'environ 100 Mo.
+- **Image** : « Légère » au départ sur téléphone, à changer dans Réglages. Les joueurs hors du cadre ne sont pas animés.
+
+### Vérifié
+
+- 214 tests réussis sur 214, dont 20 nouveaux qui posent des doigts sur le vrai jeu.
+- Chrome réglé comme un Pixel 8a : deux pouces ensemble, plein écran et son, y compris par l'adresse Wi-Fi.
+- Vitesse, en ralentissant le processeur de l'ordinateur : 60 images par seconde à une puissance divisée par 2,5, environ 40 par 4. La puce graphique du téléphone n'est pas simulée : seul l'essai dira ce qu'il en est.
+- Navigateur sur ordinateur, inchangé : 16,7 ms par image, aucune au-dessus de 20 ms sur 479.
+
+### Limites connues
+
+- Le schwenker demande un doigt de plus : DUEL pendant que TIR est maintenu.
+- L'ailier du bas passe parfois sous les boutons.
+
+## 18 — Joueurs fantômes sur téléphone (31 décembre 2026)
+
+> testé, ça fonctionne bien. Parfois, il arrive que des personnages restent en fantome. Par exemple sur un repli adverse. Puis cela revient. Mais c'est léger.
+
+**Réponse : corrigé. Le défaut venait de l'allègement fait pour le téléphone.**
+
+- **Cause** : les joueurs hors du cadre n'étaient plus mis à jour, ni leur pose ni leur place. Quand la caméra suivait un repli, elle retombait sur un joueur resté affiché là où il n'était plus, puis il sautait à sa vraie place.
+- **Correction** : leur place est toujours à jour ; seule l'animation de leurs membres est épargnée. Les ordinateurs n'étaient pas touchés.
+- **Mesure**, sur 100 secondes de jeu avec replis : 307 affichages à plus de 50 cm de leur place avant, jusqu'à 21,6 m ; aucun après. Un nouveau test le surveille.

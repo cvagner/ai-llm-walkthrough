@@ -2,7 +2,7 @@
 
 Un match de handball à 7 en 3D, fait avec [Godot 4.8](https://godotengine.org). Suite de la [version Fable 5.2](../fable-5.2) : mêmes règles et mêmes combinaisons, avec des personnages détaillés, des déplacements issus de captures de mouvement et une version native.
 
-**État : sept lots sont livrés, lumière comprise ; le mobile suivra.** Le suivi est dans [ECHANGES.md](ECHANGES.md).
+**État : les huit lots sont livrés, mode mobile compris.** Le suivi est dans [ECHANGES.md](ECHANGES.md).
 
 ## Jouer
 
@@ -17,7 +17,11 @@ Les deux versions sont produites dans `livraison/`, qui n'est pas suivi par git 
 
   Puis ouvrir <http://127.0.0.1:8791/>.
 
+- **Téléphone ou tablette** : `outils/essai-telephone.sh` ouvre la version navigateur aux appareils du même Wi-Fi et affiche l'adresse à taper. Ctrl+C l'arrête. Environ 100 Mo à charger la première fois.
+
 On joue seul, ou à deux (face à face ou dans la même équipe), au clavier et à la manette ou avec deux manettes. Les commandes sont listées à l'accueil et dans le menu de pause. N coupe et rétablit le son, F3 affiche les temps de calcul.
+
+**Au doigt** : un téléphone affiche les commandes tactiles de lui-même. Le pouce gauche déplace. À droite, TIR, PASSE et DUEL se font du même geste : appuyer, glisser vers la direction voulue, relâcher. Le détail est dans « Comment jouer », à l'accueil. Une touche du clavier ou un bouton de manette efface les boutons.
 
 **Duel au tir** : de temps en temps, sur un tir à 6 m, la vue passe dans les yeux du tireur, au ralenti. Tenir une direction, ou une diagonale pour un coin. À deux face à face, le second joueur tient la direction où le gardien plonge. Se règle à l'accueil et se travaille dans le menu Entraînement.
 
@@ -42,6 +46,7 @@ jeu/tests/lancer.sh         # tests des règles, des gestes, des taux de réussi
 | `jeu/sim/` | Simulation : règles, ballon, tactique, gestes de tir (`gestes.gd`), duels décrits appui par appui (`duels.gd`), jeu sans ballon (`appels.gd`) et duel au tir (`duel_tir.gd`). Pas fixe de 1/60 s, sans lien avec l'affichage ; une même graine redonne le même match. |
 | `jeu/vue/` | Personnages, salle, public (`public.gd`), humeur de la salle (`ambiance.gd`), sons (`son.gd`) et matériaux. |
 | `jeu/jeu.gd`, `affichage.gd`, `entrees.gd` | Boucle de jeu, caméras et ralentis ; score et menus ; clavier, souris et manettes. |
+| `jeu/tactile.gd`, `menu_tactile.gd` | Commandes et menus pour les doigts. |
 | `jeu/tests/` | Tests des règles et de l'interface ; scènes de capture et de mesure. |
 | `outils/fabrique/` | Fabrication à partir des sources ci-dessous : personnages, tenues et allures (étapes 0 à 6), public et bancs (7 et 8), sons (9). |
 
