@@ -38,6 +38,7 @@ var geste: int:            ## geste de tir choisi par la première personne
 var ligne: PartieEnLigne   ## match à deux machines ; nul : tout se passe ici
 var salon := Salon.new()
 var _fige := 0.0           ## temps passé à attendre l'autre machine
+var _pause_voulue := false ## la pause précédait la perte de l'autre joueur
 var ralenti := false
 var prechauffe := 8        ## images pendant lesquelles tout est dessiné, pour compiler les matériaux
 var film: Array[PackedFloat32Array] = []
@@ -173,9 +174,10 @@ func _suivre_ligne() -> void:
 	var fini := s.phase == Regles.Phase.FIN
 	if ligne.perdue() or ligne.ecart >= 0:
 		if fini and ui.page != "fin_seul": ui.menu("fin_seul")
-		elif not fini and ui.page != "perdue": pause = true; ui.menu("perdue")
+		elif not fini and ui.page != "perdue": _pause_voulue = pause; pause = true; ui.menu("perdue")
 	elif ui.page == "perdue": # l'autre est revenu
-		pause = false; ui.fermer_menu(); ui.page = ""
+		pause = _pause_voulue; ui.fermer_menu(); ui.page = ""
+		if pause: ui.menu("pause")
 	elif fini and ligne.revanche and ligne.sa_revanche:
 		ligne.manche += 1; commencer_ligne(ligne)
 	ligne.en_pause = pause and s.phase != Regles.Phase.FIN

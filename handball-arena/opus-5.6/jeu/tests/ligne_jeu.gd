@@ -74,6 +74,12 @@ func _ready() -> void:
 	noter("silence prolongé : on propose de finir seul", await jusque(func(): return jeu.ui.page == "perdue" and boutons().has("Finir contre l'ordinateur"), 2.0) and jeu.ui.titre_perdue().contains("NE RÉPOND PLUS") and p.rapport().contains("silence"), p.rapport())
 	tourne = true
 	noter("l'autre revient : le match reprend seul", await jusque(func(): return not jeu.pause and not jeu.ui.voile.visible, 2.0) and await jusque(accord, 5.0))
+	Input.action_press("pause"); await get_tree().process_frame; await get_tree().process_frame; Input.action_release("pause")
+	tourne = false
+	await jusque(func(): return jeu.ui.page == "perdue", 3.0)
+	tourne = true
+	noter("j'étais en pause quand l'autre s'est tu : à son retour, j'y suis encore", await jusque(func(): return jeu.ui.page == "pause", 2.0) and jeu.pause and boutons().has("Reprendre"))
+	appuyer("Reprendre")
 	m.p.absenter(true); m.jouer(Time.get_ticks_usec() / 1000.0); tourne = false # une dernière image passe encore
 	noter("page de l'autre en arrière-plan : on le dit", await jusque(func(): return jeu.ui.l_attente.text.contains("quitté l'écran") and jeu.ui.p_attente.visible, 1.5))
 	noter("et on l'attend plus longtemps", not await jusque(func(): return jeu.ui.page == "perdue", 2.0))
