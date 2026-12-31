@@ -10,7 +10,7 @@ Un match de handball à 7 en 3D, fait avec [Godot 4.8](https://godotengine.org).
 
 ## Jouer
 
-**Dans le navigateur** : <https://cvagner.github.io/ai-llm-walkthrough/handball-arena/opus-5.6/>, sur ordinateur ou téléphone. Environ 45 Mo à charger la première fois.
+**Dans le navigateur** : <https://cvagner.github.io/ai-llm-walkthrough/handball-arena/opus-5.6/>, sur ordinateur ou téléphone. Environ 45 Mo à charger la première fois ; un écran d'attente indique l'étape en cours et l'avancement.
 
 Les deux versions sont produites dans `livraison/`, qui n'est pas suivi par git (voir « Produire les deux versions »).
 
@@ -92,6 +92,12 @@ outils/exporter.sh          # les deux versions ; « linux » ou « web » pour 
 jeu/tests/lancer.sh         # tests des règles, des gestes, des taux de réussite, de l'interface et de la salle
 ```
 
+Les images de l'écran de chargement sont prises dans le jeu. Pour les refaire après un changement visible des joueurs ou de la salle :
+
+```bash
+outils/godot/godot --path jeu --resolution 1600x900 res://tests/affiches.tscn -- "$PWD/jeu/export"
+```
+
 ## Publier
 
 Chaque fusion dans `main` qui touche au jeu l'exporte et le publie sur GitHub Pages ([handball-arena-pages.yml](../../.github/workflows/handball-arena-pages.yml)). On peut aussi lancer la publication à la main, depuis l'onglet Actions. Il faut avoir choisi une fois « GitHub Actions » dans Settings > Pages > Source.
@@ -151,7 +157,8 @@ La simulation n'accède ni à l'écran, ni au clavier, ni au réseau : elle lit 
 | `jeu/jeu.gd`, `affichage.gd`, `entrees.gd` | Boucle de jeu, caméras et ralentis ; score et menus ; clavier, souris et manettes. |
 | `jeu/tactile.gd`, `menu_tactile.gd` | Commandes et menus pour les doigts. |
 | `jeu/ligne/` | Match à deux appareils : échange des commandes pas par pas (`partie.gd`), codes d'invitation (`code_partie.gd`), connexion WebRTC (`liaison.gd`), fenêtre des codes (`salon.gd`), connexion dégradée pour les essais (`fil_lent.gd`, avec `?retard=30,25,2` dans l'adresse : ms, irrégularité, % de pertes). |
-| `jeu/tests/` | Tests des règles, de l'interface et du jeu en ligne ; scènes de capture et de mesure. |
+| `jeu/export/`, `jeu/attente.gd` | Écran de chargement du navigateur : page, images, et annonce de chaque étape par le jeu pendant son démarrage. |
+| `jeu/tests/` | Tests des règles, de l'interface et du jeu en ligne ; scènes de capture et de mesure ; images de l'écran de chargement (`affiches.gd`). |
 | `outils/fabrique/` | Fabrication à partir des sources ci-dessous : personnages, tenues et allures (étapes 0 à 6), public et bancs (7 et 8), sons (9). |
 
 ## Sources

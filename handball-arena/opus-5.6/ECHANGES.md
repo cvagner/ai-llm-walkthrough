@@ -964,3 +964,19 @@ Vidéo : `livraison/videos/en-ligne-deux-ecrans.mp4` (20 s), les deux écrans c�
 > oui, commite et pousse sur main
 
 **Réponse : fait.** GitHub trace les flèches autrement que l'aperçu local : elles traversaient le titre d'une zone du second schéma. Cette zone est retirée, et le rendu est contrôlé avec le moteur de GitHub.
+
+> Le chargement initial est long sur mobile notamment. Peux tu ajouter un texte qui explique ce qui est fait avec la progression ? Ainsi que quelques captures intéressantes (gros plan d'un contre un, d'un shoot, d'un arrêt et de l'arbitre qui met un 2 minutes par exemple) ?
+
+> s'il en faut une dernière : le public
+
+**Réponse : un écran de chargement, avec l'étape en cours, l'avancement et cinq images du jeu.**
+
+- **Étapes** : téléchargement (70 % de la barre), mise en route du moteur, puis salle, public, bancs, joueurs et arbitres, sons et menus. C'est le jeu qui annonce chacune au moment où il la commence.
+- **Images** : un contre un, tir en suspension, arrêt, deux minutes, public. Elles sont prises dans de vrais matchs, pèsent 700 ko en tout et s'affichent avant le reste.
+- **Attente** : après le téléchargement, la page restait figée 8 à 12 secondes d'un bloc. Le démarrage est découpé, et les images continuent de défiler. La durée totale ne change pas.
+- **En cas d'échec** : un message en français et un bouton « Réessayer », au lieu d'un texte en anglais.
+- **Essais** : Chrome (ordinateur, téléphone simulé dans les deux sens), Firefox, invitation en ligne ouverte par le lien, réseau coupé, passage dans une autre application. 267 tests réussis sur 267.
+
+> oui, commite et pousse sur main
+
+**Réponse : commité et poussé sur `main`.**
