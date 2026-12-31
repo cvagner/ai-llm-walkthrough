@@ -891,3 +891,13 @@ Vidéo : `livraison/videos/mobile-gestes.mp4` (24 s), doigts visibles.
 - Automatisation dans `.github/workflows/handball-arena-pages.yml` et lien dans le README principal : deux changements hors de `opus-5.6`, acceptés.
 - Le moteur est téléchargé depuis la page officielle de Godot et son empreinte est contrôlée ; il n'entre pas dans git.
 - Le serveur d'essai par Wi-Fi est arrêté.
+
+> ubuntu-24.04 dans github actions : pas plus récent ?
+
+**Réponse : si.** L'export passe à Ubuntu 26.04, l'image que GitHub donne à `ubuntu-latest`, après un essai complet dans un conteneur vierge.
+
+> […]/Capture vidéo du 2026-12-31 00-49-18.mp4 couper 36 à 42 sec, gif animé pour les 2 readme.
+
+> retire une seconde au début pour alléger
+
+**Réponse : `handball-arena.gif`** (5 s, 600 × 376, 6,0 Mo), tiré de ta capture : le ralenti du but.

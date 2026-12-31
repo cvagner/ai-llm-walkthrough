@@ -1,5 +1,7 @@
 # Handball Arena — version Claude Opus 5.6
 
+![Handball Arena](handball-arena.gif)
+
 Un match de handball à 7 en 3D, fait avec [Godot 4.8](https://godotengine.org). Suite de la [version Fable 5.2](../fable-5.2) : mêmes règles et mêmes combinaisons, avec des personnages détaillés, des déplacements issus de captures de mouvement et une version native.
 
 **État : les huit lots sont livrés, mode mobile compris.** Le suivi est dans [ECHANGES.md](ECHANGES.md).
