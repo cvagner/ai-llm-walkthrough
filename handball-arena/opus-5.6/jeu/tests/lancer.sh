@@ -8,6 +8,11 @@ groupes=(dribble surface jets engagement ballon sanctions jeu relance corps ryth
 for g in "${groupes[@]}"; do
   timeout 110 "$godot" --headless --path "$jeu" --script res://tests/regles.gd -- "$g" >"$tmp/$g" 2>&1 </dev/null &
 done
+lignes=(codes bonne mobile mauvaise ensemble)
+for g in "${lignes[@]}"; do
+  timeout 110 "$godot" --headless --path "$jeu" --script res://tests/ligne.gd -- "$g" >"$tmp/ligne_$g" 2>&1 </dev/null &
+done
+timeout 110 "$godot" --headless --path "$jeu" res://tests/ligne_jeu.tscn >"$tmp/ligne_jeu" 2>&1 </dev/null &
 timeout 110 "$godot" --headless --path "$jeu" res://tests/parcours.tscn >"$tmp/interface" 2>&1 </dev/null &
 timeout 110 "$godot" --headless --path "$jeu" res://tests/deux.tscn >"$tmp/deux" 2>&1 </dev/null &
 timeout 110 "$godot" --headless --path "$jeu" res://tests/main_ballon.tscn >"$tmp/affichage" 2>&1 </dev/null &
@@ -19,7 +24,7 @@ timeout 110 "$godot" --headless --path "$jeu" res://tests/face.tscn -- personne 
 timeout 110 "$godot" --headless --path "$jeu" res://tests/semelles.tscn -- 5 2 1 110 >"$tmp/semelles1" 2>&1 </dev/null &
 timeout 110 "$godot" --headless --path "$jeu" res://tests/semelles.tscn -- 1 1 0 110 >"$tmp/semelles0" 2>&1 </dev/null &
 wait
-groupes+=(interface tactile deux affichage gestes salle face personne semelles1 semelles0)
+groupes+=(interface tactile deux affichage gestes salle face personne semelles1 semelles0 ligne_jeu "${lignes[@]/#/ligne_}")
 rapport="$tmp/rapport"
 { printf '# Tests des règles\n\n| Test | Règle | Résultat | Détail |\n|---|---|---|---|\n'
   for g in "${groupes[@]}"; do
