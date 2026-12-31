@@ -29,6 +29,8 @@ var l_passif: PanelContainer
 var l_excl: Label
 var bords: Array[Dictionary] = [] ## tableau de bord de chaque personne : barre, pas, temps, geste, force, mode
 var l_mesures: Label
+var l_attente: Label
+var p_attente: PanelContainer ## match en ligne : pourquoi l'image est arrêtée
 var info_t := 0.0
 var annonce_n := 0
 var duree := 300.0
@@ -101,6 +103,9 @@ func brancher(j: Node3D) -> void:
 	_ancrer(p_msg, true, 96)
 	l_passif = _panneau(_boite(Color("ffc53d"), 4, Vector2(14, 2)), _texte("JEU PASSIF — geste d'avertissement", 19, gras, Color("111111"))); l_passif.visible = false
 	_ancrer(l_passif, true, 152)
+	l_attente = _texte("", 30, gras, FOND)
+	p_attente = _panneau(_boite(Color("ffc53d"), 6, Vector2(26, 8)), l_attente); p_attente.visible = false
+	_ancrer(p_attente, true, 210)
 	l_info = _texte("", 21)
 	var si := _boite(Color(NUIT, 0.93), 4, Vector2(18, 5))
 	si.border_width_left = 5; si.border_color = TURQ
@@ -149,6 +154,10 @@ func _bord(teinte: Color) -> Dictionary:
 func annoncer(t: String) -> void:
 	l_info.text = t; info_t = 4.0
 
+func attendre(t: String) -> void:
+	p_attente.visible = t != ""
+	if t != "": _ecrire(l_attente, t)
+
 func _ecrire(l: Label, t: String) -> void:
 	if l.text != t:
 		l.text = t
@@ -178,10 +187,10 @@ func maj(dt: float) -> void:
 			ex.append("%s n° %d exclu, %s" % [s.nom_equipe(s.p[i].team), s.p[i].num, "retour après la prochaine attaque" if s.p[i].exclu == 1 else "retour à la fin de cette attaque"])
 	_ecrire(l_excl, "   ".join(ex))
 	var h := s.porteur()
-	var deux := s.commandes.size() > 1
+	var deux: bool = s.commandes.size() > 1 and jeu.ligne == null
 	for k2 in 2:
 		var b := bords[k2]
-		b.barre.visible = k2 < s.commandes.size() and (not s.auto or not s.entr.is_empty())
+		b.barre.visible = k2 < s.commandes.size() and (jeu.ligne == null or s.commandes[k2] == jeu.cmd) and (not s.auto or not s.entr.is_empty())
 		if not b.barre.visible:
 			continue
 		var c := s.commandes[k2]
@@ -237,7 +246,7 @@ func menu(type: String) -> void:
 	var s: Simulation = jeu.s
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 9)
-	v.add_child(_texte({accueil = "HANDBALL ARENA", entrainement = "ENTRAÎNEMENT", pause = "PAUSE", fin = "FIN DU MATCH"}[type], 44, gras))
+	v.add_child(_texte({accueil = "HANDBALL ARENA", entrainement = "ENTRAÎNEMENT", pause = "PAUSE", fin = "FIN DU MATCH", fin_seul = "FIN DU MATCH", ligne = "JOUER EN LIGNE", perdue = titre_perdue()}[type], 44, gras))
 	var trait_ := ColorRect.new()
 	trait_.color = TURQ; trait_.custom_minimum_size = Vector2(72, 5); trait_.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.add_child(trait_)
@@ -255,7 +264,7 @@ func menu(type: String) -> void:
 		var manque: int = jeu.manettes_manquantes()
 		premier = _bouton("Jouer", func(): if jeu.manettes_manquantes() == 0: jeu.jouer(false, duree), true)
 		premier.disabled = manque > 0; premier.modulate.a = 0.45 if manque > 0 else 1.0
-		_rang(v, "Match — " + ["Hérons (vous) contre Atlas", "Hérons (joueur 1) contre Atlas (joueur 2)", "Hérons (joueurs 1 et 2) contre Atlas"][jeu.a_deux], [premier, _bouton("Match d'exhibition", func(): jeu.jouer(true, duree), true), _bouton("Entraînement", func(): menu("entrainement"), true)])
+		_rang(v, "Match — " + ["Hérons (vous) contre Atlas", "Hérons (joueur 1) contre Atlas (joueur 2)", "Hérons (joueurs 1 et 2) contre Atlas"][jeu.a_deux], [premier, _bouton("Match d'exhibition", func(): jeu.jouer(true, duree), true), _bouton("Entraînement", func(): menu("entrainement"), true)] + ([_bouton("Jouer en ligne", func(): menu("ligne"), true)] if Salon.possible() else []))
 		_rang(v, "Joueurs", gens)
 		if jeu.a_deux != jeu.SEUL:
 			_rang(v, "Commandes — joueur 1 : %s, joueur 2 : %s" % (["manette 1", "manette 2"] if jeu.deux_manettes else ["clavier", "manette"]), appareils)
@@ -271,6 +280,11 @@ func menu(type: String) -> void:
 			defs.append(_bouton(Terrain.NOMS_DEF[i], func(): s.def_sys[1] = i; menu("accueil"), false, s.def_sys[1] == i))
 		_rang(v, "Défense adverse", defs)
 		_rang(v, "Son", _sons(type))
+	elif type == "ligne":
+		premier = _bouton("Face à face", func(): creer_ligne(false), true)
+		v.add_child(_texte(AIDE_LIGNE, 20, moyen))
+		_rang(v, "Créer une partie — " + reglages_ligne(), [premier, _bouton("Même équipe, contre l'ordinateur", func(): creer_ligne(true), true)])
+		_rang(v, "", [_bouton("J'ai reçu une invitation", func(): jeu.salon.coller()), _bouton("Retour", func(): menu("accueil"))])
 	elif type == "entrainement":
 		premier = _bouton("Retour", func(): menu("accueil"), true)
 		_rang(v, "", [premier])
@@ -293,14 +307,18 @@ func menu(type: String) -> void:
 			appels.append(_bouton(Appels.NOMS[i], func(): jeu.entrainer("appel", i)))
 		_rang(v, "Sans ballon", appels)
 	else:
-		if type == "fin":
+		if type in ["fin", "fin_seul"]:
 			v.add_child(_texte("HÉRONS %d – %d ATLAS" % [s.score[0], s.score[1]], 34, gras, CLAIR))
-			premier = _bouton("Rejouer", func(): jeu.jouer(s.auto, duree), true)
+			premier = _bouton(texte_rejouer(), jeu.rejouer, true)
+			if type == "fin_seul": premier.disabled = true; premier.modulate.a = 0.45
+		elif type == "perdue":
+			premier = _bouton("Finir contre l'ordinateur", jeu.finir_seul, true)
+			v.add_child(_texte(detail_perdue(), 19, moyen))
 		else:
 			if s.commandes.size() > 1 and jeu.manettes_manquantes() > 0:
 				v.add_child(_texte("Manette débranchée : rebranchez-la pour reprendre à deux.", 19, demi, Color("ffc53d")))
 			premier = _bouton("Reprendre", func(): jeu.pause = false; fermer_menu(), true)
-		_rang(v, "", [premier, _bouton("Menu principal", func(): s.phase = Regles.Phase.MENU; s.entr = {}; jeu.rejeu = {}; menu("accueil"))])
+		_rang(v, "", [premier, _bouton("Menu principal", jeu.quitter)])
 		_rang(v, "Son", _sons(type))
 	v.add_child(_commandes())
 	if type == "accueil":
@@ -311,8 +329,23 @@ func menu(type: String) -> void:
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(v)
-	_poser_menu(sc, Rect2(0.17, 0.05, 0.66, 0.61 if type in ["pause", "fin"] else 0.90), Vector2(32, 24))
+	_poser_menu(sc, Rect2(0.17, 0.05, 0.66, 0.61 if type in ["pause", "fin", "fin_seul", "perdue", "ligne"] else 0.90), Vector2(32, 24))
 	premier.grab_focus.call_deferred()
+
+# ---------- match en ligne : textes communs aux deux menus
+const AIDE_LIGNE := "À deux, chacun sur son appareil. Vous envoyez un lien par messagerie, l'autre joueur vous renvoie un code à coller, et le match commence."
+func creer_ligne(ensemble: bool) -> void:
+	jeu.salon.creer(ensemble, duree, jeu.duels, jeu.s.def_sys[1])
+func reglages_ligne() -> String:
+	return "2 × %d min, duels au tir : %s" % [roundi(duree / 60.0), "avec" if jeu.duels else "sans"]
+func titre_perdue() -> String:
+	if jeu.ligne == null: return ""
+	return "L'AUTRE JOUEUR EST PARTI" if jeu.ligne.parti else "LES DEUX JEUX NE CONCORDENT PLUS" if jeu.ligne.ecart >= 0 else "L'AUTRE JOUEUR NE RÉPOND PLUS" if jeu.ligne.fil.ouverte() else "CONNEXION PERDUE"
+func detail_perdue() -> String:
+	return ("Le match reprendra tout seul si l'autre joueur revient.\n" if jeu.ligne.ecart < 0 and not jeu.ligne.parti and jeu.ligne.fil.ouverte() else "") + jeu.ligne.rapport()
+func texte_rejouer() -> String:
+	if jeu.ligne == null: return "Rejouer"
+	return "L'autre joueur est parti" if page == "fin_seul" else "En attente de l'autre joueur…" if jeu.ligne.revanche else "Rejouer"
 
 ## Pose le menu dans son cadre ; r : part de l'écran occupée.
 func _poser_menu(contenu: Control, r: Rect2, marge: Vector2) -> void:

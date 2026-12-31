@@ -48,25 +48,37 @@ static func construire(ui: Affichage, type: String) -> Control:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 9 if type == "reglages" else 18); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var tete := HBoxContainer.new()
-	var titre := ui._texte({accueil = "HANDBALL ARENA", entrainement = "ENTRAÎNEMENT", pause = "PAUSE", fin = "FIN DU MATCH", reglages = "RÉGLAGES", aide = "COMMENT JOUER"}[type], 46, ui.gras)
+	var titre := ui._texte({accueil = "HANDBALL ARENA", entrainement = "ENTRAÎNEMENT", pause = "PAUSE", fin = "FIN DU MATCH", fin_seul = "FIN DU MATCH", ligne = "JOUER EN LIGNE", perdue = ui.titre_perdue(), reglages = "RÉGLAGES", aide = "COMMENT JOUER"}[type], 46, ui.gras)
 	titre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tete.add_child(titre)
-	if type in ["entrainement", "reglages", "aide"]: tete.add_child(_gros(ui, "Retour", func(): ui.menu("accueil" if accueil else "pause")))
+	if type in ["entrainement", "reglages", "aide", "ligne"]: tete.add_child(_gros(ui, "Retour", func(): ui.menu("accueil" if accueil else "pause")))
 	var suite := [_gros(ui, "Réglages", func(): ui.menu("reglages")), _gros(ui, "Comment jouer", func(): ui.menu("aide"))]
-	var principal := func(): s.phase = Regles.Phase.MENU; s.entr = {}; jeu.rejeu = {}; ui.menu("accueil")
+	var principal: Callable = jeu.quitter
 	match type:
 		"accueil":
 			v.add_child(ui._texte("Hérons (vous) contre Atlas", 28, ui.moyen, Color("c7d0dd")))
 			v.add_child(_large([_gros(ui, "Jouer", func(): jeu.jouer(false, ui.duree), true), _gros(ui, "Match d'exhibition", func(): jeu.jouer(true, ui.duree), true), _gros(ui, "Entraînement", func(): ui.menu("entrainement"), true)], 190.0))
-			v.add_child(_large(suite, 110.0))
+			v.add_child(_large(([_gros(ui, "Jouer en ligne", func(): ui.menu("ligne"))] if Salon.possible() else []) + suite, 110.0))
 			v.add_child(ui._texte("Match de 2 × %d min  ·  défense adverse %s  ·  duels au tir : %s" % [roundi(ui.duree / 60.0), Terrain.NOMS_DEF[s.def_sys[1]], "avec" if jeu.duels else "sans"], 24, ui.moyen, Color("c7d0dd")))
 		"pause":
 			v.add_child(_large([_gros(ui, "Reprendre", func(): jeu.basculer_pause(), true), _gros(ui, "Menu principal", principal)], 190.0))
-			var plus := [_gros(ui, "Ralenti : %s" % ("oui" if jeu.ralenti else "non"), func(): jeu.ralenti = not jeu.ralenti; ui.menu("pause"))] if not s.entr.is_empty() else [] if s.auto else [_gros(ui, "Temps mort", func(): jeu.cmd.temps_mort = true; jeu.basculer_pause())]
+			var plus := [_gros(ui, "Ralenti : %s" % ("oui" if jeu.ralenti else "non"), func(): jeu.ralenti = not jeu.ralenti; ui.menu("pause"))] if not s.entr.is_empty() else [] if s.auto else [_gros(ui, "Temps mort", func(): jeu.entree().temps_mort = true; jeu.basculer_pause())]
 			v.add_child(_large(plus + suite, 110.0))
-		"fin":
+		"ligne":
+			var l := ui._texte(Affichage.AIDE_LIGNE, 26, ui.moyen)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			v.add_child(l)
+			v.add_child(_large([_gros(ui, "Face à face", func(): ui.creer_ligne(false), true), _gros(ui, "Même équipe,\ncontre l'ordinateur", func(): ui.creer_ligne(true), true)], 170.0))
+			v.add_child(_large([_gros(ui, "J'ai reçu une invitation", func(): jeu.salon.coller())], 90.0))
+			v.add_child(ui._texte(ui.reglages_ligne(), 24, ui.moyen, Color("c7d0dd")))
+		"perdue":
+			var l := ui._texte(ui.detail_perdue(), 24, ui.moyen)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			v.add_child(l)
+			v.add_child(_large([_gros(ui, "Finir contre l'ordinateur", jeu.finir_seul, true), _gros(ui, "Menu principal", principal)], 190.0))
+		"fin", "fin_seul":
 			v.add_child(ui._texte("HÉRONS %d – %d ATLAS" % [s.score[0], s.score[1]], 44, ui.gras, Affichage.CLAIR))
-			v.add_child(_large([_gros(ui, "Rejouer", func(): jeu.jouer(s.auto, ui.duree), true), _gros(ui, "Menu principal", principal)], 190.0))
+			v.add_child(_large([_gros(ui, ui.texte_rejouer(), jeu.rejouer, true), _gros(ui, "Menu principal", principal)], 190.0))
 		"reglages":
 			if accueil:
 				var durees := [120.0, 300.0, 600.0, 1800.0]

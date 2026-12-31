@@ -33,8 +33,11 @@ var pause := true
 var vue := 0               ## caméra : 0 retransmission, 1 rapprochée, 2 tactique
 var camera_libre := false  ## placée par un script de contrôle
 var geste: int:            ## geste de tir choisi par la première personne
-	get: return cmd.geste
-	set(v): cmd.geste = v
+	get: return entree().geste
+	set(v): entree().geste = v
+var ligne: PartieEnLigne   ## match à deux machines ; nul : tout se passe ici
+var salon := Salon.new()
+var _fige := 0.0           ## temps passé à attendre l'autre machine
 var ralenti := false
 var prechauffe := 8        ## images pendant lesquelles tout est dessiné, pour compiler les matériaux
 var film: Array[PackedFloat32Array] = []
@@ -124,6 +127,7 @@ func _ready() -> void:
 	if Tactile.telephone(): passer_au_tactile(true)
 	_camera(0.0, true)
 	ui.menu("accueil")
+	add_child(salon); salon.brancher(self)
 
 # ---------- lancement, appelé par les menus et les scripts de contrôle
 func jouer(auto: bool, duree: float, graine := -1) -> void:
@@ -150,6 +154,49 @@ func _manette_changee(_appareil: int, branchee: bool) -> void:
 	elif not branchee and s.commandes.size() > 1 and manettes_manquantes() > 0 and s.phase != Regles.Phase.FIN:
 		pause = true; ui.menu("pause")
 
+# ---------- match à deux machines
+## Ce que remplissent les appareils : en ligne, une saisie qui part aussi vers l'autre machine ; sinon, directement la commande lue par la simulation.
+func entree() -> Commande:
+	return ligne.saisie if ligne != null else cmd
+## Simulation et commandes neuves : rien d'un match précédent ne doit rendre les deux machines différentes.
+func commencer_ligne(p: PartieEnLigne) -> void:
+	var aide := cmd.aide
+	ligne = p; a_deux = SEUL; _fige = 0.0
+	s = Simulation.new(); cmd = Commande.new(); cmd2 = Commande.new()
+	s.commandes.assign([cmd, cmd2] if p.moi == 0 else [cmd2, cmd])
+	s.commandes[1].team = 0 if p.reglages.ensemble else 1
+	s.def_sys = [0, p.reglages.defense]
+	s.debuter(p.graine(), p.reglages.duree); s.preparer_duels(p.reglages.duels, p.graine())
+	p.commencer(s); p.saisie.aide = aide; cmd.aide = aide
+	_lancer(0)
+func _suivre_ligne() -> void:
+	var fini := s.phase == Regles.Phase.FIN
+	if ligne.perdue() or ligne.ecart >= 0:
+		if fini and ui.page != "fin_seul": ui.menu("fin_seul")
+		elif not fini and ui.page != "perdue": pause = true; ui.menu("perdue")
+	elif ui.page == "perdue": # l'autre est revenu
+		pause = false; ui.fermer_menu(); ui.page = ""
+	elif fini and ligne.revanche and ligne.sa_revanche:
+		ligne.manche += 1; commencer_ligne(ligne)
+	ligne.en_pause = pause and s.phase != Regles.Phase.FIN
+	ui.attendre("" if pause else "L'autre joueur a quitté l'écran du jeu" if ligne.son_absence and _fige > 0.6 else "L'autre joueur a mis le match en pause" if ligne.sa_pause else "En attente de l'autre joueur…" if _fige > 0.6 else "")
+## L'autre personne est partie : l'ordinateur joue à sa place.
+func finir_seul() -> void:
+	ligne = null; salon.raccrocher(); ui.attendre("")
+	for c in s.commandes: c.arme = false; c.vider()
+	s.commandes.assign([cmd]); s.vs = {}
+	pause = false; ui.fermer_menu()
+func rejouer() -> void:
+	if ligne == null: jouer(s.auto, ui.duree)
+	else: ligne.revanche = true; ui.menu("fin")
+## Retour au menu principal, d'où que l'on vienne.
+func quitter() -> void:
+	if ligne != null:
+		ligne.quitter(); ligne = null; salon.raccrocher(); ui.attendre("")
+		s.commandes.assign([cmd]); s.vs = {}
+	s.phase = Regles.Phase.MENU; s.entr = {}; rejeu = {}
+	ui.menu("accueil")
+
 func entrainer(kind: String, a: int, vi := 0) -> void:
 	_asseoir(true)
 	s.preparer_duels(false, 0); s.entrainer(kind, a, vi)
@@ -174,13 +221,18 @@ func _image(dt: float) -> void:
 		ui.annoncer("Son coupé" if son.niveau == 0 else "Son rétabli")
 	if Input.is_action_just_pressed("pause"): basculer_pause()
 	if tactile.actif and not pause and get_window().size.x < get_window().size.y: basculer_pause() # tenu à la verticale
+	if ligne != null:
+		ligne.recevoir(); _suivre_ligne()
 	if not pause:
 		_commandes_generales()
-		if gros_plan and _abrege(): s.abreger_sanction()
+		if gros_plan and _abrege():
+			if ligne != null: ligne.abreger = true
+			else: s.abreger_sanction()
 		if rejeu.is_empty():
 			_avancer(dt)
 		else:
 			_rejouer(dt)
+	if ligne != null: ligne.envoyer()
 	tactile.touche = false; tactile.maj()
 	_afficher(dt if not pause else 0.0)
 	_surveiller(dt)
@@ -198,7 +250,7 @@ func _abrege() -> bool:
 ## Affichage pour les doigts ou pour le clavier et les manettes. Un téléphone commence avec le premier ; toucher l'écran ou appuyer sur une touche fait changer.
 func passer_au_tactile(oui: bool) -> void:
 	tactile.actif = oui; tactile.oublier()
-	if oui: a_deux = SEUL; cmd.aide = true; cmd.geste = -1
+	if oui: a_deux = SEUL; entree().aide = true; entree().geste = -1
 	ui.adapter()
 	if ui.voile.visible: ui.menu(ui.page)
 ## Appel reçu, changement d'application : le jeu se met en pause et se tait, jusqu'au retour.
@@ -219,14 +271,14 @@ func _mesurer(dt: float, script: float) -> void:
 	if m.img >= 1000.0:
 		if tactile.actif and m.img / m.n < 9.2: Engine.max_fps = 60 # écran à 120 images par seconde : une sur deux, régulières
 		if ui.l_mesures.visible:
-			ui.l_mesures.text = "image %.1f ms (pire %.0f) · script %.1f ms (pire %.0f) · qualité %d" % [m.img / m.n, m.pire, m.script / m.n, m.script_pire, qualite]
+			ui.l_mesures.text = "image %.1f ms (pire %.0f) · script %.1f ms (pire %.0f) · qualité %d" % [m.img / m.n, m.pire, m.script / m.n, m.script_pire, qualite] + (" · " + ligne.bilan() if ligne != null else "")
 			print(ui.l_mesures.text)
 		mesures = {n = 0, img = 0.0, pire = 0.0, script = 0.0, script_pire = 0.0}
 
 func _commandes_generales() -> void:
 	if Input.is_action_just_pressed("camera"):
 		vue = (vue + 1) % 3
-		if vue == 1 and s.commandes.size() > 1: # la vue rapprochée ne suit qu'une personne
+		if vue == 1 and s.commandes.size() > 1 and ligne == null: # la vue rapprochée ne suit qu'une personne
 			vue = 2
 	if Input.is_action_just_pressed("ralenti") and not s.entr.is_empty():
 		ralenti = not ralenti
@@ -239,15 +291,21 @@ func _unhandled_key_input(e: InputEvent) -> void:
 func _avancer(dt: float) -> void:
 	if s.phase == Regles.Phase.MENU:
 		return
-	for c in s.commandes:
+	if ligne != null: ligne.suivre(cmd)
+	for c in s.commandes if ligne == null else [ligne.saisie]:
 		if tactile.actif: tactile.lire(c, _lacet())
 		else: Entrees.lire(c, _lacet())
 	var apres_but: bool = s.phase == Regles.Phase.ARRET and s.rs.type == "eng" and s.rs.t < 1.6 and s.b.etat == Regles.B_FILET and (s.proces.is_empty() or s.proces.t < 0.0)
 	duel_t = duel_t + dt if not s.vs.is_empty() and s.vs.e <= DuelTir.ARME else 0.0
 	allure += (_allure_duel() - allure) * (1.0 - exp(-dt * 16.0))
-	acc += dt * (allure if not s.vs.is_empty() or allure < 0.98 else 0.3 if ralenti and not s.entr.is_empty() else 0.45 if apres_but else 1.0)
+	var train: float = allure if not s.vs.is_empty() or allure < 0.98 else 0.3 if ralenti and not s.entr.is_empty() else 0.45 if apres_but else 1.0
+	if ligne != null: ligne.allure = train; train *= ligne.vitesse; _fige += dt
+	acc += dt * train
 	var n := 0
 	while acc >= Regles.DT and n < 6:
+		if ligne != null: # la commande de l'autre personne n'est pas encore arrivée : l'image attend
+			if not ligne.avancer(): acc = Regles.DT; break
+			_fige = 0.0
 		avant = apres
 		s.pas()
 		apres = I.prendre(s)
@@ -288,7 +346,9 @@ func _rejouer(dt: float) -> void:
 		rejeu.filet = true
 		var f := film[but_a]
 		salle.secouer(signf(f[I.BALLON]), f[I.BALLON + 1], f[I.BALLON + 2]); son.jouer("filet", 0.5, Vector3(f[I.BALLON], 1, 0), 0.6)
-	if rejeu.i >= rejeu.fin or _abrege():
+	var ailleurs := ligne != null and (ligne.ses_rejeux - ligne.rejeux) & 0xff in range(1, 128) # l'autre personne l'a abrégé
+	if rejeu.i >= rejeu.fin or _abrege() or ailleurs:
+		if ligne != null: ligne.rejeux += 1
 		rejeu = {}; but_a = -1; avant = apres
 		_camera(0.0, true)
 
@@ -329,7 +389,7 @@ func _afficher(dt: float) -> void:
 		anneaux[i].visible = en_jeu and qui >= 0
 		if qui >= 0:
 			anneaux[i].position = Vector3(gens[qui].position.x, 0.012, gens[qui].position.z)
-	viseur.visible = not s.vs.is_empty() and s.vs.e <= DuelTir.VOL and s.vs.com >= 0 and s.vs.com2 < 0 and rejeu.is_empty() # à deux face à face, il trahirait le tireur
+	viseur.visible = not s.vs.is_empty() and s.vs.e <= DuelTir.VOL and s.vs.com >= 0 and (s.vs.com2 < 0 or ligne != null and s.commandes[s.vs.com] == cmd) and rejeu.is_empty() # à deux face à face, il trahirait le tireur
 	if viseur.visible:
 		viseur.position = Vector3(s.dir[s.p[s.vs.q].team] * (Regles.DL - 0.06), s.vs.y, s.vs.z)
 	elif en_jeu and tactile.actif and cmd.arme and not cmd.vise_auto and cmd.joueur >= 0: # au doigt, le coin choisi se voit aussi dans le vrai but

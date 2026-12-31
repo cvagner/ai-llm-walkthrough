@@ -16,6 +16,7 @@ var vise := Vector2.ZERO      ## coin choisi en glissant : x vers la droite du t
 var receveur := -1            ## coéquipier désigné tant que PASSE est appuyé
 var touche := false           ## écran touché depuis la dernière image
 var _frappe := 0              ## appui bref sur TIR : tenu quelques images, pour que la simulation le voie
+var _plein := false           ## plein écran déjà demandé pendant un match en ligne
 var _plongee := false         ## vue par les yeux du tireur à l'image précédente
 var _gras: Font = load("res://assets/polices/BarlowCondensed-Bold.ttf")
 
@@ -38,6 +39,7 @@ func _dirige() -> bool: ## une personne joue : ni exhibition, ni ralenti, ni gro
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		if e.pressed and not actif: jeu.passer_au_tactile(true)
+		if e.pressed and jeu.ligne != null and not _plein: _plein = true; MenuTactile._plein_ecran() # venu par un lien : aucun bouton du menu n'a été touché
 		if e.pressed and _en_jeu(): _poser(e.index, e.position)
 		elif not e.pressed: _lever(e.index, e.canceled)
 	elif e is InputEventScreenDrag and doigts.has(e.index):
@@ -60,7 +62,7 @@ func _poser(i: int, ou: Vector2) -> void:
 		if d.quoi == "" and ou.x < size.x * 0.5: d.quoi = "stick"
 	if d.quoi == "" or d.quoi != "vue" and _doigt(d.quoi) != null: return
 	doigts[i] = d
-	var c: Commande = jeu.cmd
+	var c: Commande = jeu.entree()
 	match d.quoi:
 		"tir": vise = Vector2.ZERO; _frappe = 4
 		"combi": c.combi = true
@@ -85,7 +87,7 @@ func _lever(i: int, annule: bool) -> void:
 	if d.quoi in ["passe", "feinte"]: _demander(d.quoi, v if v.length() > SEUIL else Vector2.ZERO)
 
 func _demander(quoi: String, v: Vector2) -> void:
-	var c: Commande = jeu.cmd
+	var c: Commande = jeu.entree()
 	var r: Vector2 = v.normalized().rotated(-jeu._lacet())
 	c.set(quoi, true); c.vers_x = r.x; c.vers_z = r.y
 
