@@ -15,7 +15,7 @@ const PIED_DOS := 0.20
 const CORPS := 0.9
 const DOS := 0.50
 const PIED_FACE := 0.32
-const JEU_PIED := 0.02 ## entre le pied et la ligne
+const JEU_PIED := 0.03 ## entre le pied et la ligne
 const DRIB_HZ := 1.8
 
 enum { B_TENU, B_VOL, B_LIBRE, B_FILET }
