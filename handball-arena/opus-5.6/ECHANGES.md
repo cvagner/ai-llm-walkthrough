@@ -973,10 +973,17 @@ Vidéo : `livraison/videos/en-ligne-deux-ecrans.mp4` (20 s), les deux écrans c�
 
 - **Étapes** : téléchargement (70 % de la barre), mise en route du moteur, puis salle, public, bancs, joueurs et arbitres, sons et menus. C'est le jeu qui annonce chacune au moment où il la commence.
 - **Images** : un contre un, tir en suspension, arrêt, deux minutes, public. Elles sont prises dans de vrais matchs, pèsent 700 ko en tout et s'affichent avant le reste.
-- **Attente** : après le téléchargement, la page restait figée 8 à 12 secondes d'un bloc. Le démarrage est découpé, et les images continuent de défiler. La durée totale ne change pas.
+- **Attente** : après le téléchargement, la page restait figée 8 à 12 secondes d'un bloc. Le démarrage est découpé, et les images continuent de défiler. Il dure une demi-seconde de plus.
 - **En cas d'échec** : un message en français et un bouton « Réessayer », au lieu d'un texte en anglais.
 - **Essais** : Chrome (ordinateur, téléphone simulé dans les deux sens), Firefox, invitation en ligne ouverte par le lien, réseau coupé, passage dans une autre application. 267 tests réussis sur 267.
 
 > oui, commite et pousse sur main
 
-**Réponse : commité et poussé sur `main`.**
+**Réponse : commité et poussé sur `main`**, puis contrôlé sur le site avec un téléphone simulé.
+
+- **Erreur relevée à ce contrôle** : le nouveau démarrage durait 1,5 seconde de plus que l'ancien, alors que je l'avais annoncé identique. La qualité d'image du téléphone n'était réglée qu'à la dernière étape, et une partie des matériaux était préparée deux fois.
+- **Correction** : la qualité est réglée dès la première étape. L'écart mesuré tombe à une demi-seconde : 13,3 s contre 12,7 s sur le téléphone simulé, 8,9 s contre 8,5 s sans ralentissement.
+
+> oui, commite et pousse sur main
+
+**Réponse : correction commitée et poussée sur `main`.**
