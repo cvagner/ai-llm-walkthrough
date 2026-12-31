@@ -162,9 +162,29 @@ func incidents() -> void:
 	t = derouler([l[0], l[0]], t, 300.0)
 	noter("départ de l'autre : signalé", a.parti and a.perdue())
 
+## Une liaison qui note ses appels au lieu de les confier au navigateur.
+class Rappels extends Liaison:
+	var l: Array = []
+	func _appeler(c: String) -> void: l.append(c)
+func silences() -> void:
+	var x := Rappels.new()
+	x._noter(CodePartie.MODELE % [1, "a=candidate:1 1 udp 2113937151 192.0.2.7 4000 typ host\r\na=candidate:2 1 udp 1677729279 2001:db8::7 4001 typ srflx raddr 0.0.0.0 rport 0\r\n", "abcd", "efgh", "00", "active"])
+	var passer := func(de: float, a: float, recu: bool) -> void:
+		for t in range(int(de), int(a), 16): x.horloge = t; x._rappeler(recu)
+	passer.call(0.0, 60000.0, true)
+	noter("tant que l'autre parle, aucun rappel", x.l.is_empty() and x._siennes.size() == 2)
+	passer.call(60000.0, 64900.0, false)
+	noter("ni pour un court silence", x.l.is_empty())
+	passer.call(64900.0, 360000.0, false)
+	noter("silence de cinq minutes : rappels jusqu'au bout, génération croissante", x.l.size() >= 190 and x.l[0].ends_with(" generation 1") and x.l[-1].ends_with(" generation %d" % (x.l.size() / 2)) and x.l[1].contains("2001:db8::7 4001 typ srflx"), "%d rappels vers 2 adresses" % (x.l.size() / 2))
+	x.l.clear(); passer.call(360000.0, 361000.0, true); passer.call(361000.0, 361500.0, false); x.reveil(); passer.call(361500.0, 361900.0, false)
+	noter("l'autre revient : les rappels cessent", x.l.is_empty())
+	passer.call(361900.0, 362600.0, false)
+	noter("page revenue à l'écran : rappel au bout d'une seconde", x.l.size() == 2)
+
 func _init() -> void:
 	var quoi := OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() > 0 else ""
-	if quoi in ["", "codes"]: codes(); incidents()
+	if quoi in ["", "codes"]: codes(); incidents(); silences()
 	if quoi in ["", "bonne"]: _match("fibre et Wi-Fi", R, 15.0, 10.0, 0.005, [16.7, 16.7], 150.0, 1.0)
 	if quoi in ["", "mobile"]: _match("téléphone en 4G", R, 45.0, 30.0, 0.02, [16.7, 33.4], 150.0, 2.0)
 	if quoi in ["", "mauvaise"]: _match("mauvaise connexion", R, 90.0, 60.0, 0.08, [16.7, 25.0], 150.0, 5.0)

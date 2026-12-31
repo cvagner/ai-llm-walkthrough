@@ -25,7 +25,12 @@ if(o.saisie){el('p',o.saisie);rang();var z=el('textarea');z.setAttribute('aria-l
 if(navigator.clipboard&&navigator.clipboard.readText)bouton('Coller','',function(){navigator.clipboard.readText().then(function(t){z.value=t;va()},function(){z.focus();etat('Collez avec un appui long, ou Ctrl+V.',1)})});ici=d}
 if(o.bouton){var go=bouton(o.bouton,'',function(){go.disabled=true;go.style.opacity=.45;var x=document.documentElement;if(/Android|iPhone|iPad/.test(navigator.userAgent)&&!document.fullscreenElement&&x.requestFullscreen)x.requestFullscreen({navigationUI:'hide'}).then(function(){return screen.orientation.lock('landscape')}).catch(function(){});dire('commencer')});go.style.marginRight='10px';go.focus()}
 bouton('Annuler','b',function(){dire('annuler')})}};
-document.addEventListener('visibilitychange',function(){dire(document.hidden?'cache':'revenu')});
+var verrou=null,veut=false,demande=false;
+function veille(x){veut=x;if(!x){if(verrou)verrou.release().catch(function(){});verrou=null;return}
+if(!navigator.wakeLock||document.hidden||verrou||demande)return;demande=true;
+navigator.wakeLock.request('screen').then(function(v){demande=false;if(!veut){v.release();return}verrou=v;v.addEventListener('release',function(){if(verrou===v)verrou=null})}).catch(function(){demande=false})}
+window.hbSalon.veille=veille;
+document.addEventListener('visibilitychange',function(){if(veut)veille(true);dire(document.hidden?'cache':'revenu')});
 window.addEventListener('hashchange',function(){if(location.hash.length>60){var h=location.hash;history.replaceState(null,'',location.pathname+location.search);dire('lien',h)}});
 })()"""
 
@@ -78,7 +83,7 @@ func _rejoindre(texte: String) -> void:
 	_ouvrir(c.sdp)
 func _ouvrir(invitation: String) -> void:
 	_lacher()
-	liaison = Liaison.new()
+	liaison = Liaison.new(); _js("hbSalon.veille(true)") # sans geste, un téléphone éteint son écran et se tait : la partie s'interromprait à chaque longue pause
 	_montrer({titre = "Jouer en ligne", etat = "Recherche de votre adresse…"})
 	if liaison.ouvrir(invitation): _etape = "cherche"; _depuis = Time.get_ticks_msec()
 	else: _dire("Ce navigateur ne permet pas la connexion directe.", true)
@@ -111,7 +116,7 @@ func _process(dt: float) -> void:
 const SIGNE := 0xB1
 func _attendre_a_deux() -> void:
 	if not _bout.ouverte():
-		_etape = ""; _dire("La connexion s'est fermée : l'autre joueur a quitté la page. Annulez, puis recréez une partie.", true); return
+		_etape = ""; _dire("La connexion s'est fermée : l'autre joueur a quitté la page, ou est resté trop longtemps dans une autre application. Annulez, puis recréez une partie.", true); return
 	var autre := false
 	for o: PackedByteArray in _bout.recevoir():
 		if o.is_empty(): continue
@@ -132,7 +137,9 @@ func _repondre(a: Array) -> void:
 	match str(a[0]):
 		"annuler": annuler()
 		"commencer": _pret = _etape == "pret"
-		"cache", "revenu": if jeu.ligne != null: jeu.ligne.absenter(a[0] == "cache")
+		"cache", "revenu":
+			if jeu.ligne != null: jeu.ligne.absenter(a[0] == "cache")
+			if a[0] == "revenu" and liaison != null: liaison.reveil()
 		"lien": _rejoindre(texte)
 		"colle":
 			if _etape == "colle": _rejoindre(texte); return
@@ -155,10 +162,10 @@ func _fil() -> Object:
 func annuler() -> void:
 	_etape = ""; _lacher(); _js("hbSalon.fermer()")
 func _lacher() -> void:
-	if liaison != null: liaison.fermer()
+	if liaison != null: liaison.fermer(); _js("hbSalon.veille(false)")
 	liaison = null; _bout = null; _dit = ""
 ## Fin d'une partie : les derniers paquets partent avant la fermeture.
 func raccrocher() -> void:
 	var l := liaison
 	liaison = null; _bout = null; _dit = ""
-	if l != null: get_tree().create_timer(0.5).timeout.connect(l.fermer)
+	if l != null: _js("hbSalon.veille(false)"); get_tree().create_timer(0.5).timeout.connect(l.fermer)

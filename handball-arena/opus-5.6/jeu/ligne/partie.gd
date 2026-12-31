@@ -27,7 +27,7 @@ var rejeux := 0                    ## ralentis terminés
 var en_pause := false
 var revanche := false
 var attentes := 0                  ## images passées à attendre une commande de l'autre
-var patience := 12000.0            ## silence, en ms, au bout duquel on propose de finir seul ; cinq fois plus quand l'autre a prévenu de son absence
+var patience := 12000.0            ## silence, en ms, au bout duquel on propose de finir seul ; cinq fois plus quand l'autre a prévenu de son absence ou mis en pause
 var absent := false
 var horloge := -1.0                ## temps en ms fourni par les tests ; négatif : temps réel
 # ce que l'autre machine annonce
@@ -203,7 +203,7 @@ func quitter() -> void:
 func silence() -> float:
 	return 0.0 if _silence_de < 0.0 else _ms() - _silence_de
 func muette() -> bool:
-	return silence() > patience * (5.0 if son_absence else 1.0)
+	return silence() > patience * (5.0 if son_absence or sa_pause else 1.0)
 func perdue() -> bool:
 	return parti or not fil.ouverte() or muette()
 ## Pour comprendre une perte de connexion : une photo de l'écran suffit.
