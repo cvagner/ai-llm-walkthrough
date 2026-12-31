@@ -150,6 +150,43 @@ func _jets() -> void:
 	place(false); var b := s.b; b.etat = Regles.B_LIBRE; b.porteur = -1; b.x = 5.0; b.z = 9.5; b.vz = 9.0; b.last_team = 0
 	courir(30)
 	noter("Ballon sorti en touche", "11.1", rep("touche") == 1, "remise en jeu pour l'adversaire")
+	_sortie_de_cote()
+
+## Le porteur qui pose un pied hors du terrain rend le ballon ; longer la ligne est permis.
+func _sortie_de_cote() -> void:
+	for cas in [["en dribble", 1.0, true], ["en dribble, de l'autre côté", -1.0, true], ["sans aide au jeu", 1.0, false]]:
+		place(true); c.aide = cas[2]; c.dribble = true; c.mz = cas[1]
+		var h := s.porteur(); h.x = 4.0; h.z = 6.5 * cas[1]
+		courir(240, func(): return not a_eu("sortie"))
+		noter("Porteur qui sort sur le côté, " + cas[0], "7.10", a_eu("sortie") and rep("jf") == 1 and absf(h.z) > 9.6 and absf(h.z) < 9.95 and signf(s.rs.z) == cas[1] and absf(s.rs.x - h.x) < 0.3, "sifflé à %.2f m de l'axe, jet franc pour l'adversaire" % absf(h.z))
+		courir(600, func(): return s.phase != Regles.Phase.JEU or s.coup_jete)
+		noter("Jet franc joué au bord du terrain, " + cas[0], "13.6", s.phase == Regles.Phase.JEU and s.poss == 1 and not a_eu("3-secondes"), "")
+	for cas in [["avec l'aide", 1.0, true], ["sans aide", -1.0, false]]:
+		place(true); c.aide = cas[2]; c.dribble = true; c.mx = 1.0
+		var h := s.porteur(); h.x = 15.0; h.z = 8.9 * cas[1]
+		for r in range(1, 7): s.p[7 + r].x = 2.0; s.p[7 + r].z = 2.0 * r - 7.0 # aucun défenseur sur son chemin
+		courir(240, func(): return not a_eu("sortie"))
+		noter("Porteur qui sort derrière la ligne de but, " + cas[0], "7.10", a_eu("sortie") and rep("jf") == 1 and h.x > 19.6 and h.x < 19.95 and s.rs.x > 19.0, "sifflé à %.2f m du milieu, jet franc pour l'adversaire" % h.x)
+		courir(600, func(): return s.phase != Regles.Phase.JEU or s.coup_jete)
+		noter("Jet franc joué dans le coin, " + cas[0], "13.6", s.phase == Regles.Phase.JEU and s.poss == 1 and not a_eu("3-secondes"), "")
+	place(true); c.aide = true; c.dribble = true; c.mx = -1.0
+	var h := s.porteur(); h.x = 12.0; h.z = 9.55
+	courir(150)
+	noter("Course le long de la ligne", "7.10", not a_eu("sortie") and h.x < 4.0, "%.1f m parcourus, à %.2f m de l'axe" % [12.0 - h.x, absf(h.z)])
+	place(true); c.aide = true; h = s.porteur(); h.x = 4.0; h.z = 9.6
+	var o := s.p[9]; var zmax := 0.0
+	for k in 40: # un défenseur le pousse vers l'extérieur
+		o.x = h.x; o.z = h.z - 0.75; s.pas(); zmax = maxf(zmax, absf(h.z))
+		if s.phase != Regles.Phase.JEU: break
+	noter("Porteur serré contre la ligne", "8.2", not a_eu("sortie") and zmax < 9.7, "poussé par un défenseur, il reste à %.2f m de l'axe au plus" % zmax)
+	place(true); c.aide = true; c.dribble = true; c.mz = 1.0; h = s.porteur(); h.x = 4.0; h.z = 9.2
+	s._relever_faute(h, s.p[9], false, 0)
+	courir(60, func(): return s.phase == Regles.Phase.JEU)
+	noter("Sorti sur une faute du défenseur", "13.2", a_eu("faute") and not a_eu("sortie") and rep("jf") == 0, "la faute est sifflée, son équipe garde le ballon")
+	place(true); h = s.porteur(); h.x = 4.0; h.z = 9.4; h.vz = 3.0; h.y = 0.3; h.vy = 2.0
+	courir(12); var vole := not a_eu("sortie") and absf(h.z) > 9.8
+	courir(60, func(): return not a_eu("sortie"))
+	noter("En l'air au-dessus de la ligne, puis retombé dehors", "7.10", vole and a_eu("sortie"), "sifflé à la réception seulement")
 
 ## Première irrégularité de placement au coup de sifflet, ou une chaîne vide.
 func placement(team: int) -> String:

@@ -126,7 +126,7 @@ func _ready() -> void:
 	for i in 30: await attendre(0.02); parti = parti or q0.act == Joueur.TIR
 	noter("appui bref sur TIR", parti, "l'aide choisit le coin")
 	# défense
-	await attaque(); s.poss = 1; s.donner(s.p[10]); await attendre(0.1)
+	await attaque(); s.p[10].off = false; s.p[10].x = 0.0; s.p[10].z = 0.0; s.poss = 1; s.donner(s.p[10]); await attendre(0.1)
 	var j0: int = jeu.cmd.joueur; await geste("feinte"); await attendre(0.05)
 	var change: bool = jeu.cmd.joueur != j0
 	var sys: int = s.def_sys[0]; await geste("combi"); await attendre(0.05)

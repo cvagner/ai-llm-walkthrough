@@ -1515,6 +1515,9 @@ func _deplacer(q: Joueur) -> void:
 			q.vx = vx; q.vz = vz
 		else:
 			q.vx += ax / al * am; q.vz += az / al * am
+		if phase == Phase.JEU and q.ctrl < 0 and q.id < 14 and not q.off: # dirigé par l'ordinateur, il freine avant la ligne de touche
+			var reste := Terrain.DEMI_W - PIED_FACE * q.h - JEU_PIED - absf(q.z)
+			q.vz = clampf(q.vz, -INF if q.z > 0.0 else -sqrt(16.0 * maxf(0.0, reste)), INF if q.z < 0.0 else sqrt(16.0 * maxf(0.0, reste)))
 		q.x += q.vx * DT; q.z += q.vz * DT
 	var sp := q.vitesse()
 	var ty := q.face if q.face_on else atan2(q.vz, q.vx) if sp > 0.7 else q.yaw
@@ -1595,6 +1598,9 @@ func _separer() -> void:
 		elif e.dos_j >= 0:
 			e.dos_r += 0.9 * DT
 			if e.dos_r >= CORPS: e.dos_j = -1
+	var h := porteur()
+	var hx := absf(h.x) if h != null else 0.0
+	var hz := absf(h.z) if h != null else 0.0
 	for it in 3:
 		for i in 16:
 			var a := p[i]
@@ -1636,6 +1642,11 @@ func _separer() -> void:
 					if sc and fa < 2.0:
 						c.vx = 0.0; c.vz = 0.0
 					a.x -= dx * k * fa; a.z -= dz * k * fa; c.x += dx * k * (2.0 - fa); c.z += dz * k * (2.0 - fa)
+	if h != null and h.role != 0: # serré contre une ligne, le porteur tient sa place et l'autre s'écarte : il ne sort que de lui-même
+		var pied := PIED_FACE * h.h + JEU_PIED
+		var trop := Vector2(h.x - clampf(h.x, -maxf(hx, DL - pied), maxf(hx, DL - pied)), h.z - clampf(h.z, -maxf(hz, Terrain.DEMI_W - pied), maxf(hz, Terrain.DEMI_W - pied)))
+		h.x -= trop.x; h.z -= trop.y
+		if h.touch >= 0: p[h.touch].x -= trop.x; p[h.touch].z -= trop.y
 	# Surface de but : personne n'y pose le pied, sauf le gardien. Le porteur dirigé sans aide peut le faire : il est sifflé.
 	for i in 16:
 		var a := p[i]
@@ -1679,12 +1690,20 @@ static func portee_pied(q: Joueur) -> float:
 	var gx := DL - s * q.x
 	var gz := q.z - clampf(q.z, -1.5, 1.5)
 	var c := (cos(q.yaw) * s * gx - sin(q.yaw) * gz) / maxf(0.01, d2(gx, gz)) # 1 : face au but, -1 : dos au but
+	return _avancee(q, c)
+## c : 1 face à la ligne, -1 dos à elle.
+static func _avancee(q: Joueur, c: float) -> float:
 	return lerpf(PIED_DOS, PIED_FACE, smoothstep(-0.9, 0.0, c)) * q.h
 
 ## Porteur dans la surface : sans aide, ou retombé avec le ballon, dès que son pied touche la ligne.
 func _dans_zone(q: Joueur, zd: float) -> bool:
 	var pied := q.retombe or q.ctrl >= 0 and not commandes[q.ctrl].aide
 	return zd < (Terrain.R6 + portee_pied(q) - 0.05 if pied else LIMITE_ZONE)
+
+## Un pied posé au-delà d'une ligne qui borde le terrain ; la ligne en fait partie. Le gardien peut reculer dans son but.
+func _pied_dehors(q: Joueur) -> bool:
+	if q.y > 0.02: return false
+	return absf(q.z) + _avancee(q, sin(q.yaw) * signf(q.z)) > Terrain.DEMI_W + 0.03 or q.role != 0 and absf(q.x) + _avancee(q, cos(q.yaw) * signf(q.x)) > DL + 0.03
 
 # ---------- règles, ballon en jeu
 func _regles() -> void:
@@ -1716,6 +1735,8 @@ func _regles() -> void:
 				evt("zone", h.team, h.id); dire("Zone — renvoi"); reprise("renvoi", 1 - h.team, h.x, h.z); return
 			if _dans_zone(h, Terrain.zone_dist(DL + d * h.x, h.z)):
 				evt("zone-propre", h.team, h.id); jet_franc(1 - h.team, h.x, h.z, "Zone"); return
+		if not coup_jete and _pied_dehors(h): # règle 7.10
+			faute_ballon(h, "sortie", "Pied dehors"); return
 		if h.role != 0 and not coup_jete and _contacts(h):
 			return
 		if h.role != 0 and not coup_jete and _defense_en_zone(h):
