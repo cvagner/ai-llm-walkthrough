@@ -952,3 +952,15 @@ Vidéo : `livraison/videos/en-ligne-deux-ecrans.mp4` (20 s), les deux écrans c�
 - **Essai** : deux vrais Chrome à travers un faux réseau (pare-feu de box, 25 ms à l'aller), le second entièrement suspendu 60 secondes pendant la pause. La version publiée reste bloquée, la nouvelle reprend le même match. La liaison seule revient aussi après 4 minutes.
 - **Limites** : Firefox ne ranime pas la liaison après une longue absence. Un changement de réseau en cours de match n'est pas couvert.
 - **Tests** : 6 nouveaux, 267 réussis sur 267.
+
+> oui, commite et pousse sur main. Puis 1.B du btw
+
+**Réponse : correction publiée**, et vérifiée sur le site avec un téléphone simulé.
+
+> le btw :un schéma d'archi avec rendu github markdown dans le readme dédié,  ```mermaid . […] Je souhaite le 1.B
+
+**Réponse : deux schémas Mermaid dans le README.** Le premier, dans « Jouer en ligne à deux », montre les échanges d'une partie en ligne. Le second, en tête d'« Organisation », va des commandes à l'image. Rendu contrôlé en thème clair et sombre, à la largeur d'un ordinateur et d'un téléphone.
+
+> oui, commite et pousse sur main
+
+**Réponse : fait.**

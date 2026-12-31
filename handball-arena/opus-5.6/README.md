@@ -49,6 +49,37 @@ La connexion est directe, sans serveur de jeu :
 - pendant une partie, l'écran reste allumé. Si un appareil se tait quand même (appel, autre application), l'autre l'attend et le match reprend à son retour. Il faut Chrome des deux côtés : Firefox abandonne la liaison après une longue absence ;
 - passer du Wi-Fi à la 4G en cours de match coupe la partie.
 
+Ce qui circule, et par où :
+
+```mermaid
+---
+title: Une partie en ligne, sans serveur de jeu
+config:
+  sequence:
+    actorMargin: 20
+    width: 120
+    mirrorActors: false
+---
+sequenceDiagram
+    participant H as Jeu de l'hôte
+    participant I as Jeu de l'invité
+    participant S as Serveur STUN<br/>public
+
+    H->>S: Adresse ?
+    S-->>H: Adresse
+    H->>I: Lien, par messagerie :<br/>adresses et réglages du match
+    I->>S: Adresse ?
+    S-->>I: Adresse
+    I->>H: Code, par messagerie :<br/>adresses
+    Note over H,I: Connexion directe (WebRTC)<br/>Chacun touche « Commencer »
+    loop 60 fois par seconde
+        H->>I: Commandes de l'hôte
+        I->>H: Commandes de l'invité
+        Note over H,I: Chacun calcule le match entier<br/>avec les deux commandes
+    end
+    Note over H,I: Une fois par seconde, vérification :<br/>les deux matchs sont identiques
+```
+
 ## Produire les deux versions
 
 Le moteur n'est pas dans le dépôt. Depuis la [page de la version 4.8](https://github.com/godotengine/godot/releases/tag/4.8-stable), placer :
@@ -66,6 +97,59 @@ jeu/tests/lancer.sh         # tests des règles, des gestes, des taux de réussi
 Chaque fusion dans `main` qui touche au jeu l'exporte et le publie sur GitHub Pages ([handball-arena-pages.yml](../../.github/workflows/handball-arena-pages.yml)). On peut aussi lancer la publication à la main, depuis l'onglet Actions. Il faut avoir choisi une fois « GitHub Actions » dans Settings > Pages > Source.
 
 ## Organisation
+
+```mermaid
+---
+title: Des commandes à l'image
+config:
+  flowchart:
+    nodeSpacing: 20
+    rankSpacing: 45
+    subGraphTitleMargin:
+      top: 4
+      bottom: 14
+---
+flowchart TB
+    %% ===== Palette architecture v1 =====
+    classDef person   fill:#08427B,color:#FFFFFF,stroke:#052E56
+    classDef app      fill:#E3F2FD,color:#0D47A1,stroke:#1565C0
+    classDef gateway  fill:#FFEBEE,color:#B71C1C,stroke:#C62828
+    classDef iam      fill:#F3E5F5,color:#4A148C,stroke:#8E24AA
+    classDef data     fill:#E8F5E9,color:#1B5E20,stroke:#2E7D32
+    classDef job      fill:#FFF3E0,color:#BF360C,stroke:#E65100
+    classDef obs      fill:#ECEFF1,color:#263238,stroke:#546E7A
+    classDef infra    fill:#FAFAFA,color:#212121,stroke:#616161
+    classDef external fill:#FFFFFF,color:#424242,stroke:#757575,stroke-dasharray:5 3
+    classDef level1   fill:#F5F5F5,color:#212121,stroke:#E0E0E0
+    classDef level2   fill:#FFFFFF,color:#424242,stroke:#FFFFFF
+    classDef level3   fill:#F5F5F5,color:#424242,stroke:#F5F5F5
+    %% ===== Fin palette =====
+
+    entrees["<b>Clavier, souris,<br/>manettes, doigts</b><br/>entrees.gd, tactile.gd"]:::app
+    autre["<b>Jeu de l'autre<br/>appareil</b><br/>partie en ligne"]:::external
+
+    subgraph sim["jeu/sim/"]
+        direction TB
+        commandes["<b>Commandes</b><br/>une par personne"]:::app
+        simulation["<b>Simulation</b><br/>règles, ballon, tactique,<br/>joueurs de l'ordinateur"]:::app
+    end
+
+    image["<b>Image</b><br/>personnages,<br/>salle, caméras"]:::app
+    score["<b>Score, menus</b><br/>affichage.gd"]:::app
+    son["<b>Son</b><br/>public, ballon,<br/>sifflet"]:::app
+
+    entrees -->|"direction, gestes"| commandes
+    autre <-.->|"commandes,<br/>par jeu/ligne/"| commandes
+    commandes -->|"60 fois par seconde"| simulation
+    simulation -->|"positions, gestes"| image
+    simulation -->|"score, temps"| score
+    simulation -->|"événements"| son
+
+    class sim level1
+    linkStyle default stroke:#757575,stroke-width:1.5px
+```
+
+La simulation n'accède ni à l'écran, ni au clavier, ni au réseau : elle lit des commandes et calcule la suite du match. Avec la même graine et les mêmes commandes, deux navigateurs calculent donc le même match, et il suffit d'échanger les commandes pour jouer en ligne.
 
 | Dossier | Contenu |
 |---|---|
