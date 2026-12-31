@@ -12,7 +12,7 @@ Reprise de la version Fable 5.2 avec le moteur de jeu [Godot](https://godotengin
 
 Cf. [handball-arena/opus-5.6/README.md](handball-arena/opus-5.6/README.md)
 
-* [Jouer ici !](https://cvagner.github.io/ai-llm-walkthrough/handball-arena/opus-5.6/) (ordinateur ou téléphone, environ 100 Mo à charger)
+* [Jouer ici !](https://cvagner.github.io/ai-llm-walkthrough/handball-arena/opus-5.6/) (ordinateur ou téléphone, environ 45 Mo à charger)
 
 ![Handball Arena](handball-arena/opus-5.6/handball-arena.gif)
 

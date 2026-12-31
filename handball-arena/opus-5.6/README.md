@@ -8,7 +8,7 @@ Un match de handball à 7 en 3D, fait avec [Godot 4.8](https://godotengine.org).
 
 ## Jouer
 
-**En ligne** : <https://cvagner.github.io/ai-llm-walkthrough/handball-arena/opus-5.6/>, sur ordinateur ou téléphone. Environ 100 Mo à charger la première fois.
+**En ligne** : <https://cvagner.github.io/ai-llm-walkthrough/handball-arena/opus-5.6/>, sur ordinateur ou téléphone. Environ 45 Mo à charger la première fois.
 
 Les deux versions sont produites dans `livraison/`, qui n'est pas suivi par git (voir « Produire les deux versions »).
 
