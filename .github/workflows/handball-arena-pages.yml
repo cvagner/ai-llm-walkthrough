@@ -71,7 +71,7 @@ jobs:
           "$DOSSIER/outils/exporter.sh" web
           mkdir -p "_site/$DOSSIER"
           cp -R "$DOSSIER/livraison/web/." "_site/$DOSSIER/"
-          for f in index.html index.js index.wasm index.pck mobile.pck LICENCES-sons.md; do test -s "_site/$DOSSIER/$f"; done
+          for f in index.html index.js index.wasm index.pck mobile.pck LICENCES-sons.md chargement/duel.webp; do test -s "_site/$DOSSIER/$f"; done
 
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

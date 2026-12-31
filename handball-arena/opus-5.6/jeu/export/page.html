@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f1826">
+<title>$GODOT_PROJECT_NAME</title>
+<!-- Écran de chargement du jeu, repris par outils/exporter.sh. Images : jeu/tests/affiches.gd ; annonces du démarrage : jeu/attente.gd -->
+<style>
+@font-face { font-family: 'Barlow Condensed'; font-weight: 600; font-display: swap; src: url(chargement/BarlowCondensed-SemiBold.ttf) format('truetype'); }
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { color: #fff; background: #0f1826; overflow: hidden; touch-action: none; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#attente { position: fixed; inset: 0; z-index: 60; overflow: hidden; background: #0f1826; font: 600 18px/1.25 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; transition: opacity .5s; }
+#attente.fini { opacity: 0; pointer-events: none; }
+/* Diaporama en CSS seul : il continue de défiler quand le démarrage du jeu occupe la page. */
+#attente figure { position: absolute; inset: 0; margin: 0; opacity: 0; }
+#attente.vues figure { animation: vue 25s infinite; will-change: opacity; }
+#attente figure:nth-of-type(2) { animation-delay: 5s; }
+#attente figure:nth-of-type(3) { animation-delay: 10s; }
+#attente figure:nth-of-type(4) { animation-delay: 15s; }
+#attente figure:nth-of-type(5) { animation-delay: 20s; }
+@keyframes vue { 0% { opacity: 0; } 3%, 20% { opacity: 1; } 23%, 100% { opacity: 0; } }
+#attente img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--ou, 50% 30%); }
+#attente figure::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, #0f1826 0, #0f1826e6 24%, #0f182600 58%); }
+#attente figcaption { position: absolute; z-index: 1; left: var(--marge); right: var(--marge); bottom: 134px; font-size: 21px; text-shadow: 0 1px 6px #0f1826; }
+#attente figcaption b { display: block; font-size: 34px; line-height: 1.1; color: #ffc53d; }
+#attente { --marge: max(28px, env(safe-area-inset-left), env(safe-area-inset-right), 5vw); }
+#attente h1 { position: absolute; z-index: 2; margin: 0; top: max(18px, env(safe-area-inset-top)); left: var(--marge); padding: 4px 14px; font-size: 24px; background: #0f1826cc; border-left: 5px solid #00b2a9; }
+#suivi { position: absolute; z-index: 2; left: var(--marge); right: var(--marge); bottom: max(22px, env(safe-area-inset-bottom)); }
+#suivi p { margin: 0; display: flex; justify-content: space-between; gap: 16px; font-size: 24px; }
+#suivi small { display: block; min-height: 23px; margin-top: 7px; font-size: 18px; color: #c7d0dd; }
+#part { font-variant-numeric: tabular-nums; }
+#barre { height: 10px; margin-top: 8px; border-radius: 5px; overflow: hidden; background: #1f3a93; }
+#barre i { display: block; height: 100%; border-radius: 5px; background: #00b2a9; transform-origin: 0 50%; transform: scaleX(0); }
+#suivi #tenue { display: none; }
+#panne { display: none; margin-top: 10px; }
+#attente.panne #panne { display: block; }
+#attente.panne #barre, #attente.panne #part, #attente.panne #suivi #tenue, #attente.panne #aide, #attente.panne figcaption { display: none; }
+#panne button { font: inherit; font-size: 21px; min-height: 46px; padding: 6px 22px; border: 0; border-radius: 5px; background: #00b2a9; color: #0f1826; }
+#panne button:focus-visible { outline: 3px solid #80d8d4; }
+@media (orientation: portrait) { /* l'image en haut, le texte dessous */
+	#attente figure { bottom: 250px; }
+	#attente figure::after { background: linear-gradient(to top, #0f1826 0, #0f182600 22%); }
+	#attente figcaption { bottom: -62px; }
+	#suivi { bottom: max(56px, env(safe-area-inset-bottom)); }
+	#suivi #tenue { display: block; }
+}
+@media (max-height: 430px) {
+	#attente figcaption { bottom: 112px; font-size: 19px; }
+	#attente figcaption b { font-size: 29px; }
+	#suivi { bottom: 12px; }
+	#suivi p { font-size: 22px; }
+	#suivi small { margin-top: 4px; }
+}
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas">Ce navigateur ne sait pas afficher le jeu.</canvas>
+<div id="attente">
+	<h1>$GODOT_PROJECT_NAME</h1>
+	<figure style="--ou: 56% 20%"><img src="chargement/duel.webp" alt=""><figcaption><b>Un contre un</b>Fixer le défenseur d'un côté, partir de l'autre</figcaption></figure>
+	<figure style="--ou: 40% 15%"><img src="chargement/tir.webp" alt=""><figcaption><b>Tir en suspension</b>Monter plus haut que le mur, tirer avant de retomber</figcaption></figure>
+	<figure style="--ou: 50% 5%"><img src="chargement/arret.webp" alt=""><figcaption><b>Arrêt</b>Le gardien ferme l'angle, le ballon ne passe pas</figcaption></figure>
+	<figure style="--ou: 48% 12%"><img src="chargement/deux-minutes.webp" alt=""><figcaption><b>Deux minutes</b>Faute trop dure : un joueur sort, son équipe continue à six</figcaption></figure>
+	<figure style="--ou: 55% 20%"><img src="chargement/public.webp" alt=""><figcaption><b>Le public</b>Le kop turquoise se lève à chaque but des Hérons</figcaption></figure>
+	<div id="suivi">
+		<p><span id="quoi" role="status">Ouverture de la page</span><span id="part"></span></p>
+		<div id="barre" role="progressbar" aria-label="Chargement du jeu" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+		<small id="aide"></small>
+		<small id="tenue">Tournez le téléphone : le jeu se joue à l'horizontale</small>
+		<div id="panne"><button type="button" onclick="location.reload()">Réessayer</button></div>
+	</div>
+</div>
+<noscript>Le jeu a besoin de JavaScript.</noscript>
+<script>
+/* Avancement : le téléchargement occupe les TELE premiers centièmes, le démarrage du jeu le reste.
+   Le démarrage bloque la page étape par étape : la barre glisse alors vers la fin de l'étape par une transition CSS, qui n'a pas besoin de la page. */
+window.hbAttente = (function () {
+	const TELE = 70, MOTEUR = 5, o = n => document.getElementById(n), ecran = o('attente'), barre = o('barre'), trait = barre.firstElementChild;
+	let fait = 0, fini = false;
+	function montrer(texte, aide, pour, duree) {
+		if (fini) return;
+		if (o('quoi').textContent !== texte) o('quoi').textContent = texte;
+		if (o('aide').textContent !== aide) o('aide').textContent = aide;
+		o('part').textContent = Math.floor(fait) + ' %';
+		barre.setAttribute('aria-valuenow', Math.floor(fait));
+		trait.style.transition = 'transform ' + duree + 's ' + (duree > 1 ? 'cubic-bezier(.2,.6,.4,1)' : 'linear');
+		trait.style.transform = 'scaleX(' + pour / 100 + ')';
+	}
+	return {
+		recu: function (n, total) {
+			if (!(n > 0 && total > 0)) return montrer('Téléchargement du jeu', '', fait, .3);
+			fait = Math.min(1, n / total) * TELE;
+			if (n < total) montrer('Téléchargement du jeu', 'Joueurs, salle et sons : 45 Mo environ, la première fois', fait, .3);
+			else montrer('Mise en route du moteur', 'Tout est reçu, le jeu se prépare', TELE + MOTEUR, 3);
+		},
+		/* part : poids de l'étape dans le démarrage, de 0 à 1 */
+		etape: function (texte, part) {
+			const de = Math.max(fait, TELE + MOTEUR); fait = de;
+			montrer(texte, 'Tout est reçu, le jeu se prépare', de + .85 * part * (100 - TELE - MOTEUR), 1 + 6 * part);
+			fait = Math.min(99, de + part * (100 - TELE - MOTEUR));
+		},
+		fini: function () {
+			if (fini) return;
+			fini = true; ecran.classList.add('fini'); setTimeout(function () { ecran.remove(); }, 600);
+		},
+		panne: function (e) {
+			console.error(e);
+			if (fini) return;
+			montrer('Le jeu n\'a pas pu démarrer', '', fait, 0); ecran.classList.add('panne');
+			const p = document.createElement('small'); p.textContent = typeof e === 'string' ? e : 'Vérifiez la connexion, puis réessayez. Détail : ' + (e && e.message || 'erreur inconnue');
+			o('panne').prepend(p);
+		},
+	};
+}());
+</script>
+<script src="$GODOT_URL"></script>
+<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+(function () {
+	const attente = window.hbAttente;
+	if (typeof Engine === 'undefined') return attente.panne(new Error('index.js n\'a pas été reçu'));
+	const manque = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+	if (manque.length) return attente.panne('Ce navigateur ne sait pas faire tourner le jeu. Il lui manque : ' + manque.map(m => m.split(' - ')[0]).join(', '));
+	/* Les images d'abord : elles pèsent un centième du jeu, et la page a de quoi montrer pendant le reste. */
+	const images = Array.from(document.querySelectorAll('#attente img'), i => i.decode().catch(function () { i.remove(); }));
+	images[0].then(function () { document.getElementById('attente').classList.add('vues'); });
+	Promise.race([Promise.all(images), new Promise(r => setTimeout(r, 3000))]).then(function () {
+		return new Engine(GODOT_CONFIG).startGame({ onProgress: attente.recu });
+	}).then(function () { /* le jeu retire lui-même cet écran ; à défaut, il ne doit pas rester caché. Les secondes passées dans une autre application ne comptent pas : le jeu n'y avance pas. */
+		let vues = 0; const montre = setInterval(function () { if (!document.hidden && ++vues > 30) { clearInterval(montre); attente.fini(); } }, 1000);
+	}, attente.panne);
+}());
+</script>
+</body>
+</html>

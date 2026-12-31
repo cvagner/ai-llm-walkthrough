@@ -25,9 +25,10 @@ func _boite(t: Vector3, pos: Vector3, m: Material, ombre := false) -> MeshInstan
 	add_child(mi)
 	return mi
 
+## Le terrain seul ; garnir() et abords() ajoutent le reste, pour que le chargement avance par étapes.
 func _ready() -> void:
 	add_child(public)
-	_sol(); _buts(); _tribunes(); _abords(); _lumiere()
+	_lumiere(); _sol(); _buts()
 
 func _sol() -> void:
 	var mi := MeshInstance3D.new()
@@ -98,7 +99,7 @@ func _filet(c: Array, t: Vector2) -> MeshInstance3D:
 	return mi
 
 ## Gradins : marches, sièges, escaliers, garde-corps, et la liste des places pour le public.
-func _tribunes() -> void:
+func garnir() -> void:
 	var beton := _mat(Color(0.12, 0.135, 0.165), 0.9)
 	var sieges: Array[Transform3D] = []
 	var places: Array[Dictionary] = []
@@ -225,7 +226,7 @@ func afficher_score(s: Regles) -> void:
 		for i in t.size():
 			if l[i].text != t[i]: l[i].text = t[i]
 
-func _abords() -> void:
+func abords() -> void:
 	# panneaux lumineux au bord du terrain : derrière les buts et côté bancs
 	var noir := _mat(Color(0.02, 0.025, 0.035), 0.6)
 	for s in [-1, 1]:

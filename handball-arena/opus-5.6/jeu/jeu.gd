@@ -64,14 +64,37 @@ var gros_plan := false     ## la caméra montre l'arbitre qui sanctionne
 var _maillots := PackedColorArray()
 var _shorts := PackedColorArray()
 
+# ---------- construction, étape par étape : dans un navigateur, la page de chargement annonce chacune
+## [ce que lit la personne qui attend, part du temps de démarrage, travail]. Parts mesurées dans Chrome, sur ordinateur et téléphone simulé.
+func _etapes() -> Array:
+	return [["Montage de la salle", 0.21, _monter_salle], ["Arrivée du public", 0.18, func() -> void: salle.garnir()], ["Installation des bancs", 0.24, func() -> void: salle.abords()],
+		["Entrée des joueurs et des arbitres", 0.15, _entrer], ["Sons, ballon et menus", 0.22, _finir]]
+
 func _ready() -> void:
+	var page := Attente.suivie()
+	set_process(not page)
+	for e: Array in _etapes():
+		if page:
+			Attente.annoncer(e[0], e[1])
+			await get_tree().process_frame # le navigateur a affiché l'annonce
+		e[2].call()
+		if page: await get_tree().process_frame # les nouveaux matériaux viennent d'être dessinés, donc compilés
+	set_process(true)
+	if page: # l'écran de chargement couvre encore les images de préchauffe et la première vue du menu
+		for i in prechauffe + 4: await get_tree().process_frame
+		Attente.finir()
+
+func _monter_salle() -> void:
 	Entrees.declarer()
-	Input.joy_connection_changed.connect(_manette_changee)
 	cmd.aide = true; cmd2.aide = true
 	s.commandes = [cmd]
 	s.creer_joueurs(); s.placer_equipes()
+	add_child(cam)
+	cam.near = 0.15; cam.far = 120.0; cam.position = Vector3(0, 9, 13); cam.fov = 100.0; cam.look_at(Vector3(0, 1, -4), Vector3.UP) # pendant le chargement, tout est dans le champ
 	salle = Salle.new()
 	add_child(salle)
+
+func _entrer() -> void:
 	for q in s.p:
 		var g := Personnage.new()
 		add_child(g)
@@ -79,6 +102,8 @@ func _ready() -> void:
 		gens.append(g)
 		_maillots.append(Color(0.85, 0.75, 0.12) if q.arbitre else [Color(0.92, 0.50, 0.06), Color(0.12, 0.62, 0.12)][q.team] if q.role == 0 else [Color(0.80, 0.87, 0.92), Color(0.78, 0.08, 0.06)][q.team])
 		_shorts.append(Color(0.04, 0.13, 0.48) if not q.arbitre and q.role > 0 and q.team == 0 else Color(0.03, 0.03, 0.04))
+
+func _finir() -> void:
 	ballon = MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = Regles.BR; sm.height = Regles.BR * 2.0; sm.radial_segments = 32; sm.rings = 16
@@ -116,8 +141,6 @@ func _ready() -> void:
 	om.shader = load("res://vue/contact.gdshader")
 	ombres.multimesh = mm; ombres.material_override = om; ombres.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; ombres.custom_aabb = AABB(Vector3(-25, -1, -15), Vector3(50, 3, 30))
 	add_child(ombres)
-	add_child(cam)
-	cam.near = 0.15; cam.far = 120.0
 	add_child(son)
 	ui = Affichage.new()
 	add_child(ui)
@@ -129,6 +152,7 @@ func _ready() -> void:
 	_camera(0.0, true)
 	ui.menu("accueil")
 	add_child(salon); salon.brancher(self)
+	Input.joy_connection_changed.connect(_manette_changee)
 
 # ---------- lancement, appelé par les menus et les scripts de contrôle
 func jouer(auto: bool, duree: float, graine := -1) -> void:
