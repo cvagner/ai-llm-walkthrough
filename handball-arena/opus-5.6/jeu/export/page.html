@@ -12,7 +12,7 @@ html, body, #canvas { margin: 0; padding: 0; border: 0; }
 body { color: #fff; background: #0f1826; overflow: hidden; touch-action: none; }
 #canvas { display: block; }
 #canvas:focus { outline: none; }
-#attente { position: fixed; inset: 0; z-index: 60; overflow: hidden; background: #0f1826; font: 600 18px/1.25 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; transition: opacity .5s; }
+#attente { position: fixed; inset: 0; z-index: 60; overflow: hidden; background: #0f1826; font: 600 18px/1.25 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; transition: opacity .3s; }
 #attente.fini { opacity: 0; pointer-events: none; }
 /* Diaporama en CSS seul : il continue de défiler quand le démarrage du jeu occupe la page. */
 #attente figure { position: absolute; inset: 0; margin: 0; opacity: 0; }
@@ -105,7 +105,7 @@ window.hbAttente = (function () {
 		},
 		fini: function () {
 			if (fini) return;
-			fini = true; ecran.classList.add('fini'); setTimeout(function () { ecran.remove(); }, 600);
+			fini = true; ecran.classList.add('fini'); setTimeout(function () { ecran.remove(); }, 400);
 		},
 		panne: function (e) {
 			console.error(e);

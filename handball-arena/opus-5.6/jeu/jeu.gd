@@ -93,6 +93,7 @@ func _monter_salle() -> void:
 	cam.near = 0.15; cam.far = 120.0; cam.position = Vector3(0, 9, 13); cam.fov = 100.0; cam.look_at(Vector3(0, 1, -4), Vector3.UP) # pendant le chargement, tout est dans le champ
 	salle = Salle.new()
 	add_child(salle)
+	_regler_qualite(0 if Tactile.telephone() else 1) # avant la première image : elle change les ombres, donc les matériaux à compiler
 
 func _entrer() -> void:
 	for q in s.p:
@@ -147,7 +148,7 @@ func _finir() -> void:
 	ui.brancher(self)
 	_retard.resize(I.JOUEURS)
 	avant = I.prendre(s); apres = avant
-	_regler_qualite(0 if Tactile.telephone() else 1)
+	_regler_qualite(qualite) # le public est arrivé depuis
 	if Tactile.telephone(): passer_au_tactile(true)
 	_camera(0.0, true)
 	ui.menu("accueil")
