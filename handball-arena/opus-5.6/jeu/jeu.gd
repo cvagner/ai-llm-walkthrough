@@ -501,7 +501,7 @@ func _camera(dt: float, net: bool) -> bool:
 		var fx := clampf(b.x * 0.95, -15.2, 15.2)
 		if tactile.actif: # plus près, décalée vers le but attaqué : le jeu reste au-dessus des pouces
 			fx += 3.6 * clampf(b.x / 9.0, -1.0, 1.0); fov = 26.6
-		pos = Vector3(fx * 0.8, 10.6, 23.0); but = Vector3(fx, 0.0, 2.3) if tactile.actif else Vector3(fx, 1.1, -0.2)
+		pos = Vector3(fx * 0.8, 10.6, 23.0); but = Vector3(fx, 0.0, 2.3) if tactile.actif else Vector3(fx, 1.1, lerpf(-0.2, 3.9, smoothstep(2.5, 8.0, b.z))) # ballon près de nous : elle s'incline pour montrer la ligne de touche
 	elif vue == 2:
 		var fx := clampf(b.x * 0.95, -13.0, 13.0)
 		pos = Vector3(fx, 14.4, 3.2); but = Vector3(fx, 0.0, 0.3); fov = 74.0
