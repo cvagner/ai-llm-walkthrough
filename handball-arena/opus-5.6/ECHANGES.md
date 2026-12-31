@@ -987,3 +987,42 @@ Vidéo : `livraison/videos/en-ligne-deux-ecrans.mp4` (20 s), les deux écrans c�
 > oui, commite et pousse sur main
 
 **Réponse : correction commitée et poussée sur `main`.**
+
+> 1 et 2 OK
+
+**Confirmé sur le Pixel** : l'écran de chargement convient, et une longue pause en ligne ne coupe plus la connexion.
+
+> Un joueur ne peut pas sortir du terrain sur les côtés : c'est une touche et la balle est rendue à l'adversaire. Cette règle n'est pas appliquée actuellement.
+
+**Réponse : la règle est appliquée.** Le jeu surveillait le ballon, pas les pieds du porteur.
+
+- **Règle** : le porteur qui pose un pied au-delà de la ligne de touche est sifflé, et le ballon va à l'adversaire à cet endroit. En l'air, il n'est sifflé qu'à la réception. La ligne fait partie du terrain.
+- **Livret** : la règle 7.10 prévoit dans ce cas un jet franc, pas une remise en jeu. La remise en jeu demandée est appliquée d'abord ; choix à confirmer.
+- **Joueurs dirigés par l'ordinateur** : ils freinent avant la ligne. Ils la mordaient 6 fois en 24 matchs, plus du tout maintenant.
+- **Contact** : un défenseur ne peut plus pousser le porteur dehors. Il ne sort que de lui-même.
+- **Caméra** : sur ordinateur, la ligne de touche proche était sous le bord de l'image. La vue s'incline quand le ballon s'en approche.
+- **Faute au bord** : si un défenseur fait faute avant la sortie, c'est sa faute qui est sifflée.
+- **Marge des pieds** : 3 cm au lieu de 2 devant les lignes. Un pied mordait parfois la ligne des 6 m, de 1 cm au plus, déjà avant ce changement.
+- **Vérifié** : au clavier et au doigt, des deux côtés, caméra du match. Suite de tests : 277 réussis sur 277.
+- **Reste ouvert** : dans le coin, le porteur peut encore courir derrière la ligne de but sans être sifflé.
+
+> dans un sous agent, produis un mode image "Très légère" pour les mobiles les moins performants comme le pixel 4a.
+
+> (ou alléger le public dans ce mode si les personnages demandent trop de calculs)
+
+**Réponse : en cours**, dans une copie de travail séparée.
+
+> 1B 2A
+
+(1B : jet franc quand le porteur sort, comme dans le livret. 2A : siffler aussi derrière la ligne de but.)
+
+**Réponse : fait.**
+
+- **Sanction** : jet franc pour l'adversaire à l'endroit de la sortie (« Pied dehors — jet franc »). Un ballon qui sort seul reste une remise en jeu.
+- **Ligne de but** : même règle près des coins. Dans la surface, c'est toujours l'entrée en zone qui est sifflée. Le gardien peut reculer dans son but avec le ballon sans être sifflé.
+- **Joueurs dirigés par l'ordinateur** : aucune sortie en 24 matchs, ni sur les côtés ni derrière la ligne de but.
+- **Vérifié** : filmé au clavier des deux côtés et dans le coin. Suite de tests : 281 réussis sur 281.
+
+> oui, commite et pousse du main.
+
+**Réponse : règle de sortie du terrain commitée et poussée sur `main`.** Le mode « Très légère » suivra à part.
