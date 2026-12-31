@@ -105,9 +105,6 @@ config:
   flowchart:
     nodeSpacing: 20
     rankSpacing: 45
-    subGraphTitleMargin:
-      top: 4
-      bottom: 14
 ---
 flowchart TB
     %% ===== Palette architecture v1 =====
@@ -125,14 +122,11 @@ flowchart TB
     classDef level3   fill:#F5F5F5,color:#424242,stroke:#F5F5F5
     %% ===== Fin palette =====
 
-    entrees["<b>Clavier, souris,<br/>manettes, doigts</b><br/>entrees.gd, tactile.gd"]:::app
+    entrees["<b>Clavier, souris,<br/>manettes, doigts</b>"]:::app
     autre["<b>Jeu de l'autre<br/>appareil</b><br/>partie en ligne"]:::external
 
-    subgraph sim["jeu/sim/"]
-        direction TB
-        commandes["<b>Commandes</b><br/>une par personne"]:::app
-        simulation["<b>Simulation</b><br/>règles, ballon, tactique,<br/>joueurs de l'ordinateur"]:::app
-    end
+    commandes["<b>Commandes</b><br/>une par personne"]:::app
+    simulation["<b>Simulation</b><br/>jeu/sim/"]:::app
 
     image["<b>Image</b><br/>personnages,<br/>salle, caméras"]:::app
     score["<b>Score, menus</b><br/>affichage.gd"]:::app
@@ -145,7 +139,6 @@ flowchart TB
     simulation -->|"score, temps"| score
     simulation -->|"événements"| son
 
-    class sim level1
     linkStyle default stroke:#757575,stroke-width:1.5px
 ```
 

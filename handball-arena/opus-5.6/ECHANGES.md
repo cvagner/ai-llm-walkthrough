@@ -963,4 +963,4 @@ Vidéo : `livraison/videos/en-ligne-deux-ecrans.mp4` (20 s), les deux écrans c�
 
 > oui, commite et pousse sur main
 
-**Réponse : fait.**
+**Réponse : fait.** GitHub trace les flèches autrement que l'aperçu local : elles traversaient le titre d'une zone du second schéma. Cette zone est retirée, et le rendu est contrôlé avec le moteur de GitHub.
