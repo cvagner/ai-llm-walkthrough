@@ -45,7 +45,9 @@ La connexion est directe, sans serveur de jeu :
 
 - un serveur public (STUN, de Cloudflare) indique seulement à chaque appareil son adresse sur Internet ;
 - les codes contiennent cette adresse : ne les envoyer qu'à la personne invitée ;
-- certains réseaux mobiles ou d'entreprise bloquent les connexions directes : la partie ne s'ouvre alors pas.
+- certains réseaux mobiles ou d'entreprise bloquent les connexions directes : la partie ne s'ouvre alors pas ;
+- pendant une partie, l'écran reste allumé. Si un appareil se tait quand même (appel, autre application), l'autre l'attend et le match reprend à son retour. Il faut Chrome des deux côtés : Firefox abandonne la liaison après une longue absence ;
+- passer du Wi-Fi à la 4G en cours de match coupe la partie.
 
 ## Produire les deux versions
 

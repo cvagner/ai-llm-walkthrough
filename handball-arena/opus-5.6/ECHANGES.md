@@ -940,3 +940,15 @@ Vidéo : `livraison/videos/en-ligne-deux-ecrans.mp4` (20 s), les deux écrans c�
 > testé, ça fonctionne. Indique dans le README qu'il est possible de jouer en ligne. Commite et pousse sur main
 
 **Réponse : fait.** Le jeu en ligne est annoncé dans les deux README, avec la marche à suivre dans celui de cette version.
+
+> wifi sur pc et 4g sur tel OK. En revanche une pause (avec le bouton) un peu trop longue a coupé la connexion.
+
+**Réponse : problème reproduit et corrigé, à confirmer sur le Pixel.**
+
+- **Cause** : pendant une pause, personne ne touche le téléphone. Son écran s'éteint et il se tait. Après une vingtaine de secondes, le navigateur abandonne la liaison et n'appelle plus l'autre appareil, même au retour. La « minute d'attente » annoncée plus haut ne pouvait donc pas suffire : l'essai figeait l'image du téléphone, pas son réseau.
+- **Écran allumé** : le jeu demande à l'appareil de ne pas se mettre en veille pendant une partie en ligne.
+- **Liaison ranimée** : dès 5 secondes de silence, chaque jeu rappelle l'autre toutes les 3 secondes. La liaison revient dès que les deux appareils sont là.
+- **Pause respectée** : si l'autre revient pendant ma pause, le match ne repart plus sans moi.
+- **Essai** : deux vrais Chrome à travers un faux réseau (pare-feu de box, 25 ms à l'aller), le second entièrement suspendu 60 secondes pendant la pause. La version publiée reste bloquée, la nouvelle reprend le même match. La liaison seule revient aussi après 4 minutes.
+- **Limites** : Firefox ne ranime pas la liaison après une longue absence. Un changement de réseau en cours de match n'est pas couvert.
+- **Tests** : 6 nouveaux, 267 réussis sur 267.
