@@ -901,3 +901,42 @@ Vidéo : `livraison/videos/mobile-gestes.mp4` (24 s), doigts visibles.
 > retire une seconde au début pour alléger
 
 **Réponse : `handball-arena.gif`** (5 s, 600 × 376, 6,0 Mo), tiré de ta capture : le ralenti du but.
+
+> oui et pousse directement sur main
+
+**Réponse : fait.** Le jeu publié a été vérifié sur ordinateur et en téléphone simulé. Les README annonçaient 100 Mo à charger ; c'est environ 45 Mo en ligne, où les fichiers sont compressés.
+
+## 20 — Jouer en ligne (31 décembre 2026)
+
+> pour un mode multi joueurs en ligne, comment procéder ?
+
+**Réponse : n'échanger que les commandes des deux joueurs**, chaque appareil calculant le même match. Trois approches proposées : A. par un petit relais, B. en connexion directe (WebRTC), C. match calculé sur un serveur.
+
+- **Vérifié avant de proposer** : mêmes tirages et mêmes commandes donnent des matchs identiques au bit près dans Chrome et Firefox. La version Linux, elle, diverge : elle reste hors ligne.
+
+> 1B 2 pas de relaiswebrtc direct
+
+**Réponse : prototype fait**, face à face et dans la même équipe, en connexion directe.
+
+- **Mise en relation** : un lien à envoyer, un code à renvoyer. La connexion s'établit encore quand la réponse arrive 75 secondes plus tard.
+- **Retard des gestes** : chaque commande est préparée un peu à l'avance, le temps d'arriver en face. Environ 50 à 80 ms sur une bonne connexion, 100 à 130 ms avec 130 ms d'aller-retour. L'avance s'ajuste seule.
+- **Incidents** : pause annoncée, attente affichée, reprise si l'autre revient, « Finir contre l'ordinateur » s'il part, revanche. Les deux appareils comparent leur match chaque seconde et signalent un écart.
+- **Corrigé en route** : sur un téléphone, les messages de la fenêtre des codes tombaient sous le bas de l'écran.
+- **Tests** : 43 nouveaux, 258 en tout à ce stade. Joué aussi entre Chrome et Firefox, et avec un téléphone simulé.
+- **Reste à vérifier par un essai réel** : le Pixel 8a, et deux connexions Internet différentes.
+
+Vidéo : `livraison/videos/en-ligne-deux-ecrans.mp4` (20 s), les deux écrans côte à côte.
+
+> la connexion s'établit mais se perd après quelques secondes de jeu.
+
+**Réponse : une cause reproduite et corrigée, à confirmer sur le Pixel.**
+
+- **Ce que l'essai montre** : à travers un réseau dégradé (jusqu'à 35 % de pertes, 14 secondes de coupure), la liaison du navigateur tient. Le jeu n'annonçait une perte que si l'autre page se taisait 12 secondes.
+- **Cause reproduite** : un téléphone qui affiche une autre application gèle la page du jeu. Si l'invité est encore dans sa messagerie quand l'hôte colle le code, le match partait sans lui, puis annonçait « Connexion perdue ».
+- **Corrigé** : le match part quand chacun a touché « Commencer ». Une page qui passe en arrière-plan prévient l'autre, qui attend une minute avant de proposer de finir seul. Au retour, le match reprend.
+- **Diagnostic** : l'écran de perte affiche désormais la cause exacte (silence, canal, liaison, écart).
+- **Tests** : 261 réussis sur 261.
+
+> testé, ça fonctionne. Indique dans le README qu'il est possible de jouer en ligne. Commite et pousse sur main
+
+**Réponse : fait.** Le jeu en ligne est annoncé dans les deux README, avec la marche à suivre dans celui de cette version.

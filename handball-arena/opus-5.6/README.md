@@ -4,16 +4,18 @@
 
 Un match de handball à 7 en 3D, fait avec [Godot 4.8](https://godotengine.org). Suite de la [version Fable 5.2](../fable-5.2) : mêmes règles et mêmes combinaisons, avec des personnages détaillés, des déplacements issus de captures de mouvement et une version native.
 
-**État : les huit lots sont livrés, mode mobile compris.** Le suivi est dans [ECHANGES.md](ECHANGES.md).
+**On peut y jouer en ligne à deux**, chacun sur son ordinateur ou son téléphone : [comment faire](#jouer-en-ligne-à-deux).
+
+**État : les huit lots sont livrés, mode mobile compris, puis le jeu en ligne.** Le suivi est dans [ECHANGES.md](ECHANGES.md).
 
 ## Jouer
 
-**En ligne** : <https://cvagner.github.io/ai-llm-walkthrough/handball-arena/opus-5.6/>, sur ordinateur ou téléphone. Environ 45 Mo à charger la première fois.
+**Dans le navigateur** : <https://cvagner.github.io/ai-llm-walkthrough/handball-arena/opus-5.6/>, sur ordinateur ou téléphone. Environ 45 Mo à charger la première fois.
 
 Les deux versions sont produites dans `livraison/`, qui n'est pas suivi par git (voir « Produire les deux versions »).
 
 - **Linux** : `livraison/linux/handball-arena.x86_64`. Il faut Vulkan. F11 quitte ou rétablit le plein écran.
-- **Navigateur** : la page doit être servie, elle ne s'ouvre pas par un double-clic. Il faut WebGL2.
+- **Navigateur, depuis cet ordinateur** : la page doit être servie, elle ne s'ouvre pas par un double-clic. Il faut WebGL2.
 
   ```bash
   python3 -m http.server 8791 --bind 127.0.0.1 --directory livraison/web
@@ -23,13 +25,27 @@ Les deux versions sont produites dans `livraison/`, qui n'est pas suivi par git 
 
 - **Téléphone ou tablette** : `outils/essai-telephone.sh` ouvre la version navigateur aux appareils du même Wi-Fi et affiche l'adresse à taper. Ctrl+C l'arrête. Environ 100 Mo à charger la première fois.
 
-On joue seul, ou à deux (face à face ou dans la même équipe), au clavier et à la manette ou avec deux manettes. Les commandes sont listées à l'accueil et dans le menu de pause. N coupe et rétablit le son, F3 affiche les temps de calcul.
+On joue seul, ou à deux sur le même écran (face à face ou dans la même équipe), au clavier et à la manette ou avec deux manettes. Les commandes sont listées à l'accueil et dans le menu de pause. N coupe et rétablit le son, F3 affiche les temps de calcul.
 
 **Au doigt** : un téléphone affiche les commandes tactiles de lui-même. Le pouce gauche déplace. À droite, TIR, PASSE et DUEL se font du même geste : appuyer, glisser vers la direction voulue, relâcher. Le détail est dans « Comment jouer », à l'accueil. Une touche du clavier ou un bouton de manette efface les boutons.
 
 **Duel au tir** : de temps en temps, sur un tir à 6 m, la vue passe dans les yeux du tireur, au ralenti. Tenir une direction, ou une diagonale pour un coin. À deux face à face, le second joueur tient la direction où le gardien plonge. Se règle à l'accueil et se travaille dans le menu Entraînement.
 
 **Bloc du pivot** : garder le ballon et avancer vers le défenseur, le pivot vient se coller à lui. Partir alors du côté du pivot : le défenseur bute dans son dos. Si un autre défenseur ferme, passer au pivot.
+
+### Jouer en ligne à deux
+
+Chacun sur son appareil, dans le navigateur, face à face ou dans la même équipe contre l'ordinateur :
+
+1. L'un choisit « Jouer en ligne » à l'accueil, crée la partie et envoie le lien par messagerie.
+2. L'autre ouvre le lien et renvoie le code affiché.
+3. Le premier colle ce code, puis chacun touche « Commencer ».
+
+La connexion est directe, sans serveur de jeu :
+
+- un serveur public (STUN, de Cloudflare) indique seulement à chaque appareil son adresse sur Internet ;
+- les codes contiennent cette adresse : ne les envoyer qu'à la personne invitée ;
+- certains réseaux mobiles ou d'entreprise bloquent les connexions directes : la partie ne s'ouvre alors pas.
 
 ## Produire les deux versions
 
@@ -55,7 +71,8 @@ Chaque fusion dans `main` qui touche au jeu l'exporte et le publie sur GitHub Pa
 | `jeu/vue/` | Personnages, salle, public (`public.gd`), humeur de la salle (`ambiance.gd`), sons (`son.gd`) et matériaux. |
 | `jeu/jeu.gd`, `affichage.gd`, `entrees.gd` | Boucle de jeu, caméras et ralentis ; score et menus ; clavier, souris et manettes. |
 | `jeu/tactile.gd`, `menu_tactile.gd` | Commandes et menus pour les doigts. |
-| `jeu/tests/` | Tests des règles et de l'interface ; scènes de capture et de mesure. |
+| `jeu/ligne/` | Match à deux appareils : échange des commandes pas par pas (`partie.gd`), codes d'invitation (`code_partie.gd`), connexion WebRTC (`liaison.gd`), fenêtre des codes (`salon.gd`), connexion dégradée pour les essais (`fil_lent.gd`, avec `?retard=30,25,2` dans l'adresse : ms, irrégularité, % de pertes). |
+| `jeu/tests/` | Tests des règles, de l'interface et du jeu en ligne ; scènes de capture et de mesure. |
 | `outils/fabrique/` | Fabrication à partir des sources ci-dessous : personnages, tenues et allures (étapes 0 à 6), public et bancs (7 et 8), sons (9). |
 
 ## Sources

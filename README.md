@@ -8,7 +8,7 @@ Un LLM est un modèle d'apprentissage profond entraîné sur un gros volume de d
 
 ### Claude code et modèle Opus 5.6, moteur Godot
 
-Reprise de la version Fable 5.2 avec le moteur de jeu [Godot](https://godotengine.org) : personnages détaillés, duels, deux joueurs, et commandes tactiles sur téléphone.
+Reprise de la version Fable 5.2 avec le moteur de jeu [Godot](https://godotengine.org) : personnages détaillés, duels, commandes tactiles sur téléphone, et deux joueurs, sur le même écran ou **en ligne**, chacun sur son appareil.
 
 Cf. [handball-arena/opus-5.6/README.md](handball-arena/opus-5.6/README.md)
 
