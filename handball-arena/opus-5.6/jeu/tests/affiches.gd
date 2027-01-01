@@ -4,11 +4,11 @@ extends Node
 ##   sans autre argument : toutes les images de PRISES, en WebP ; avec nom seul : celle-là ; avec code : essais, un PNG par angle (en degrés, séparés par des virgules)
 ##   code : événement cherché dans Simulation.ev, ou son début s'il finit par « : » ; rang : quantième ; avance : secondes avant lui ; v : système de défense
 ##   angles : 0 face au regard du joueur ; haut, vers : hauteur de la caméra et du point visé ; cote : décalage du point visé ; px…bz : caméra posée dans la salle
-##   foule : secondes d'avance du public, pour choisir où en sont les drapeaux
+##   femmes : 1 pour un match féminin ; entree : secondes depuis le début de l'entrée des équipes, au lieu de code ; foule : secondes d'avance du public, pour choisir où en sont les drapeaux
 const PRISES := [
-	{nom = "duel", code = "duel:debordement-bras", graine = 2, v = 2, rang = 0, avance = -0.4, angles = "15", dist = 3.1, haut = 1.1, vers = 1.05, cote = -0.25, champ = 36.0},
+	{nom = "check", entree = 12.0, femmes = 1.0, graine = 2, px = 4.7, py = 1.5, pz = 1.2, bx = 0.0, by = 1.32, bz = 1.15, champ = 33.0},
 	{nom = "tir", code = "tir:kungfu", graine = 4, v = 1, rang = 0, avance = -0.1, angles = "-45", dist = 3.5, haut = 0.8, vers = 1.25, cote = 0.15, champ = 40.0},
-	{nom = "arret", code = "arret", graine = 1, v = 1, rang = 7, avance = 0.0, angles = "0", dist = 3.2, haut = 0.7, vers = 0.85, cote = 0.15, champ = 36.0},
+	{nom = "arret", code = "arret", femmes = 1.0, graine = 2, v = 2, rang = 0, avance = 0.0, angles = "-22", dist = 3.0, haut = 0.75, vers = 0.92, cote = -0.15, champ = 37.0},
 	{nom = "deux-minutes", code = "sanction-montree", graine = 2, v = 2, rang = 2, avance = -2.4, arbitre = 1.0, angles = "24", dist = 3.2, haut = 0.9, vers = 1.5, cote = -0.45, champ = 38.0},
 	{nom = "public", code = "but", equipe = 0, graine = 1, v = 1, rang = 1, avance = -2.0, foule = 1.7, px = -22.3, py = 2.7, pz = -3.6, bx = -28.0, by = 4.05, bz = -1.5, champ = 42.0},
 ]
@@ -26,7 +26,7 @@ func _ready() -> void:
 	add_child(vue)
 	var o := {}
 	for x in a.slice(1): var c := x.split("="); o[c[0]] = c[1] if c[0] in ["code", "angles", "nom"] else float(c[1])
-	var l: Array = [o] if o.has("code") else PRISES.filter(func(p: Dictionary) -> bool: return not o.has("nom") or p.nom == o.nom)
+	var l: Array = [o] if o.has("code") or o.has("entree") else PRISES.filter(func(p: Dictionary) -> bool: return not o.has("nom") or p.nom == o.nom)
 	for p: Dictionary in l: await _prendre(p)
 	get_tree().quit()
 
@@ -34,12 +34,19 @@ func _neuve(o: Dictionary) -> void:
 	if jeu != null: jeu.queue_free(); await get_tree().process_frame
 	jeu = load("res://jeu.tscn").instantiate()
 	vue.add_child(jeu); jeu.set_process(false); jeu.ui.visible = false; jeu.prechauffe = 0; jeu._regler_qualite(jeu.ELEVEE); vue.scaling_3d_scale = 2.0
-	var d := int(o.get("v", 0)); jeu.s.def_sys = [d, d]; jeu.jouer(true, 300.0, int(o.get("graine", 7)))
+	jeu.arrivee.permise = o.has("entree"); jeu.arrivee.imposee = o.has("entree")
+	var d := int(o.get("v", 0)); jeu.s.def_sys = [d, d]; jeu.jouer(true, 300.0, int(o.get("graine", 7)), o.get("femmes", 0.0) > 0.0)
 
 func _prendre(o: Dictionary) -> void:
+	if o.has("entree"): # pas de match à chercher : l'entrée des équipes, à tant de secondes
+		await _neuve(o)
+		while jeu.arrivee.t < float(o.entree):
+			jeu.arrivee.avancer(DT)
+			if jeu.arrivee.t > float(o.entree) - 1.3: _cadrer(o, 0, 0.0); jeu._afficher(DT)
+		await _photographier(o, 0, ["0"]); return
 	# éclaireur : même match, joué d'abord à part pour trouver l'instant
 	var e := Simulation.new(); var d := int(o.get("v", 0))
-	e.creer_joueurs(); e.placer_equipes(); e.auto = true; e.def_sys = [d, d]; e.debuter(int(o.get("graine", 7)), 300.0)
+	e.feminin = o.get("femmes", 0.0) > 0.0; e.creer_joueurs(); e.placer_equipes(); e.auto = true; e.def_sys = [d, d]; e.debuter(int(o.get("graine", 7)), 300.0)
 	var n := int(o.get("rang", 0)); var qui := -1; var quoi := ""
 	while qui < 0 and e.t < 900.0:
 		var k0 := e.ev_n; e.pas()
@@ -57,6 +64,9 @@ func _prendre(o: Dictionary) -> void:
 	while s.t < but: # la caméra est déjà en place : les expressions des visages ne sont calculées que de près
 		_cadrer(o, qui, float(angles[0])); jeu._avancer(DT); jeu.rejeu = {}; jeu.but_a = -1; jeu._afficher(DT)
 	print("%s à %.2f s : joueur %d" % [quoi, s.t, qui])
+	await _photographier(o, qui, angles)
+
+func _photographier(o: Dictionary, qui: int, angles: Array) -> void:
 	for an in angles:
 		_cadrer(o, qui, float(an))
 		for k in 3:

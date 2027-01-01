@@ -124,7 +124,7 @@ outils/exporter.sh          # les deux versions ; « linux » ou « web » pour 
 jeu/tests/lancer.sh         # tests des règles, des gestes, des taux de réussite, de l'interface et de la salle
 ```
 
-Les images de l'écran de chargement sont prises dans le jeu. Pour les refaire après un changement visible des joueurs ou de la salle :
+Les images de l'écran de chargement sont prises dans le jeu. Pour les refaire après un changement visible des joueurs ou de la salle (`nom=arret` à la fin pour une seule ; si les règles ont changé entre-temps, un match ne se déroule plus pareil et le moment est à choisir de nouveau dans `affiches.gd`) :
 
 ```bash
 outils/godot/godot --path jeu --windowed --resolution 320x180 res://tests/affiches.tscn -- "$PWD/jeu/export"
