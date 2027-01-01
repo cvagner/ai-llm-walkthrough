@@ -18,7 +18,6 @@ func fermer() -> void:
 
 func _ready() -> void:
 	Engine.max_fps = 0
-	_puces()
 	ouvrir()
 	await _reglages()
 	_retour()
@@ -29,17 +28,9 @@ func _ready() -> void:
 	await get_tree().create_timer(0.3).timeout # le mixeur rend ses flux un peu après l'arrêt
 	get_tree().quit(1 if ko else 0)
 
-func _puces() -> void:
-	var faux := []
-	for n in ["Adreno (TM) 618", "ANGLE (Qualcomm, Adreno (TM) 618, OpenGL ES 3.2)", "Adreno (TM) 506", "Mali-G52 MC2", "Mali-G57", "Mali-T830", "Mali-400 MP", "PowerVR Rogue GE8320"]:
-		if not Tactile.puce_modeste(n): faux.append(n)
-	for n in ["Adreno (TM) 630", "Adreno (TM) 740", "Mali-G715", "Mali-G78", "Mali-G610", "Apple GPU", "AMD Radeon 780M Graphics (RADV PHOENIX)", "WebKit WebGL", ""]:
-		if Tactile.puce_modeste(n): faux.append(n)
-	noter("puces modestes reconnues, les autres et les noms cachés laissés à la mesure", faux.is_empty(), "17 noms" if faux.is_empty() else str(faux))
-
 ## Écrans de téléphone, en pixels : Pixel 4a, 16:9 et 20:9.
 func _reglages() -> void:
-	noter("un ordinateur démarre en « Normale »", jeu.qualite == jeu.NORMALE)
+	noter("un ordinateur démarre en « Normale », un téléphone en « Très légère »", jeu.qualite == jeu.NORMALE and jeu.qualite_de_depart(true) == jeu.TRES_LEGERE and jeu.qualite_de_depart(false) == jeu.NORMALE)
 	jeu.tactile.actif = true
 	var mal := []; var vus := 0
 	for e in [Vector2i(2340, 1080), Vector2i(1334, 750), Vector2i(2400, 1080)]:

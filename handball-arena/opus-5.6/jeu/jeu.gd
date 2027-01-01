@@ -103,7 +103,7 @@ func _monter_salle() -> void:
 	cam.near = 0.15; cam.far = 120.0; cam.position = Vector3(0, 9, 13); cam.fov = 100.0; cam.look_at(Vector3(0, 1, -4), Vector3.UP) # pendant le chargement, tout est dans le champ
 	salle = Salle.new()
 	add_child(salle)
-	_regler_qualite(NORMALE if not Tactile.telephone() else TRES_LEGERE if Tactile.puce_modeste(Tactile.puce()) else LEGERE) # avant la première image : elle change les ombres, donc les matériaux à compiler
+	_regler_qualite(qualite_de_depart(Tactile.telephone())) # avant la première image : elle change les ombres, donc les matériaux à compiler
 
 func _entrer() -> void:
 	for q in s.p:
@@ -589,6 +589,9 @@ func cadrer(pos: Vector3, but: Vector3, fov: float) -> void:
 	cam.look_at(but, Vector3.UP)
 
 # ---------- qualité : très légère, légère, normale, élevée ; baisse d'elle-même si l'image ralentit
+## Un téléphone commence par l'image la plus fluide, quelle que soit sa puissance ; on la remonte dans les réglages.
+static func qualite_de_depart(telephone: bool) -> int:
+	return TRES_LEGERE if telephone else NORMALE
 func _regler_qualite(n: int) -> void:
 	qualite = n
 	var v := get_viewport(); var tres := n == TRES_LEGERE
