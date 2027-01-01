@@ -1468,3 +1468,7 @@ Suite de tests : 432 réussis sur 432 avec les nouvelles épaules, puis un contr
 - **Pour les refaire** : `jeu/tests/affiches.gd` retrouve ces moments dans les matchs et photographie au double de la taille, avec les expressions des visages.
 
 Vérifié dans Chrome sur cet ordinateur : écran de chargement couché, debout et sur grand écran, puis match lancé en se présentant comme un Pixel 8a, sans erreur. Suite de tests : 433 réussis sur 433. Non vérifié sur un vrai téléphone. Commité par sujet (épaules, lampes, images, documentation) et poussé sur `main`.
+
+> kop 5A
+
+**Réponse :** l'image du public est remplacée par la 5A, au milieu du kop turquoise. Vérifiée dans Chrome sur cet ordinateur, téléphone couché, debout et grand écran. Seules l'image et sa mise en page changent : la suite de tests n'a pas été relancée. Commité et poussé sur `main`.
