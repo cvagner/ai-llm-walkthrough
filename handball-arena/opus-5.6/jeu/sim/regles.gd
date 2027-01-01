@@ -1998,7 +1998,7 @@ func pas() -> void:
 		_ia_arret()
 		_aller_au_ballon()
 		_contourner_joueurs()
-		if proces.is_empty() and rs.t >= rs.wait and (rs.etape == RET_RENDU and rs.et > (3.0 if d2(p[rs.exec].x - rs.x, p[rs.exec].z - rs.z) < 0.2 else 6.0) and rs.type != "renvoi" or rs.t > rs.wait + 16.0 or _positions_regulieres()):
+		if proces.is_empty() and rs.t >= rs.wait and (rs.etape == RET_RENDU and rs.et > (3.0 if d2(p[rs.exec].x - rs.x, p[rs.exec].z - rs.z) < 0.2 else 6.0) and rs.type != "renvoi" and _gardien_au_but() or rs.t > rs.wait + 16.0 or _positions_regulieres()):
 			_siffler_reprise()
 	elif phase == Phase.JEU:
 		_ia_jeu()
@@ -2045,6 +2045,8 @@ func _aller_au_ballon() -> void:
 		return
 	if rs.etape == RET_AU_SOL and rs.qui >= 0 and (p[rs.qui].role != 0 and Terrain.zone_dist(DL - absf(b.x), b.z) < Terrain.R6 + 0.3 or p[rs.qui].off):
 		rs.qui = -1 # le ballon a roulé dans une surface : c'est l'affaire du gardien
+	elif rs.etape == RET_AU_SOL and rs.qui >= 0 and rs.qui != k.id and p[rs.qui].role == 0 and b.etat != B_FILET and Terrain.zone_dist(DL - absf(b.x), b.z) > Terrain.R6 + 1.5:
+		rs.qui = -1 # il en est ressorti : le gardien ne quitte pas son but pour le suivre
 	if rs.qui < 0:
 		rs.qui = _qui_ramasse()
 	if rs.etape == RET_AU_SOL:
@@ -2178,7 +2180,7 @@ func _positions_regulieres() -> bool:
 	var d: float = dir[rs.team]
 	if rs.type == "renvoi": # règle 12.2 : depuis la surface de but
 		return absf(p[rs.exec].x) < 18.3 and Terrain.zone_dist(DL - absf(p[rs.exec].x), p[rs.exec].z) < 5.4
-	if d2(p[rs.exec].x - rs.x, p[rs.exec].z - rs.z) > 0.2:
+	if d2(p[rs.exec].x - rs.x, p[rs.exec].z - rs.z) > 0.2 or not _gardien_au_but():
 		return false
 	for r in range(1, 7):
 		var q := p[rs.team * 7 + r]
@@ -2198,6 +2200,11 @@ func _positions_regulieres() -> bool:
 		elif a_but > 6.9 and d2(o.x - ex.x, o.z - ex.z) < 3.0: # 10.4, 11.5 et 13.8
 			return false
 	return true
+
+## Jet de 7 m : le gardien d'en face est revenu dans son but.
+func _gardien_au_but() -> bool:
+	var k := p[(1 - rs.team) * 7]
+	return rs.type != "7m" or k.off or d2(dir[rs.team] * DL - k.x, k.z) < 3.6
 
 func _siffler_reprise() -> void:
 	var e := p[rs.exec]
