@@ -37,18 +37,9 @@ func _sol() -> void:
 	pm.size = Vector2(48, 27.4)
 	var m := ShaderMaterial.new()
 	m.shader = load("res://vue/sol.gdshader"); m.set_shader_parameter("marques", load("res://assets/salle/marques.webp")); m.set_shader_parameter("bandeau", load("res://assets/salle/bandeau.webp"))
-	m.set_shader_parameter("grains", _grains())
 	mi.mesh = pm; mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	sol = m
-
-## Grain du revêtement : un bruit qui se répète sans raccord.
-func _grains() -> ImageTexture:
-	var n := FastNoiseLite.new()
-	n.seed = 4; n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; n.frequency = 0.22; n.fractal_octaves = 2; n.fractal_gain = 0.6
-	var im := n.get_seamless_image(512, 512)
-	im.generate_mipmaps()
-	return ImageTexture.create_from_image(im)
 
 ## Place et couleurs des joueurs, pour leur reflet dans le sol.
 func refleter(gens: Array, visibles: Array, maillots: PackedColorArray, shorts: PackedColorArray) -> void:

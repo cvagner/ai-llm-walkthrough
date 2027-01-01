@@ -7,8 +7,6 @@ uniform vec3 c_zone : source_color = vec3(0.84, 0.66, 0.34);
 uniform vec3 c_bord : source_color = vec3(0.035, 0.07, 0.15);
 uniform sampler2D marques : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D bandeau : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D grains : filter_linear_mipmap_anisotropic, repeat_enable; // bruit fin, 4 m de côté ; ses réductions l'effacent au loin, sans scintiller
-uniform float grain_sol = 0.05;  // relief du revêtement : 0 pour un sol parfaitement lisse
 const vec3 GRADINS = vec3(0.05, 0.055, 0.07); // lueur des tribunes dans le reflet
 uniform vec4 gens[16];           // x, hauteur des pieds, z, taille (0 : absent)
 uniform vec3 maillots[16] : source_color;
@@ -134,7 +132,5 @@ void fragment() {
 	float usure = 0.82 + 0.26 * grain(p * 1.7) + 0.10 * grain(p * 9.0);
 	vec2 bord = smoothstep(vec2(24.0, 14.0), vec2(8.0, 3.0), q); // un peu moins de lumière vers les angles
 	ALBEDO *= mix(0.80, 1.0, bord.x * bord.y) * ombre * (0.985 + 0.03 * grain(p * 0.6));
-	float relief = (texture(grains, p * 0.25).r - 0.5) * 1.5 + (texture(grains, p.yx * 0.043 + 0.37).r - 0.5) * 0.5; // grain du revêtement, puis nuances larges
-	ALBEDO *= 1.0 + grain_sol * relief * 2.0;
-	EMISSION = EXPOSITION * rf * fr * usure * mix(1.0, 0.8, l) * mix(1.0, ombre, 0.5) * (1.0 + grain_sol * relief * 5.0); // c'est surtout dans le satiné qu'il se voit
+	EMISSION = EXPOSITION * rf * fr * usure * mix(1.0, 0.8, l) * mix(1.0, ombre, 0.5);
 }
