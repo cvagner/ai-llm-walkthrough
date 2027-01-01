@@ -154,7 +154,7 @@ La simulation n'accède ni à l'écran, ni au clavier, ni au réseau : elle lit 
 
 | Dossier | Contenu |
 |---|---|
-| `jeu/sim/` | Simulation : règles, ballon, tactique, gestes de tir (`gestes.gd`), duels décrits appui par appui (`duels.gd`), jeu sans ballon (`appels.gd`) et duel au tir (`duel_tir.gd`). Pas fixe de 1/60 s, sans lien avec l'affichage ; une même graine redonne le même match. |
+| `jeu/sim/` | Simulation : règles, ballon, tactique, gestes de tir (`gestes.gd`), duels décrits appui par appui (`duels.gd`), jeu sans ballon (`appels.gd`), parades du gardien (`parades.gd`) et duel au tir (`duel_tir.gd`). Pas fixe de 1/60 s, sans lien avec l'affichage ; une même graine redonne le même match. |
 | `jeu/vue/` | Personnages, salle, public (`public.gd`), humeur de la salle (`ambiance.gd`), sons (`son.gd`) et matériaux. Ceux de l'image « Très légère » sont dans `leger/`, mis en place par `allege.gd`. |
 | `jeu/jeu.gd`, `affichage.gd`, `entrees.gd` | Boucle de jeu, caméras et ralentis ; score et menus ; clavier, souris et manettes. |
 | `jeu/tactile.gd`, `menu_tactile.gd` | Commandes et menus pour les doigts. |

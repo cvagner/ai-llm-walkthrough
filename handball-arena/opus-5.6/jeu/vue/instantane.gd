@@ -2,7 +2,7 @@ class_name Instantane
 ## Photographie de la simulation à un pas donné : tout ce que l'affichage doit savoir, et rien d'autre.
 ## L'affichage interpole entre deux instantanés ; le ralenti en rejoue une suite.
 
-enum { X, Y, Z, CAP, VX, VZ, PHASE, POSTURE, ACTION, AT, AD, TIR, G_X, G_Y, G_Z, D_X, D_Y, D_Z, BRAS, PORTE, HORS, SIGNE, P_X, P_Y, P_Z, P_T, CONTACT, VY, R_X, R_Y, R_Z, DU_X, DU_Z, DU_CAP, DU_M, ZERO, DEHORS, N }
+enum { X, Y, Z, CAP, VX, VZ, PHASE, POSTURE, ACTION, AT, AD, TIR, G_X, G_Y, G_Z, D_X, D_Y, D_Z, BRAS, PORTE, HORS, SIGNE, CONTACT, VY, R_X, R_Y, R_Z, DU_X, DU_Z, DU_CAP, DU_M, ZERO, DEHORS, P_T, P_J, P_B, T_X, T_Y, T_Z, FG_X, FG_Y, FG_Z, FD_X, FD_Y, FD_Z, FG_C, FD_C, N }
 const JOUEURS := 16
 const BALLON := N * JOUEURS       ## x, y, z, quaternion (4), état, porteur
 ## suite : position du ballon s'il était dans la main du porteur (3), part du trajet main-sol pendant un dribble
@@ -28,9 +28,10 @@ static func prendre(s: Regles) -> PackedFloat32Array:
 		a[o + HORS] = 2.0 if q.assis else 1.0 if q.off else 0.0; a[o + SIGNE] = q.sig; a[o + CONTACT] = q.contact; a[o + ZERO] = q.zero_t; a[o + DEHORS] = 1.0 if q.tenu_dehors else 0.0
 		var r := s.regard_de(q)
 		a[o + R_X] = r.x; a[o + R_Y] = r.y; a[o + R_Z] = r.z
-		if q.act == Joueur.PARADE and q.sv_on:
-			a[o + P_X] = q.sv.x; a[o + P_Y] = q.sv.y; a[o + P_Z] = q.sv.z
-			a[o + P_T] = Regles.liss((q.at - q.sv_r) / maxf(0.05, q.sv_d - q.sv_r))
+		if q.pt > 0.0: # parade : part de la pose (buste et bras, jambes), bassin, buste, pieds dans la salle et leurs pointes
+			a[o + P_T] = q.pt; a[o + P_J] = q.pj; a[o + P_B] = q.baisse; a[o + T_X] = q.tronc.x; a[o + T_Y] = q.tronc.y; a[o + T_Z] = q.tronc.z
+			for c in 2:
+				a[o + FG_X + 3 * c] = q.pieds[c].x; a[o + FG_Y + 3 * c] = q.pieds[c].y; a[o + FG_Z + 3 * c] = q.pieds[c].z; a[o + FG_C + c] = q.cap_p[c]
 		o += N
 	a[o] = s.b.x; a[o + 1] = s.b.y; a[o + 2] = s.b.z
 	a[o + 3] = s.b.q.x; a[o + 4] = s.b.q.y; a[o + 5] = s.b.q.z; a[o + 6] = s.b.q.w

@@ -1,6 +1,6 @@
 extends Node
 ## Captures et mesures de contrôle. Arguments : -- <dossier> <mode> [clé=valeur…]
-##   mode : menu (a : 0 seul, 1 face à face, 2 même équipe, 3 entraînement), deux (a : idem), contre, lobe, decal, percee et aile (a : quantième), match, combo, tir, mesure, arret (a : quantième parade), relance (a : 0 but, 1 ballon derrière la cage, 2 ballon dans les gradins ; images comptées depuis la sortie du ballon)
+##   mode : menu (a : 0 seul, 1 face à face, 2 même équipe, 3 entraînement), deux (a : idem), contre, lobe, decal, percee et aile (a : quantième), match, combo, tir, mesure, arret (a : quantième parade, ou quantième « code » : geste du gardien comme repli ou etoile, type de tir comme lob ou chabala), relance (a : 0 but, 1 ballon derrière la cage, 2 ballon dans les gradins ; images comptées depuis la sortie du ballon)
 ##   graine, debut (s de simulation avant la première image), pas (s entre images), n (nombre d'images), a, v, cam (0 à 2), suivi (indice du joueur filmé de près), avec (seul autre joueur montré), px py pz (caméra fixe) bx by bz (point visé) champ (degrés), devant (1 : angle compté depuis la face du joueur)
 var jeu: Node3D
 var o := {graine = 7, debut = 5.0, pas = 0.5, n = 6, a = 0, v = 0, cam = 0, suivi = -1, nom = "", code = "", avance = 0.4, seul = 0, libre = 0, dist = 4.0, haut = 1.5, angle = 0.6, avec = -1, vers = 1.0, devant = 0, px = 0.0, py = 0.0, pz = 0.0, bx = 0.0, by = 0.0, bz = 0.0, champ = 40.0, sans = 0, lod = 0.0}
@@ -34,11 +34,15 @@ func _ready() -> void:
 		jeu.s.def_sys = [0, 0]; jeu.jouer(true, 300.0, int(o.graine))
 		var vu := -1; var act := [0, 0]
 		while vu < int(o.a) and jeu.s.t < 900.0:
+			var k0: int = jeu.s.ev_n
 			jeu.s.pas()
 			for j in 2:
 				var g: Joueur = jeu.s.p[j * 7]
-				if g.act == Joueur.PARADE and act[j] != Joueur.PARADE: vu += 1; o.suivi = j * 7
+				if o.code == "" and g.act == Joueur.PARADE and act[j] != Joueur.PARADE: vu += 1; o.suivi = j * 7
 				act[j] = g.act
+			for e in jeu.s.ev.slice(maxi(0, jeu.s.ev.size() - (jeu.s.ev_n - k0))): # code : geste du gardien (repli, etoile…) ou type de tir (lob, chabala…)
+				if o.code != "" and e.c in ["parade:" + o.code, "tir:" + o.code] and vu < int(o.a): vu += 1; o.suivi = e.a if e.c.begins_with("parade") else 7 - 7 * jeu.s.p[e.a].team
+		if vu < int(o.a): print("introuvable avec cette graine")
 		jeu.s.sons.clear(); jeu.apres = Instantane.prendre(jeu.s); jeu.avant = jeu.apres
 	if mode == "menu" and o.a > 0:
 		Entrees.manettes.assign([0]); jeu.a_deux = int(o.a) % 3; jeu.ui.menu("accueil" if o.a < 3 else "entrainement")

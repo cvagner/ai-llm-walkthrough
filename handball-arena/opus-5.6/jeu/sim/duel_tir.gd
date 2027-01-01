@@ -111,6 +111,8 @@ static func plonger(s: Simulation, k: Joueur, q: Joueur) -> bool:
 		if v.ant == 0: return false
 		var but := 0.0 if absf(v.z) < 0.3 else signf(v.z)
 		if v.ant == but and s.rnd() < Regles.REGLAGE.vs_fin: _plonge_vers(s, k, q, Vector2(q.aim.z, q.aim.y))
+		elif v.ant != but: # il va au bout de son plongeon, du mauvais côté
+			_plonge_vers(s, k, q, Vector2(v.ant * COIN.x, CENTRE + (s.rnd() - 0.4) * COIN.y))
 		return true
 	var w := _garde(s, v)
 	if w.length() < 0.3:
@@ -125,13 +127,10 @@ static func _plonge_vers(s: Simulation, k: Joueur, q: Joueur, ou: Vector2) -> vo
 	var d: float = s.dir[q.team]
 	var plan := k.x - d * 0.3
 	var tv := absf(plan - s.b.x) / maxf(4.0, absf(s.b.vx))
-	k.act = Joueur.PARADE; k.at = 0.0; k.sv_r = 0.0; k.sv_d = maxf(tv * 0.95, 0.15); k.ad = k.sv_d + 0.55; k.sv_on = true; k.bit = false
 	var coin := Vector3(d * Regles.DL, ou.y, ou.x)
 	var pt := Vector3(s.b.x, s.b.y, s.b.z).lerp(coin, clampf((plan - s.b.x) / (coin.x - s.b.x), 0.0, 1.0))
-	k.sv = Vector3(plan, maxf(0.12, pt.y), clampf(pt.z, k.z - 1.7, k.z + 1.7))
-	k.tx = k.x; k.tz = clampf(k.z + (k.sv.z - k.z) * 0.55, -1.6, 1.6); k.tsp = 4.2
-	if k.sv.y > 1.9:
-		k.vy = 2.2; k.y = 0.021
+	s._parer(k, Vector3(plan, maxf(0.12, pt.y), clampf(pt.z, k.z - 1.7, k.z + 1.7)), 0.0, tv, false)
+	k.sv_d = maxf(tv * 0.95, 0.15); k.ad = k.sv_d + 0.55; k.bit = false
 
 ## Le viseur suit la direction tenue, comme un manche : une direction vaut un bord du but, une diagonale un coin. Rien : il reste où il est.
 static func _viser(s: Simulation, v: Dictionary, q: Joueur, c: Commande) -> void:
@@ -157,9 +156,8 @@ static func _anticiper(s: Simulation, v: Dictionary, q: Joueur) -> void:
 	else: v.ant = int(vise if r < Regles.REGLAGE.vs_juste else -vise if r < Regles.REGLAGE.vs_juste + Regles.REGLAGE.vs_faux else 0.0)
 	if v.ant == 0 or k.off:
 		return
-	k.act = Joueur.PARADE; k.at = 0.0; k.sv_r = 0.0; k.sv_d = 0.36; k.ad = 1.4; k.sv_on = true
-	k.sv = Vector3(k.x - s.dir[q.team] * 0.3, 1.25, k.z + v.ant * 0.85)
-	k.tx = k.x; k.tz = k.z + v.ant * 0.5; k.tsp = 3.4
+	Parades.engager(s, k, Parades.ELAN, Vector3(k.x - s.dir[q.team] * 0.3, 1.25, k.z + v.ant * 0.85), 0.0, 0.36, 1.04)
+	k.but = Vector2(k.x, k.z + v.ant * 0.5); k.tsp = 3.4
 
 ## Élan d'entraînement : trois pas vers le but, puis la suspension.
 static func elan(s: Simulation, q: Joueur) -> void:

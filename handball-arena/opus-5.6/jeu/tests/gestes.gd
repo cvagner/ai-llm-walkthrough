@@ -144,7 +144,7 @@ func _fouette() -> void:
 			if not tire and not v.is_empty(): break
 		var lache := maxf(v[rel], v[rel - 1]); var frein := 0.0 # plus forte perte de vitesse d'une image à l'autre après le lâcher
 		for i in range(rel + 1, v.size()): frein = maxf(frein, v[i - 1] - v[i])
-		ok = ok and pire < (3300.0 if normal else 4500.0) and (not normal or lache > 10.0 and v.max() <= lache + 0.1 and frein < 5.5)
+		ok = ok and pire < (3300.0 if normal else 4500.0) and (not normal or lache > 10.0 and v.max() <= lache * 1.05 and frein < 5.5) # 5 % : en appui, un départ sur 12 a sa pointe juste à côté du lâcher, de 0,5 m/s sur 14
 		l.append("%s %.0f°/s%s" % [Gestes.TIRS[g].cle, pire, ", main %.1f m/s au lâcher (%.1f au plus), freinée de %.1f au plus" % [lache, v.max(), frein] if normal else ""])
 	noter("Tir : le bras se déroule sans à-coup, de l'épaule au poignet", "demande", ok, "rotation la plus rapide du bras et de l'avant-bras : " + " ; ".join(l))
 

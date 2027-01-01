@@ -82,7 +82,7 @@ func construire(q: Joueur, tenue: String, encre: Color, tete: int) -> void:
 		lon[c + "cuisse"] = sk.get_bone_rest(b[c + "Calf"]).origin.length(); lon[c + "jambe"] = sk.get_bone_rest(b[c + "Foot"]).origin.length()
 	for n in b:
 		repos[n] = sk.get_bone_rest(b[n]).origin
-	for n in ["Neck", "Head", "Spine2"]:
+	for n in ["Neck", "Head", "Spine", "Spine1", "Spine2"]:
 		droit[n] = sk.get_bone_global_rest(b[n]).basis.get_rotation_quaternion()
 	var m: String = TETES[tete % TETES.size()]
 	var t: Dictionary = _infos.tetes[m]
@@ -240,6 +240,7 @@ func maj(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt: flo
 	if ph2 < ph - 0.5:
 		ph2 += 1.0
 	w_repos += ((1.0 if cible.length() < 0.25 else 0.0) - w_repos) * (1.0 - exp(-dt * 9.0))
+	if gardien: w_repos = maxf(w_repos, _lire(f, g, o + I.P_J, a)) # pose de parade : le balancement de la course ne s'y ajoute pas
 	arbre.set("parameters/allures/blend_position", vl)
 	arbre.set("parameters/melange/blend_amount", w_repos)
 	arbre.set("parameters/caler/seek_request", fposmod(lerpf(ph, ph2, a), 1.0))
@@ -278,7 +279,7 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 	var sg := -1.0 if lefty else 1.0 # +1 : bras droit fort
 	var kv := 1.0 - exp(-dt * 16.0)
 	w_bras += ((1.0 if g[o + I.BRAS] > 0.5 else 0.0) - w_bras) * kv
-	w_air += ((1.0 if air else 0.0) - w_air) * kv
+	w_air += ((1.0 if air and not (gardien and g[o + I.P_T] > 0.0) else 0.0) - w_air) * kv # le gardien qui pare a sa propre pose en l'air
 	w_garde += ((1.0 if post > 0 or gardien else 0.0) * (1.0 - w_air) - w_garde) * (1.0 - exp(-dt * 7.0))
 	# buste : armé (torsion vers le bras fort), lâcher, contre, parade
 	var vise := Vector3.ZERO
@@ -312,16 +313,12 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 		vise = Vector3(0.34 * w_assis, 0.0, 0.0)
 	if int(g[o + I.PORTE]) == 2:
 		vise.x += 0.14
-	var pt := _lire(f, g, o + I.P_T, a) if act == Joueur.PARADE else 0.0
-	var pl := Vector3.ZERO
-	if pt > 0.0:
-		pl = to_local(Vector3(g[o + I.P_X], g[o + I.P_Y], g[o + I.P_Z]))
-		vise.z = clampf(-pl.x, -1.2, 1.2) * 0.62 * pt * (1.0 if pl.y > Regles.MI_HAUT else 0.55)
-		vise.x = 0.05 if pl.y > Regles.MI_HAUT else 0.35 * pt
-		vise.y = clampf(atan2(pl.x, maxf(pl.z, 0.05)) * 0.35, -0.5, 0.5) * pt # les épaules s'ouvrent vers le ballon
-		if pl.y <= Regles.MI_HAUT: # tir bas : il descend en écartant la jambe
-			flex = 0.30 * pt * smoothstep(0.3, 1.1, absf(pl.x))
+	var pt := _lire(f, g, o + I.P_T, a) if gardien else 0.0 # parade : la simulation donne le buste et les pieds (Parades), l'affichage les suit sans retard
 	incl += (vise - incl) * (1.0 - exp(-dt * (30.0 if act != 0 else 9.0)))
+	if pt > 0.0:
+		var av := f if f[o + I.P_T] > 0.0 else g
+		incl = incl.lerp(Vector3(_lire(av, g, o + I.T_X, a), -_lire(av, g, o + I.T_Y, a), _lire(av, g, o + I.T_Z, a) * (1.0 - Parades.BASSIN)), pt)
+		flex = _lire(av, g, o + I.P_B, a) * pt / echelle
 	w_assis += ((1.0 if g[o + I.HORS] > 1.5 else 0.0) - w_assis) * (1.0 - exp(-dt * 7.0))
 	# bassin et jambes : garde fléchie, suspension, parade du pied
 	var racine := Transform3D(Basis(_pose("")), sk.get_bone_pose_position(0))
@@ -331,9 +328,12 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 		var bas := Vector3(0.0, (plat[1] * echelle * TAILLE_REPOS / 1.88 - position.y) / echelle, 0.0)
 		racine = Transform3D(bascule * racine.basis, racine.origin.lerp(bas, smoothstep(0.0, 0.1, td) if act == Joueur.TIR else 1.0 - smoothstep(0.85, 1.0, q)))
 		_poser("", racine.basis.get_rotation_quaternion()); sk.set_bone_pose_position(0, racine.origin)
+	if pt > 0.0: # le bassin prend sa part de l'inclinaison
+		racine.basis = Basis(Vector3(0, 0, 1), incl.z / (1.0 - Parades.BASSIN) * Parades.BASSIN * pt) * racine.basis
+		_poser("", racine.basis.get_rotation_quaternion())
 	var pb := racine * Transform3D(Basis(_pose("Pelvis")), _base("Pelvis"))
 	var sp0 := pb * Transform3D(Basis(_pose("Spine")), _base("Spine"))
-	var jambes := _cibles_pieds(sp0, act, tir, q, g[o + I.VY], pl, pt, sg)
+	var jambes := _cibles_pieds(sp0, tir, q, g[o + I.VY], sg)
 	if not plat.is_empty():
 		_pieds_plongeon(plat, jambes, smoothstep(0.0, 0.08, td) if act == Joueur.TIR else 1.0 - smoothstep(0.88, 1.0, q))
 	if w_assis > 0.02: # les fesses sur le banc, les pieds devant
@@ -356,17 +356,21 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 	w_dehors = move_toward(w_dehors, g[o + I.DEHORS], dt * 8.0)
 	if w_dehors > 0.0:
 		_pieds_dehors(jambes, w_dehors)
+	if pt > 0.0: _pieds_parade(f, g, o, a, jambes)
 	var baisse := Vector3(0, 0.075 * w_garde + 0.30 * penche + flex, 0)
-	if baisse.y > 0.0:
+	if baisse.y != 0.0:
 		racine.origin -= baisse; pb.origin -= baisse; sp0.origin -= baisse
 		sk.set_bone_pose_position(0, racine.origin)
 	# tronc
 	var par := Quaternion.from_euler(incl / 3.0)
 	var tronc := pb
 	var sp1 := sp0
+	var seul := pt * (1.0 - w_repos) # lobé, il recule en courant : la foulée ne balance pas le buste, sa main reste sur le ballon
+	var cumul := Quaternion(Vector3(0, 0, 1), incl.z / (1.0 - Parades.BASSIN) * Parades.BASSIN * pt)
 	for n in ["Spine", "Spine1", "Spine2"]:
 		var gl := tronc * Transform3D(Basis(_pose(n)), _base(n))
 		var rq := par * gl.basis.get_rotation_quaternion()
+		if seul > 0.0: cumul = par * cumul; rq = rq.slerp(cumul * droit[n], seul)
 		_poser(n, tronc.basis.get_rotation_quaternion().inverse() * rq)
 		tronc = Transform3D(Basis(rq), gl.origin)
 		if n == "Spine":
@@ -377,7 +381,7 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 	var cou := tronc * Transform3D(Basis(_pose("Neck")), _base("Neck"))
 	var vb := to_local(Vector3(_lire(f, g, o + I.R_X, a), _lire(f, g, o + I.R_Y, a), _lire(f, g, o + I.R_Z, a))) - cou.origin - Vector3(0, 0.14, 0)
 	var loin := Vector2(vb.x, vb.z).length()
-	var but := Vector2(clampf(atan2(vb.x, vb.z), -1.25, 1.25), clampf(atan2(vb.y, maxf(loin, 0.4)), -0.75 if act == Joueur.RAMASSE else -0.30, 0.6))
+	var but := Vector2(clampf(atan2(vb.x, vb.z), -1.25, 1.25), clampf(atan2(vb.y, maxf(loin, 0.4)), -0.75 if act == Joueur.RAMASSE or pt > 0.5 else -0.30, 1.0 if pt > 0.5 else 0.6))
 	if absf(atan2(vb.x, vb.z)) > 2.2: # derrière lui : il regarde devant
 		but = Vector2.ZERO
 	regard += (but - regard) * (1.0 - exp(-dt * 7.0))
@@ -454,7 +458,7 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 		if suit:
 			_bras_tir(c, cou, cou1, cote, Gestes.TIRS[tir], maxf(q, Gestes.TIRS[tir].rel + Gestes.ARME / Gestes.TIRS[tir].dur if Gestes.classique(Gestes.TIRS[tir]) else Gestes.TIRS[tir].rel * 0.42) if g[o + I.DU_M] > 0.5 else q, w)
 			continue
-		_bras(c, cou, cou1, mg if cote > 0.0 else md, w, cote, face.normalized(), qtr * droit["Spine2"].inverse(), forte and (tir >= 0 or porte == 2 and (mg if cote > 0.0 else md).y < 1.12) or sig > 0) # en dribble, le bras n'est libre qu'une fois la main descendue
+		_bras(c, cou, cou1, mg if cote > 0.0 else md, w, cote, face.normalized(), qtr * droit["Spine2"].inverse(), forte and (tir >= 0 or porte == 2 and (mg if cote > 0.0 else md).y < 1.12) or sig > 0, pt) # en dribble, le bras n'est libre qu'une fois la main descendue
 
 ## Direction de la paume du bras tireur. Le poignet casse après le lâcher ; à la roucoulette, l'avant-bras tourne en pronation :
 ## paume vers le haut à l'armé, vers l'intérieur au lâcher, puis vers le sol et l'extérieur, pouce en bas. Le ballon part avec
@@ -497,8 +501,9 @@ func tete() -> Vector3:
 func ballon_en_main() -> Vector3:
 	return to_global(creux["L " if lefty else "R "])
 
+## pare : part de la pose de parade ; c'est alors la paume, et non le poignet, qui est là où la simulation arrête le ballon.
 ## cou0 : cou tel que capté, dont dépend l'épaule ; cou1 : cou tourné par le regard, parent réel de la clavicule.
-func _bras(c: String, cou0: Transform3D, cou1: Transform3D, cible: Vector3, w: float, cote: float, face: Vector3, buste: Quaternion, lance: bool) -> void:
+func _bras(c: String, cou0: Transform3D, cou1: Transform3D, cible: Vector3, w: float, cote: float, face: Vector3, buste: Quaternion, lance: bool, pare := 0.0) -> void:
 	var qc := cou0.basis.get_rotation_quaternion() * _pose(c + "Clavicle")
 	var oc := cou0 * _base(c + "Clavicle")
 	var haut := clampf((cible.y - 1.45) / 0.6, 0.0, 1.0) * w # l'épaule monte avec le bras
@@ -531,19 +536,28 @@ func _bras(c: String, cou0: Transform3D, cou1: Transform3D, cible: Vector3, w: f
 		var devant := buste * Vector3(0, 0, 1)
 		cible += devant * maxf(0.0, 0.10 - (cible - ep).dot(devant))
 		# main tout près de l'épaule : le coude resterait au-dessus ou passerait derrière. Il recule d'abord, puis la main s'écarte un peu du buste.
-		var plafond := ep.y + 0.05 + maxf(0.0, cible.y - ep.y - 0.15)
-		for avance in 9:
-			var bon := false
-			for recul in [0.0, 0.4, 0.9, 1.8, 4.0]:
-				r = _plier(ep, cible + devant * 0.03 * avance, lon[c + "bras"], lon[c + "avant"], pole - devant * recul)
-				bon = (r[1] - r[0]).dot(devant) >= 0.0 and r[0].y <= plafond
+		var paume := cible
+		if pare > 0.0: cible -= (cible - ep).normalized() * PAUME * pare
+		for passe in 2 if pare > 0.0 else 1:
+			var plafond := ep.y + 0.05 + maxf(0.0, cible.y - ep.y - 0.15)
+			for avance in 9:
+				var bon := false
+				for recul in [0.0, 0.4, 0.9, 1.8, 4.0]:
+					r = _plier(ep, cible + devant * 0.03 * avance, lon[c + "bras"], lon[c + "avant"], pole - devant * recul)
+					bon = (r[1] - r[0]).dot(devant) >= 0.0 and r[0].y <= plafond
+					if bon: break
 				if bon: break
-			if bon: break
+			if pare > 0.0: cible = paume - _doigts((r[1] - r[0]).normalized(), face, pare) * PAUME * pare
 	# main : la paume (axe y) regarde face, les doigts prolongent l'avant-bras et se redressent jusqu'à 60 degrés
 	var av := (r[1] - r[0]).normalized()
-	var doigts := (av - face * av.dot(face) + (Vector3.UP - face * face.y) * 0.2).normalized() # le léger appel vers le haut évite un saut quand l'avant-bras pointe comme la paume
-	doigts = av.slerp(doigts, minf(1.0, 1.05 / maxf(0.01, av.angle_to(doigts))))
+	var doigts := _doigts(av, face, pare)
 	_monter(c, qc, ep, (r[0] - ep).normalized(), av, doigts, (face - doigts * face.dot(doigts)).normalized(), w)
+
+const PAUME := 0.08 ## du poignet au creux de la main
+## Pendant une parade, la main reste dans le prolongement du bras tendu.
+static func _doigts(av: Vector3, face: Vector3, pare: float) -> Vector3:
+	var d := (av - face * av.dot(face) + (Vector3.UP - face * face.y) * 0.2).normalized() # le léger appel vers le haut évite un saut quand l'avant-bras pointe comme la paume
+	return av.slerp(d, minf(1.0, lerpf(1.05, 0.55, pare) / maxf(0.01, av.angle_to(d))))
 
 ## Bras fort d'un tir classique : les angles de la chaîne sont appliqués tels quels, l'épaule suit le buste.
 func _bras_tir(c: String, cou0: Transform3D, cou1: Transform3D, cote: float, g: Gestes.Geste, q: float, w: float) -> void:
@@ -684,8 +698,24 @@ func _pieds_plongeon(plat: Array, jambes: Array, w: float) -> void:
 		jambes[i][0] = (jambes[i][0] as Vector3).lerp(pied, w)
 		jambes[i][1] = (jambes[i][1] as Quaternion).slerp((pointe * rep.basis).get_rotation_quaternion(), w)
 
+## Pieds d'une parade : là où la simulation les pose ou les lève. Le genou s'ouvre du côté où la jambe part ; la pointe se redresse quand le pied est levé.
+func _pieds_parade(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, jambes: Array) -> void:
+	var av := f if f[o + I.P_J] > 0.0 else g
+	var w := smoothstep(0.0, 1.0, _lire(f, g, o + I.P_J, a))
+	for i in 2:
+		var cote := 1.0 if i == 0 else -1.0
+		var k := o + I.FG_X + 3 * i
+		var l := to_local(Vector3(_lire(av, g, k, a), _lire(av, g, k + 1, a), _lire(av, g, k + 2, a)))
+		var rep := sk.get_bone_global_rest(b["L Foot" if i == 0 else "R Foot"])
+		var ecart := clampf((l.x * cote - 0.25) / 0.45, 0.0, 1.0)
+		var leve := clampf(_lire(av, g, k + 1, a) / 0.35, 0.0, 1.0)
+		var cap := Quaternion(Vector3.UP, cote * (0.27 + _lire(av, g, o + I.FG_C + i, a)))
+		jambes[i][0] = (jambes[i][0] as Vector3).lerp(l + Vector3(0, rep.origin.y, 0), w)
+		jambes[i][1] = (jambes[i][1] as Quaternion).slerp(cap * Quaternion(Vector3.RIGHT, 0.35 * leve * (1.0 - ecart) - 0.45 * leve * ecart) * rep.basis.get_rotation_quaternion(), w)
+		jambes[i][3] = (jambes[i][3] as Vector3).lerp(Vector3(cote * (0.25 + 0.9 * ecart), 0.5 * leve, 1.0), w)
+
 ## Position voulue et orientation de chaque pied, gauche puis droit.
-func _cibles_pieds(sp: Transform3D, act: int, tir: int, q: float, vy: float, pl: Vector3, pt: float, sg: float) -> Array:
+func _cibles_pieds(sp: Transform3D, tir: int, q: float, vy: float, sg: float) -> Array:
 	var res := []
 	for c in ["L ", "R "]:
 		var cote := 1.0 if c == "L " else -1.0
@@ -705,15 +735,7 @@ func _cibles_pieds(sp: Transform3D, act: int, tir: int, q: float, vy: float, pl:
 			if tir < 0:
 				v = Vector3(cote * 0.12, 0.14, -0.10).lerp(Vector3(cote * 0.13, 0.05, 0.05), clampf((-vy - 1.2) / 1.6, 0.0, 1.0))
 			cib = cib.lerp(v, w_air)
-		if act == Joueur.PARADE and pt > 0.0 and signf(pl.x) == cote:
-			if pl.y <= Regles.MI_HAUT: # pied tendu vers le ballon, pointe vers l'extérieur
-				var large := maxf(absf(pl.x), 0.42) # la jambe reste écartée, même quand le corps a suivi le ballon
-				var d := Vector3(cote * large, lerpf(0.06, maxf(0.06, pl.y - 0.1), smoothstep(0.45, 0.8, large)), maxf(pl.z, 0.1)) - han
-				cib = cib.lerp(han + d.limit_length((lon[c + "cuisse"] + lon[c + "jambe"]) * 0.985), pt)
-			else:
-				cib.x += cote * 0.22 * pt
-		var ouvre := pt if act == Joueur.PARADE and pl.y <= Regles.MI_HAUT and signf(pl.x) == cote else 0.0
-		res.append([cib, Quaternion(Vector3.UP, cote * 0.95 * ouvre) * qk * _pose(c + "Foot"), qt, Vector3(cote * (0.22 + 0.9 * ouvre), 0.0, 1.0)])
+		res.append([cib, qk * _pose(c + "Foot"), qt, Vector3(cote * 0.22, 0.0, 1.0)])
 	return res
 
 ## sp0 : colonne telle que captée, qui place les hanches ; sp1 : colonne inclinée, parent réel des cuisses.

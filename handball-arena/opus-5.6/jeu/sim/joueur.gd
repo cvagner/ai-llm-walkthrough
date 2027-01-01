@@ -89,6 +89,31 @@ var sv_d := 0.0
 var sv_r := 0.0
 var sv_on := false
 var bit := false
+# geste et pose du gardien (Parades), lus par les chocs et par la vue
+var geste := 0
+var gc := 1.0               ## côté du ballon, 1 à sa droite
+var lu := 0.0               ## temps qu'il lui reste pour comprendre qu'il est trompé, ou lobé ; 0 : rien à comprendre
+var lit := 0.0              ## instant du geste où il voit où va le ballon
+var suit := false           ## la main poursuit le ballon
+var manque := Vector3.ZERO  ## erreur de sa main sur un ballon poursuivi
+var sv_j := -1.0            ## instant du saut, -1 : aucun
+var sv_v := 0.0
+var but := Vector2.ZERO     ## où va son corps
+var cap := 0.0              ## où il fait face
+var garde := false          ## il se remet en garde
+var pt := 0.0               ## part de la pose dans le buste et les bras, 0 à 1, puis dans les jambes
+var pj := 0.0
+var tronc := Vector3(0.14, 0.0, 0.0) ## tangage, lacet et roulis, vers la droite
+var baisse := 0.0           ## bassin descendu sous la garde (m)
+var pieds: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO] ## gauche, droit, dans la salle
+var cap_p: Array[float] = [0.0, 0.0] ## pointes ouvertes vers l'extérieur (rad)
+var cale: Array[bool] = [false, false] ## pied posé : il ne bouge plus
+# pose au départ du geste
+var de_tronc := Vector3.ZERO
+var de_baisse := 0.0
+var de_mg := Vector3.ZERO
+var de_md := Vector3.ZERO
+var de_pieds: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 # sanctions
 var attend := false  ## sanctionné, encore sur le terrain : l'arbitre lui montre sa sanction
 var place := 0       ## sa place au bout du banc, 0 à 2

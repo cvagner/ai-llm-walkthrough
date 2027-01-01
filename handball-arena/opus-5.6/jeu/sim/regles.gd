@@ -236,7 +236,7 @@ func debuter(graine: int, duree_mt := 300.0) -> void:
 	for c in commandes:
 		c.vider(); c.choisi = -1; c.joueur = -1; c.arme = false; c.charge = 0.0; c.meneur = false; c.vu = -1
 	for q in p:
-		q.exclu = 0; q.attend = false; q.assis = false; q.dedans = false; q.retenu = 0.0; q.bute = 0.0; q.off = false; q.jaune = false; q.deux_min = 0; q.disq = false; q.act = 0; q.leurre_t = 0.0; q.saut_t = 0.0; q.drib = false; q.ctrl = -1; q.stance = 0; q.sig = 0; q.foul_cd = 0.0; q.contact = 0.0; q.zero_t = 0.0; q.ai_cd = 0.0
+		q.exclu = 0; q.attend = false; q.assis = false; q.dedans = false; q.retenu = 0.0; q.bute = 0.0; q.off = false; q.jaune = false; q.deux_min = 0; q.disq = false; q.act = 0; q.leurre_t = 0.0; q.saut_t = 0.0; q.drib = false; q.ctrl = -1; q.stance = 0; q.sig = 0; q.foul_cd = 0.0; q.contact = 0.0; q.zero_t = 0.0; q.ai_cd = 0.0; q.pt = 0.0; q.pj = 0.0; q.lu = 0.0; q.gc = 1.0; q.bit = false
 	placer_equipes(); poser_au_centre()
 	poss = 1
 	reprise("eng", 0, 0.0, 0.0)
@@ -510,7 +510,7 @@ func regard_de(q: Joueur) -> Vector3:
 		if not proces.is_empty() and q.id == proces.arb and proces.t > -0.3:
 			return Vector3(0.0, 1.3, -12.4) if q.sig == DEUX_TABLE or q.sig == ROUGE_TABLE else _visage(p[proces.liste[proces.i][0]])
 		return Vector3(b.x, maxf(b.y, 1.4), b.z)
-	if q.act == Joueur.RAMASSE and q.at < q.ad * 0.6:
+	if q.act == Joueur.RAMASSE and q.at < q.ad * 0.6 or q.act == Joueur.PARADE and b.etat != B_TENU:
 		return bal
 	if q == h:
 		if q.act == Joueur.PASSE:
@@ -632,24 +632,9 @@ func poser_mains(q: Joueur, tenu: bool) -> void:
 		var my := clampf((b.y + 0.05 - q.y) / q.h, 1.95, 2.3)
 		gauche = Vector3(0.24, my, lz - 0.17); droite = Vector3(0.24, my, lz + 0.17); taux = 26.0
 	elif q.act == Joueur.PARADE and q.sv_on:
-		var fx := cos(q.yaw)
-		var fz := sin(q.yaw)
-		var dx := q.sv.x - q.x
-		var dz := q.sv.z - q.z
-		var a := liss((q.at - q.sv_r) / maxf(0.05, q.sv_d - q.sv_r))
-		var lz := -dx * fz + dz * fx
-		var cib := Vector3(maxf(0.12, dx * fx + dz * fz), (q.sv.y if q.sv.y > MI_HAUT else q.sv.y + 0.3) / q.h, lz)
-		var c := (0.9 if q.bit or absf(lz) < 0.45 else 0.3) * a
-		var second := Vector3(cib.x, cib.y if q.sv.y > MI_HAUT else 1.3, lz + (-0.22 if lz >= 0.0 else 0.22))
-		if lz >= 0.0:
-			droite = droite.lerp(cib, a); gauche = gauche.lerp(second, c)
-		else:
-			gauche = gauche.lerp(cib, a); droite = droite.lerp(second, c)
-		# allonge du gardien : l'épaule suit le plongeon, le bras ne s'étire pas
-		var ep := Vector3(0.0, 1.45, clampf(lz, -1.2, 1.2) * 0.3 * a)
-		gauche = ep + Vector3(0, 0, -0.2) + (gauche - ep - Vector3(0, 0, -0.2)).limit_length(0.72)
-		droite = ep + Vector3(0, 0, 0.2) + (droite - ep - Vector3(0, 0, 0.2)).limit_length(0.72)
-		taux = 90.0
+		if tenu: gauche = Vector3(0.36, 1.18, -0.10); droite = Vector3(0.36, 1.18, 0.10) # ballon bloqué, ramené contre lui
+		var m := Parades.poser(self, q, gauche, droite)
+		gauche = m[0]; droite = m[1]; taux = 1e3
 	elif q.act == Joueur.DUEL:
 		var m := Duels.mains(q.duel, q.at)
 		libre = false; taux = 70.0
@@ -692,7 +677,7 @@ func poser_mains(q: Joueur, tenu: bool) -> void:
 	if libre and q.lefty and q.act == Joueur.RIEN:
 		pass
 	var kh := 1.0 - exp(-DT * taux)
-	var vm := INF if not tenu else (0.32 if q.at < 0.12 else 0.46) if q.act == Joueur.TIR else 0.33 if q.act == Joueur.PASSE else 0.22 # ballon en main : le bras a une vitesse d'homme, 13 m/s, 20 m/s dans la passe et à l'armé, 28 m/s au tir
+	var vm := Parades.VITE_MAIN if q.act == Joueur.PARADE else INF if not tenu else (0.32 if q.at < 0.12 else 0.46) if q.act == Joueur.TIR else 0.33 if q.act == Joueur.PASSE else 0.22 # ballon en main : le bras a une vitesse d'homme, 13 m/s, 20 m/s dans la passe et à l'armé, 28 m/s au tir
 	q.mg_l += ((gauche - q.mg_l) * kh).limit_length(vm)
 	q.md_l += ((droite - q.md_l) * kh).limit_length(vm)
 	q.mg = en_salle(q, q.mg_l)
@@ -727,12 +712,15 @@ func lancer_tir(q: Joueur, type: int, ay: float, az: float, force: float) -> voi
 			if sp > lim:
 				q.vx *= lim / sp; q.vz *= lim / sp
 	evt("tir:" + g.cle, q.team, q.id)
-	if type == Gestes.CHABALA: # la feinte de tir en force : le gardien part en parade basse avant le lâcher
+	var mord: float = {Gestes.CHABALA: 0.9, Gestes.LOB: 0.12, Gestes.ROUCOULETTE: 0.78}.get(type, 0.0)
+	if mord > 0.0: # la feinte de tir en force : le gardien s'engage avant le lâcher, en bas, ou vers le premier poteau face à l'ailier
 		var k := p[(1 - q.team) * 7]
-		k.bit = not k.off and (rnd() < 0.9 or not entr.is_empty())
+		k.bit = not k.off and (rnd() < mord or type == Gestes.CHABALA and not entr.is_empty())
 		if k.bit:
-			k.act = Joueur.PARADE; k.at = 0.0; k.sv_r = g.dur * g.rel * 0.8; k.sv_d = k.sv_r + 0.16; k.ad = g.dur + 1.0; k.sv_on = true
-			k.sv = Vector3(k.x - d * 0.3, 0.45, k.z + (-0.6 if rnd() < 0.5 else 0.6))
+			var cote := (1.0 if q.z >= 0.0 else -1.0) if type == Gestes.ROUCOULETTE else 1.0 if rnd() < 0.5 else -1.0
+			var debut := g.dur * g.rel - 0.11
+			if type == Gestes.ROUCOULETTE: Parades.engager(self, k, Parades.UNE_MAIN, Vector3(k.x - d * 0.3, 1.45, k.z + cote * 0.7), debut, debut + 0.30, 1.0)
+			else: Parades.engager(self, k, Parades.PIED_MAIN, Vector3(k.x - d * 0.3, 0.45, k.z + cote * 0.6), debut, debut + 0.17, 1.0)
 
 ## Personne à moins de 1,8 m devant lui, dans sa course ; un défenseur bloqué par le pivot n'y compte que s'il est sur son chemin.
 func _devant_libre(q: Joueur) -> bool:
@@ -891,9 +879,15 @@ static var REGLAGE := {
 	reac = 0.175, reac_a = 0.05,      # temps de réaction du gardien (s) : minimum, part aléatoire
 	reac_seul = 0.20,                # retard face à un tireur seul, qui a le temps de cacher son tir
 	reac_aile = 0.03, reac_7m = 0.27, # le même retard, face à un ailier (angle fermé) et sur un jet de 7 m
-	lect = 0.41, lect_t = 0.46, lect_min = 0.05, lect_max = 0.30, # erreur de lecture (m) selon le temps de vol
+	reac_hanche = 0.02,              # le ballon part bas, caché par les défenseurs
+	juge = 0.35, juge_aile = 0.38, juge_7m = 0.25, # part des fois où il devine juste, quand le ballon arrive avant qu'il ait pu réagir
+	lect = 0.41, lect_t = 0.54, lect_min = 0.05, lect_max = 0.30, # erreur de lecture (m) selon le temps de vol
 	bras = 8.6,                      # vitesse de la main ou du pied (m/s)
-	fuite = 0.08,                    # part des ballons touchés qui finissent quand même dans le but
+	fuite = 0.08, fuite_doigts = 0.25, # part des ballons touchés qui finissent quand même dans le but, et de ceux qu'il ne touche que du bout des doigts
+	lu_chabala = 0.24, lu_lob = 0.18, lu_rouc = 0.36, lu_a = 0.12, # gardien trompé, ou lobé : temps qu'il met à comprendre après le lâcher (s), puis part aléatoire
+	leve = 0.18, releve = 0.20,      # temps pour tendre le bras vers un ballon qui le lobe (s), et en plus s'il s'était baissé
+	detente = 2.6,                   # vitesse de son saut vers ce ballon, au plus (m/s)
+	manque = 0.45, manque_bas = 0.50, # erreur de sa main sur ce ballon (m), en garde puis trompé ; à 0,25, seul face à un gardien avancé, le lob devenait le pire des tirs
 	choix = 1.2,                     # part de hasard dans le choix du coin par un tireur gêné (seul : 0,45)
 	vs_juste = 0.50, vs_faux = 0.30,  # duel au tir : le gardien part du côté visé, ou de l'autre ; sinon il attend
 	vs_fin = 0.6, # parti du bon côté, part des fois où il finit son geste sur le ballon
@@ -911,22 +905,18 @@ func tireur_seul(q: Joueur) -> bool:
 			return false
 	return true
 
-## Le gardien lit la trajectoire avec un temps de réaction et une erreur, puis engage la main ou le pied le plus proche.
+## Le gardien lit la trajectoire avec un temps de réaction et une erreur, puis choisit son geste. Trompé ou lobé, il comprend plus tard et se rattrape (Parades.reprendre).
 func _gardien_reagit(k: Joueur, q: Joueur, g: Gestes.Geste) -> void:
-	if k.off or (q.shot == Gestes.CHABALA and k.bit and k.act == Joueur.PARADE) or _plongeon_choisi(k, q):
+	k.lu = 0.0
+	if k.off or _plongeon_choisi(k, q):
 		return
-	var sgn := 1.0 if b.vx > 0.0 else -1.0
-	var sortie := DL - absf(k.x)
-	var loin := d2(q.x - sgn * DL, q.z) > Terrain.R9
-	var plan := k.x - sgn * 0.3
-	var recule := false
-	if q.shot == Gestes.LOB: # le gardien recule vers sa ligne pendant le vol
-		var tl := absf(sgn * (DL - 0.55) - b.x) / maxf(1.0, absf(b.vx))
-		var d := clampf(4.4 * (tl - 0.22), 0.0, maxf(0.0, sortie - 0.55))
-		if d > 0.25 or sortie <= 1.2:
-			plan = k.x + sgn * d; recule = true
-			if sortie - d < 0.8:
-				plan = sgn * (DL - 0.55)
+	var rouc := q.shot == Gestes.ROUCOULETTE
+	if q.shot == Gestes.LOB or q.shot == Gestes.CHABALA or rouc and k.bit and k.act == Joueur.PARADE:
+		k.lu = (REGLAGE.lu_rouc if rouc else REGLAGE.lu_chabala if q.shot == Gestes.CHABALA else REGLAGE.lu_lob) + REGLAGE.lu_a * rnd()
+		if not rouc: k.lu = minf(k.lu, maxf(0.05, 0.6 * d2(b.x - k.x, b.z - k.z) / maxf(1.0, d2(b.vx, b.vz)))) # de près, il voit le poignet se casser avant que le ballon ne soit passé
+		return
+	k.bit = false
+	# point le plus proche de lui sur la trajectoire, 30 cm devant : écart latéral lat le long de n, hauteur y, dans tv secondes
 	var x := b.x
 	var y := b.y
 	var z := b.z
@@ -946,34 +936,42 @@ func _gardien_reagit(k: Joueur, q: Joueur, g: Gestes.Geste) -> void:
 				vx = (b.cx - x) / l * s; vz = (b.cz - z) / l * s; vy = maxf(vy, 2.6)
 			else:
 				vx *= 0.86; vz *= 0.86
-		if sgn * (x - plan) >= 0.0:
+		if (x - k.x) * vx + (z - k.z) * vz >= -0.3 * d2(vx, vz):
 			break
-	var rouc := q.shot == Gestes.ROUCOULETTE
-	var feinte := (q.shot == Gestes.LOB and not loin and not recule) or rouc
-	var pris := feinte and rnd() < (0.78 if rouc else 0.5)
-	k.bit = pris
-	var tr: float = REGLAGE.reac + REGLAGE.reac_a * rnd() + (0.26 if pris else 0.0) + ((REGLAGE.reac_7m if q.shot == Gestes.SEPT_M else REGLAGE.reac_aile if q.shot == Gestes.AILIER else REGLAGE.reac_seul) if tireur_seul(q) else 0.0) + (0.6 if recule and rnd() < 0.07 else 0.0)
+	var ax := Vector2(vx, vz).normalized()
+	var n := Vector2(-ax.y, ax.x)
+	var tr: float = REGLAGE.reac + REGLAGE.reac_a * rnd() + ((REGLAGE.reac_7m if q.shot == Gestes.SEPT_M else REGLAGE.reac_aile if q.shot == Gestes.AILIER else REGLAGE.reac_seul) if tireur_seul(q) else 0.0) + (REGLAGE.reac_hanche if q.shot == Gestes.HANCHE else 0.0)
 	var sig: float = clampf(REGLAGE.lect - REGLAGE.lect_t * tv, REGLAGE.lect_min, REGLAGE.lect_max) * (1.5 if rouc else 1.0)
 	var ty := maxf(0.1, y + rnd_n() * sig * 2.0)
-	var tz := z + rnd_n() * sig * 2.0
-	if pris:
-		if rouc:
-			ty = 1.45; tz = k.z + (0.7 if q.z >= 0.0 else -0.7)
-		else:
-			ty = minf(ty, 0.9)
-	var haut := ty > MI_HAUT
-	var cote := 1.0 if tz >= k.z else -1.0
-	var dd := d2(tz - k.z - cote * (0.5 if haut else 0.3), ty - (1.5 if haut else 0.1))
-	k.act = Joueur.PARADE; k.at = 0.0; k.sv_r = tr; k.sv_d = maxf(tv * 0.98, maxf(tr + dd / REGLAGE.bras, tr + 0.07)); k.ad = k.sv_d + 0.55; k.sv_on = true
-	k.sv = Vector3(plan, ty, clampf(tz, -1.45, 1.45) if recule else clampf(tz, k.z - 1.7, k.z + 1.7))
+	var lat := clampf(n.dot(Vector2(x - k.x, z - k.z)) + rnd_n() * sig * 2.0, -1.7, 1.7)
+	var pres := d2(q.x - k.x, q.z - k.z) < 4.2 and q.shot in [Gestes.AILIER, Gestes.PLONGEANT, Gestes.SUSPENSION, Gestes.KUNGFU]
+	if tr > tv - 0.05: # trop près pour réagir : il s'engage au jugé, souvent du mauvais côté ou à la mauvaise hauteur
+		tr = 0.03 + 0.06 * rnd()
+		if rnd() > (REGLAGE.juge_7m if q.shot == Gestes.SEPT_M else REGLAGE.juge_aile if q.shot == Gestes.AILIER else REGLAGE.juge):
+			if rnd() < 0.65: lat = clampf(-lat, -1.3, 1.3)
+			else: ty = 0.35 if ty > 0.95 else 1.65
+	_parer(k, Vector3(k.x - ax.x * 0.3 + n.x * lat, ty, k.z - ax.y * 0.3 + n.y * lat), tr, tv, pres)
 	# il s'ouvre du côté du ballon, pour l'arrêter devant lui et jamais derrière l'épaule
-	var vers := atan2(k.sv.z - k.z, k.sv.x - k.x)
-	var ecart := angle_difference(k.yaw, vers)
-	if absf(ecart) > 1.15 and not recule and absf(k.sv.z - k.z) > 0.35:
-		k.face = k.yaw + signf(ecart) * minf(absf(ecart) - 1.15, 0.8); k.face_on = true
-	k.tx = plan if recule else k.x; k.tz = clampf(k.z + (k.sv.z - k.z) * 0.55, -1.6, 1.6); k.tsp = k.vmax if recule else 4.2
-	if haut and ty > 1.9:
-		k.vy = 2.6; k.y = 0.021
+	var ecart := angle_difference(k.yaw, atan2(k.sv.z - k.z, k.sv.x - k.x))
+	if absf(ecart) > 1.15 and absf(lat) > 0.35:
+		k.cap = k.yaw + signf(ecart) * minf(absf(ecart) - 1.15, 0.8)
+
+## Parade vers ce point, atteint par le ballon dans tv secondes ; tr : temps de réaction.
+func _parer(k: Joueur, ou: Vector3, tr: float, tv: float, pres: bool) -> void:
+	var haut := ou.y > MI_HAUT
+	var v := Vector2(ou.x - k.x, ou.z - k.z)
+	var u := sqrt(maxf(0.0, v.length_squared() - 0.09))
+	var dd := d2(u - (0.5 if haut else 0.3), ou.y - (1.5 if haut else 0.1))
+	var fin := maxf(tv * 0.98, tr + maxf(dd / REGLAGE.bras, 0.07))
+	var geste := Parades.choisir(self, ou.y, u, tv - tr, pres)
+	Parades.engager(self, k, geste, ou, minf(tr, 0.05) if geste == Parades.ETOILE else tr, fin)
+	k.lit = tr
+	var va := Vector2(k.x, k.z) + v.normalized() * maxf(0.12 * u, u - Parades.ALLONGE[geste]) # le corps s'arrête à portée de bras : la main s'étend jusqu'au ballon
+	k.but = Vector2(clampf(va.x, -DL + 0.35, DL - 0.35), clampf(va.y, -1.7, 1.7)); k.tsp = 4.2
+	match geste:
+		Parades.ETOILE: Parades.sauter(k, 1.9, 0.02)
+		Parades.EXTENSION: Parades.sauter(k, 1.5, tr)
+		Parades.UNE_MAIN, Parades.DEUX_MAINS: if ou.y > 1.9 or u > 0.75: Parades.sauter(k, 2.4 if ou.y > 1.9 else 1.6, tr)
 
 ## Un long jet se prépare : le bras part de plus loin.
 static func duree_passe(d: float) -> float:
@@ -1096,46 +1094,52 @@ func _choc(cx: float, cy: float, cz: float, r: float, rest: float) -> bool:
 		b.vx = (b.vx - k * nx) * 0.55; b.vy = (b.vy - k * ny) * 0.55; b.vz = (b.vz - k * nz) * 0.55
 	return true
 
-## Ballon repoussé par le gardien : vers le terrain ou au-delà du poteau, rarement dans le but.
-func _devier(o: Joueur, v: float) -> void:
-	if rnd() < REGLAGE.fuite:
-		return
+## Ballon touché par le gardien : bloqué à deux mains, claqué au-dessus de la barre, détourné à côté du but ou repoussé devant ; rarement dans le but.
+## Tout dépend du geste, de l'endroit du choc et de la vitesse v du ballon. Vrai s'il le garde en mains.
+func _devier(o: Joueur, v: float) -> bool:
+	var g := o.geste if o.act == Joueur.PARADE else Parades.AUCUN
+	if g in [Parades.DEUX_MAINS, Parades.CORPS] and o.at > o.sv_r + 0.05 and rnd() < clampf(1.15 - v / 30.0, 0.15, 0.8):
+		return true
+	if rnd() < (REGLAGE.fuite_doigts if g in [Parades.REPLI, Parades.DETENTE] else REGLAGE.fuite):
+		return false
 	var s := 1.0 if o.x > 0.0 else -1.0
 	var cote := 1.0 if b.z >= o.z else -1.0
-	b.vx = -s * v * (0.10 + 0.22 * rnd()); b.vz = cote * v * (0.10 + 0.25 * rnd()); b.vy = 0.8 + 3.0 * rnd()
+	var fond := maxf(0.3, DL + 0.1 - absf(b.x))
+	var r := rnd()
+	var dessus: float = Parades.DESSUS[g] if b.y > 1.4 else 0.0
+	var dehors: float = Parades.DEHORS[g] if b.z * cote > 0.35 else 0.0
+	if r < dessus: # du bout des doigts, par-dessus la barre
+		var tv := maxf(fond / clampf(v * 0.4, 3.0, 9.0), (2.4 - b.y) / 6.5)
+		b.vx = s * fond / tv; b.vy = (2.4 - b.y) / tv + 0.5 * G * tv + 0.8 * rnd(); b.vz = cote * 1.5 * rnd()
+	elif r < dessus + dehors: # à côté du poteau
+		var ecart := 1.80 - b.z * cote
+		var tv := maxf(fond / clampf(v * 0.35, 2.5, 8.0), ecart / 9.0)
+		b.vx = s * fond / tv; b.vz = cote * ecart / tv * (1.0 + 0.3 * rnd()); b.vy = 0.5 + 2.0 * rnd()
+	else:
+		b.vx = -s * v * (0.10 + 0.22 * rnd()); b.vz = cote * v * (0.10 + (0.25 if rnd() < 0.6 else 0.5) * rnd()); b.vy = 0.8 + 3.0 * rnd()
+	return false
 
 func _choc_corps(o: Joueur) -> bool:
+	if o.role == 0:
+		for v in Parades.volumes(o):
+			if _choc(v[0].x, v[0].y, v[0].z, v[1], 0.22): return true
+		return false
 	var s := o.h
 	var fx := cos(o.yaw)
 	var fz := sin(o.yaw)
 	if _choc(o.mg.x, o.mg.y, o.mg.z, 0.15, 0.22) or _choc(o.md.x, o.md.y, o.md.z, 0.15, 0.22):
 		return true
-	var inc := 0.0
-	var a := 0.0
-	var lz := 0.0
-	if o.act == Joueur.PARADE and o.sv_on:
-		a = liss((o.at - o.sv_r) / maxf(0.05, o.sv_d - o.sv_r))
-		lz = -(o.sv.x - o.x) * fz + (o.sv.z - o.z) * fx
-		inc = clampf(lz, -1.2, 1.2) * 0.3 * a * (1.0 if o.sv.y > MI_HAUT else 0.35)
-	var ex := -fz * inc
-	var ez := fx * inc
-	if _choc(o.x + fx * 0.06 + ex * 0.8, o.y + 1.32 * s, o.z + fz * 0.06 + ez * 0.8, 0.2, 0.22) or _choc(o.x + ex * 0.4, o.y + 0.98 * s, o.z + ez * 0.4, 0.2, 0.22) or _choc(o.x + ex, o.y + 1.72 * s, o.z + ez, 0.13, 0.22):
+	if _choc(o.x + fx * 0.06, o.y + 1.32 * s, o.z + fz * 0.06, 0.2, 0.22) or _choc(o.x, o.y + 0.98 * s, o.z, 0.2, 0.22) or _choc(o.x, o.y + 1.72 * s, o.z, 0.13, 0.22):
 		return true
 	for i in 2:
 		var c := -1.0 if i == 0 else 1.0
 		var m := o.mg if i == 0 else o.md
 		# coude
-		if _choc((m.x + o.x + ex - fz * c * 0.2) * 0.5, (m.y + o.y + 1.45 * s) * 0.5, (m.z + o.z + ez + fx * c * 0.2) * 0.5, 0.1, 0.22):
+		if _choc((m.x + o.x - fz * c * 0.2) * 0.5, (m.y + o.y + 1.45 * s) * 0.5, (m.z + o.z + fx * c * 0.2) * 0.5, 0.1, 0.22):
 			return true
 		var px := o.x - fz * c * 0.17
 		var pz := o.z + fx * c * 0.17
-		var py := o.y + 0.1
-		if o.act == Joueur.PARADE and o.sv_on and o.sv.y <= MI_HAUT and (lz >= 0.0) == (c > 0.0): # parade basse : le pied part vers le ballon
-			px = lerpf(px, o.sv.x, a); pz = lerpf(pz, o.sv.z, a); py = lerpf(py, maxf(0.1, o.sv.y - 0.1), a)
-			var l := Vector3(px - o.x, py - 0.95 * s, pz - o.z)
-			if l.length() > 1.05 * s:
-				l = l.normalized() * 1.05 * s; px = o.x + l.x; py = 0.95 * s + l.y; pz = o.z + l.z
-		if _choc(px, py, pz, 0.125, 0.22) or _choc((px + o.x) * 0.5, (py + o.y + 0.93 * s) * 0.5, (pz + o.z) * 0.5, 0.12, 0.22):
+		if _choc(px, o.y + 0.1, pz, 0.125, 0.22) or _choc((px + o.x) * 0.5, o.y + (0.1 + 0.93 * s) * 0.5, (pz + o.z) * 0.5, 0.12, 0.22):
 			return true
 	return false
 
@@ -1232,8 +1236,10 @@ func _ballon(vivant: bool) -> void:
 						continue # le pivot lâche le ballon au-delà de la ligne des défenseurs
 				var vb := d2(b.vx, b.vz)
 				if _choc_corps(o):
-					if r == 0:
-						_devier(o, vb)
+					if r == 0 and _devier(o, vb):
+						evt("arret", o.team, o.id); arret_t = 0.5
+						donner(o); evt("bloque", o.team, o.id)
+						return
 					b.hit_cd = 0.2; b.last_team = o.team; b.last_p = o.id; b.kind = K_RIEN; b.etat = B_LIBRE; b.libre_t = 0.0; b.effet = false
 					if r == 0:
 						evt("arret", o.team, o.id); arret_t = 0.5
@@ -1466,6 +1472,10 @@ func _deplacer(q: Joueur) -> void:
 	if q.act == Joueur.DUEL:
 		_avancer_duel(q); _compteurs(q)
 		return
+	if q.role == 0 and not q.arbitre:
+		Parades.comprendre(self, q)
+		if q.act == Joueur.PARADE: Parades.suivre(self, q)
+		else: Parades.relacher(q)
 	var couche := q.act == Joueur.RELEVE or q.act == Joueur.TIR and q.shot == Gestes.PLONGEANT and q.at > 0.3
 	if couche: # en extension puis glissade sur la poitrine, freinée par le sol
 		if q.y > 0.0:

@@ -1207,12 +1207,14 @@ func ia_gardien(g: Joueur, team: int, h: Joueur) -> void:
 		sortie = 2.5 if absf(h.z) < 5.0 else 1.5
 	elif h != null and h.team != team and est_pivot(h) and sortie < 1.7 and Terrain.zone_dist(DL - s * h.x, h.z) < 7.8: # ballon au pivot : il avance d'un pas pour fermer l'angle
 		sortie = 1.7
+	var arme: bool = tk < 0 and vs.is_empty() and h != null and h.team != team and h.act == Joueur.TIR and not h.released and h.shot != Gestes.SEPT_M and Terrain.zone_dist(DL - s * h.x, h.z) < 8.0 and tireur_seul(h)
+	if arme: sortie += 0.5 # le tireur arme, seul face à lui : un pas vers le ballon pour fermer l'angle
 	g.tx = gx + dx / d * sortie; g.tz = clampf(dz / d * sortie * 1.25, -1.25, 1.25) * (0.4 if sortie > 2.0 else 1.0)
 	if absf(b.z) > 5.0 and s * dx > -6.0 and sortie < 1.6 and (h == null or h.team != team): # ballon à l'aile : contre le premier poteau, un pied devant la ligne
 		g.tx = gx - s * maxf(0.45, sortie * 0.5); g.tz = signf(b.z) * 1.18
 	if coup_jete and rs.type == "7m" and rs.team != team:
 		g.tx = gx - s * 2.2; g.tz = 0.0
-	g.tsp = 4.0; g.face_on = true; g.face = atan2(b.z - g.z, b.x - g.x); g.stance = 0
+	g.tsp = 4.8 if arme else 4.0; g.face_on = true; g.face = atan2(b.z - g.z, b.x - g.x); g.stance = 0
 	if b.etat == B_LIBRE and Terrain.zone_dist(DL - s * b.x, b.z) < Terrain.R6:
 		g.tx = b.x; g.tz = b.z; g.tsp = g.vmax
 
