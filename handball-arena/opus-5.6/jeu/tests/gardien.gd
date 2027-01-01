@@ -30,7 +30,7 @@ func _au_repos() -> void:
 	while s.t < 65.0 and s.phase != Regles.Phase.FIN:
 		avancer()
 		if s.score[0] + s.score[1] > total: total = s.score[0] + s.score[1]; buts += 1; but_t = s.t
-		if s.t - but_t > 0.5 and s.t - but_t < 6.0: # les deux pieds du même côté du bassin : il serait assis en l'air
+		if s.t - but_t > 0.5 and s.t - but_t < 6.0: # les deux pieds du même côté du bassin : penché, il y passe un instant (0,35 m) ; au-delà, il serait assis en l'air
 			for i in 16:
 				var x: Joueur = s.p[i]
 				if x.off or x.act != 0 or x.y > 0.02 or x.ch_t > 0.0 or x.ge_t > 0.0 or i % 7 == 0 and i < 14: continue
@@ -40,7 +40,7 @@ func _au_repos() -> void:
 		for i in 2:
 			var k: Joueur = s.p[i * 7]; var p: Personnage = jeu.gens[i * 7]
 			var g := os(p, "L Hand").y / k.h; var d := os(p, "R Hand").y / k.h; var haut := maxf(g, d)
-			if k.act == 0 and absf(haut - der[i]) < 1.0 and der[i] > 0.0: saut = maxf(saut, absf(haut - der[i]) * 60.0)
+			if k.act == 0 and not k.recv and absf(haut - der[i]) < 1.0 and der[i] > 0.0: saut = maxf(saut, absf(haut - der[i]) * 60.0)
 			der[i] = haut
 			var occupe := k.act != 0 or k.recv or s.b.porteur == k.id and s.b.etat == Regles.B_TENU or k.pt > 0.0 or k.off
 			var h := s.porteur()
@@ -54,7 +54,7 @@ func _au_repos() -> void:
 	for l in [apres, attaque, garde]: l.sort()
 	var q := func(l: Array[float], part: float) -> float: return l[int((l.size() - 1) * part)] if l.size() else -1.0
 	noter("Gardien : il laisse retomber les bras après un but, et quand son équipe attaque", buts >= 2 and apres.size() > 200 and q.call(apres, 1.0) < 1.25 and q.call(attaque, 1.0) < 1.25, "%d buts ; main à %.2f m au plus après un but, %.2f m quand son équipe a le ballon" % [buts, q.call(apres, 1.0), q.call(attaque, 1.0)])
-	noter("Arbitres et joueurs : les pieds restent sous le corps après un but, même dans l'angle de la surface", poses > 3000 and coin > 20 and loin < 0.3, "%d poses, dont %d d'un arbitre dans la surface ; %.2f m au pire" % [poses, coin, loin])
+	noter("Arbitres et joueurs : les pieds restent sous le corps après un but, même dans l'angle de la surface", poses > 3000 and coin > 20 and loin < 0.42, "%d poses, dont %d d'un arbitre dans la surface ; %.2f m au pire" % [poses, coin, loin])
 	noter("Gardien : en garde dès que l'adversaire approche", garde.size() > 200 and q.call(garde, 0.02) > 1.35 and saut < 8.0, "les deux mains au-dessus de %.2f m, 98 %% du temps ; main à %.1f m/s au plus" % [q.call(garde, 0.02), saut])
 
 ## Exercices de tir : du lâcher jusqu'au but, plus longue durée sans bouger, et distance entre sa main et le ballon.

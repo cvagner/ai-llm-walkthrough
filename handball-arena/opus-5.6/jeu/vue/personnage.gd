@@ -33,6 +33,16 @@ var fondu := {"L ": 1.0, "R ": 1.0} ## passage d'une conduite à l'autre, 0 à 1
 var bras_vu := {"L ": [], "R ": []} ## directions affichées au moment du passage : bras, avant-bras, doigts, paume
 var dernier := {}
 var vrille_vue := {"L ": 0.0, "R ": 0.0}
+var coude_vu := {"L ": 0.0, "R ": 0.0} ## angle du coude autour de la ligne épaule-main, depuis sa place naturelle
+var ecart_vu := {"L ": 0.0, "R ": 0.0} ## main écartée du buste pour laisser une place au coude (m)
+var appuis := Appuis.new()
+var posture := Posture.new()
+var allant := {}                       ## balancement des bras en courant, lissé
+var duree := 0.0                       ## temps depuis l'image précédente (s)
+var elan_bras := {"L ": PackedFloat32Array([0, 0, 0, 0]), "R ": PackedFloat32Array([0, 0, 0, 0])}
+var elan_w := 0.0                      ## vitesse à laquelle w_bras change : le bras part et s'arrête en douceur
+var retenu := Vector3.ZERO             ## avant du buste, que l'avant-bras ne quitte pas ; nul : bras qui lance ou joueur allongé
+var vite_bras := INF                   ## vitesse à laquelle un bras peut changer de direction (rad/s)
 var w_repos := 1.0
 var incl := Vector3.ZERO      ## buste : tangage, lacet, roulis (rad)
 var vl := Vector2.ZERO        ## vitesse locale lissée (droite, avant)
@@ -92,6 +102,7 @@ func construire(q: Joueur, tenue: String, encre: Color, tete: int) -> void:
 	var t: Dictionary = _infos.tetes[m]
 	var corps := ShaderMaterial.new()
 	corps.shader = load("res://vue/tenue.gdshader")
+	posture = Posture.new(q.num * 7 + (3 if q.arbitre else q.team))
 	habiller(corps, tenue, q.num, encre, t)
 	_mailler("corps", corps)
 	var mt := ShaderMaterial.new()
@@ -246,11 +257,13 @@ func maj(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt: flo
 		ph2 += 1.0
 	w_repos += ((1.0 if cible.length() < 0.25 else 0.0) - w_repos) * (1.0 - exp(-dt * 9.0))
 	if gardien: w_repos = maxf(w_repos, _lire(f, g, o + I.P_J, a)) # pose de parade : le balancement de la course ne s'y ajoute pas
-	arbre.set("parameters/allures/blend_position", vl)
+	var vole := position.y > 0.03
+	var tourne := 0.0 if vole or act in [Joueur.TIR, Joueur.DUEL, Joueur.PARADE, Joueur.RELEVE, Joueur.CHUTE] else 0.6 if act != 0 else 1.0 # un geste compte sur un bassin face au jeu
+	arbre.set("parameters/allures/blend_position", appuis.avancer(vl, cible.length() * Regles.DT / (ph2 - ph) if ph2 - ph > 0.0005 else 0.0, tourne, dt))
 	arbre.set("parameters/melange/blend_amount", w_repos)
 	arbre.set("parameters/caler/seek_request", fposmod(lerpf(ph, ph2, a), 1.0))
 	arbre.advance(dt)
-	_ajuster(f, g, o, a, dt, ballon, act, tir, q, position.y > 0.03)
+	_ajuster(f, g, o, a, dt, ballon, act, tir, q, vole)
 	if arbitre: _montrer_carton(int(g[o + I.SIGNE]))
 
 func _montrer_carton(sig: int) -> void:
@@ -272,6 +285,7 @@ func _montrer_carton(sig: int) -> void:
 	carton.transform = Transform3D(Basis(doigts.cross(paume), doigts, paume), sk.get_bone_global_pose(b["R Hand"]).origin + doigts * 0.175 + paume * 0.030)
 
 func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt: float, ballon: Vector3, act: int, tir: int, q: float, air: bool) -> void:
+	duree = dt
 	var post := int(g[o + I.POSTURE])
 	var duel := int(g[o + I.TIR]) if act == Joueur.DUEL else -1
 	var td := q * g[o + I.AD]
@@ -297,7 +311,12 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 	var sg := -1.0 if lefty else 1.0 # +1 : bras droit fort
 	var kv := 1.0 - exp(-dt * 16.0)
 	if gardien: w_bras += (g[o + I.BRAS] - w_bras) * (kv if g[o + I.BRAS] > w_bras else 1.0 - exp(-dt * 5.0)) # les bras retombent sans hâte
-	else: w_bras += ((1.0 if g[o + I.BRAS] > 0.5 else 0.0) - w_bras) * kv
+	else:
+		var k := 24.0 if g[o + I.BRAS] > 0.5 else 13.0 # il les lève vite, il les laisse retomber
+		var h := minf(dt, 0.033)
+		elan_w += (((1.0 if g[o + I.BRAS] > 0.5 else 0.0) - w_bras) * k * k - 2.0 * k * elan_w) * h
+		w_bras = clampf(w_bras + elan_w * h, 0.0, 1.0)
+	vite_bras = INF if act in [Joueur.TIR, Joueur.PASSE, Joueur.DUEL, Joueur.RELEVE, Joueur.CHUTE] or dt > 0.1 else 40.0 if act == Joueur.PARADE or int(g[o + I.PORTE]) == 2 else 15.0
 	w_air += ((1.0 if air and not (gardien and g[o + I.P_T] > 0.0) else 0.0) - w_air) * kv # le gardien qui pare a sa propre pose en l'air
 	w_garde += ((1.0 if post > 0 else g[o + I.VEILLE] if gardien else 0.0) * (1.0 - w_air) - w_garde) * (1.0 - exp(-dt * 7.0))
 	# buste : armé (torsion vers le bras fort), lâcher, contre, parade
@@ -343,7 +362,8 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 		flex = _lire(av, g, o + I.P_B, a) * pt / echelle
 	w_assis += ((1.0 if g[o + I.HORS] > 1.5 else 0.0) - w_assis) * (1.0 - exp(-dt * 7.0))
 	# bassin et jambes : garde fléchie, suspension, parade du pied
-	var racine := Transform3D(Basis(_pose("")), sk.get_bone_pose_position(0))
+	var racine := Transform3D(Basis(Vector3.UP, appuis.bassin), Vector3.ZERO) * Transform3D(Basis(_pose("")), sk.get_bone_pose_position(0)) # le bassin fait face à la course, le buste reste face au jeu
+	_poser("", racine.basis.get_rotation_quaternion()); sk.set_bone_pose_position(0, racine.origin)
 	bascule = Basis.IDENTITY
 	if not plat.is_empty():
 		bascule = Basis(Vector3.RIGHT, plat[0])
@@ -385,6 +405,7 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 	_pieds_duel(duel, fente, td, Vector3(g[o + I.DU_X], g[o + I.DU_CAP], g[o + I.DU_Z]), sm, dt, jambes)
 	w_fente = 1.0 if fente else move_toward(w_fente, 0.0, dt * 6.0)
 	if w_fente > 0.0 and not air: flex = maxf(flex, _descendre(sp0, jambes, 0 if sg > 0.0 else 1) * w_fente) # tir en appui : le bassin descend assez pour que le pied avant touche le sol
+	if Appuis.permis: appuis.placer(self, jambes, vl, air or duel >= 0 or tir >= 0 or not plat.is_empty() or pt > 0.05 or w_assis > 0.02 or zt > 0.0 or w_pas[0] > 0.02 or w_pas[1] > 0.02, dt)
 	w_dehors = move_toward(w_dehors, g[o + I.DEHORS], dt * 8.0)
 	if w_dehors > 0.0:
 		_pieds_dehors(jambes, w_dehors)
@@ -396,12 +417,21 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 		var tr := Desequilibre.rotation(des)
 		racine = tr * racine; pb = tr * pb; sp0 = tr * sp0
 		_poser("", racine.basis.get_rotation_quaternion()); sk.set_bone_pose_position(0, racine.origin)
+	var libre := plat.is_empty() and des == null and duel < 0 and tir < 0 and pt <= 0.0 and w_assis < 0.02 and not air # un geste réglé garde le corps tel quel
+	var dv := Vector2(g[o + I.VX] - f[o + I.VX], g[o + I.VZ] - f[o + I.VZ]) / Regles.DT
+	var cap0 := lerp_angle(f[o + I.CAP], g[o + I.CAP], a)
+	var part := (0.0 if not libre else 0.4 if act != 0 else 0.5 if int(g[o + I.PORTE]) > 0 or gardien else 1.0) # le ballon tenu suit la main de la simulation : le buste ne s'en éloigne pas trop
+	posture.avancer(Vector2(dv.x * sin(cap0) - dv.y * cos(cap0), dv.x * cos(cap0) + dv.y * sin(cap0)), part, air, g[o + I.VY], plat.is_empty() and pt <= 0.0, w_repos * (1.0 - w_garde) if libre and act == 0 else 0.0, dt)
+	var pose := posture.rotation()
+	racine = pose * racine; pb = pose * pb; sp0 = pose * sp0
+	_poser("", racine.basis.get_rotation_quaternion()); sk.set_bone_pose_position(0, racine.origin)
+	flex += posture.baisse()
 	var baisse := Vector3(0, 0.075 * w_garde + 0.30 * penche + flex, 0)
 	if baisse.y != 0.0:
 		racine.origin -= baisse; pb.origin -= baisse; sp0.origin -= baisse
 		sk.set_bone_pose_position(0, racine.origin)
 	# tronc
-	var par := Quaternion.from_euler((incl if des == null else incl + des.buste) / 3.0)
+	var par := Quaternion.from_euler(((incl if des == null else incl + des.buste) + posture.buste - Vector3(0.0, appuis.bassin, 0.0)) / 3.0)
 	var tronc := pb
 	var sp1 := sp0
 	var seul := pt * (1.0 - w_repos) # lobé, il recule en courant : la foulée ne balance pas le buste, sa main reste sur le ballon
@@ -562,6 +592,12 @@ func _bras(c: String, cou0: Transform3D, cou1: Transform3D, cible: Vector3, w: f
 	_poser(c + "Clavicle", cou1.basis.get_rotation_quaternion().inverse() * qc)
 	sk.set_bone_pose_position(b[c + "Clavicle"], cou1.affine_inverse() * oc)
 	var ep := oc + qc * _base(c + "UpperArm")
+	var frein := 1.0 - exp(-duree * 22.0) if duree < 0.1 else 1.0
+	for n: String in ALLANT[c]: # au démarrage, l'allure traverse la marche, le trot et la course en un quart de seconde : le bras ne les suit pas une à une
+		var k: int = b[n]
+		var q := sk.get_bone_pose_rotation(k)
+		if allant.has(n): q = (allant[n] as Quaternion).slerp(q, frein)
+		allant[n] = q; sk.set_bone_pose_rotation(k, q)
 	if w < 0.01:
 		var q1a := qc * _pose(c + "UpperArm")
 		var lb := _pose(c + "Forearm")
@@ -575,33 +611,72 @@ func _bras(c: String, cou0: Transform3D, cou1: Transform3D, cible: Vector3, w: f
 	if bascule != Basis.IDENTITY: # allongé, les coudes s'écartent
 		pole = Vector3(cote * 0.95, 0.25, -0.1)
 	var r: Array[Vector3]
-	if lance or bascule != Basis.IDENTITY: # le bras qui lance s'arme derrière l'épaule
+	var devant := buste * Vector3(0, 0, 1)
+	if bascule != Basis.IDENTITY or lance and tir_vu >= 0: # le bras qui lance s'arme derrière l'épaule
 		r = _plier(ep, cible, lon[c + "bras"], lon[c + "avant"], pole)
-		if tir_vu < 0 and bascule == Basis.IDENTITY: # il dribble en pivotant : la main reste sur le ballon, le coude recule
-			var av0 := buste * Vector3(0, 0, 1)
-			for recul in [0.4, 0.9, 1.8, 4.0]:
-				if (r[1] - r[0]).normalized().dot(av0) > -0.02: break
-				r = _plier(ep, cible, lon[c + "bras"], lon[c + "avant"], pole - av0 * recul)
+		coude_vu[c] = 0.0
+	elif lance: # il dribble en pivotant : la main reste sur le ballon, le coude recule
+		r = _coude(c, ep, cible, pole, devant, INF)
+		if r.is_empty(): r = _plier(ep, cible, lon[c + "bras"], lon[c + "avant"], pole - devant * 4.0)
 	else: # partout ailleurs, la main reste devant l'épaule et l'avant-bras ne part jamais vers l'arrière du buste
-		var devant := buste * Vector3(0, 0, 1)
 		cible += devant * maxf(0.0, 0.10 - (cible - ep).dot(devant))
-		# main tout près de l'épaule : le coude resterait au-dessus ou passerait derrière. Il recule d'abord, puis la main s'écarte un peu du buste.
 		var paume := cible
 		if pare > 0.0: cible -= (cible - ep).normalized() * PAUME * pare
 		for passe in 2 if pare > 0.0 else 1:
 			var plafond := ep.y + 0.05 + maxf(0.0, cible.y - ep.y - 0.15)
-			for avance in 9:
-				var bon := false
-				for recul in [0.0, 0.4, 0.9, 1.8, 4.0]:
-					r = _plier(ep, cible + devant * 0.03 * avance, lon[c + "bras"], lon[c + "avant"], pole - devant * recul)
-					bon = (r[1] - r[0]).dot(devant) >= 0.0 and r[0].y <= plafond
-					if bon: break
-				if bon: break
+			# main tout près de l'épaule : si le coude n'a aucune place, elle s'écarte un peu du buste, puis revient sans hâte
+			var ecarte := 0.0
+			while ecarte < 0.26:
+				r = _coude(c, ep, cible + devant * ecarte, pole, devant, plafond)
+				if not r.is_empty(): break
+				ecarte += 0.02
+			if passe == 0 and ecarte < ecart_vu[c]:
+				ecarte = maxf(ecarte, ecart_vu[c] - 0.9 * duree)
+				var s := _coude(c, ep, cible + devant * ecarte, pole, devant, plafond)
+				if not s.is_empty(): r = s
+			if r.is_empty(): r = _plier(ep, cible + devant * ecarte, lon[c + "bras"], lon[c + "avant"], pole - devant * 4.0)
+			if passe == 0: ecart_vu[c] = ecarte
 			if pare > 0.0: cible = paume - _doigts((r[1] - r[0]).normalized(), face, pare) * PAUME * pare
 	# main : la paume (axe y) regarde face, les doigts prolongent l'avant-bras et se redressent jusqu'à 60 degrés
 	var av := (r[1] - r[0]).normalized()
 	var doigts := _doigts(av, face, pare)
+	retenu = devant if bascule == Basis.IDENTITY and not (lance and tir_vu >= 0) else Vector3.ZERO
 	_monter(c, qc, ep, (r[0] - ep).normalized(), av, doigts, (face - doigts * face.dot(doigts)).normalized(), w)
+
+## Coude d'un bras dont la main va en cible : au plus près de sa place naturelle (pole), sans que l'avant-bras parte derrière le buste ni que le coude
+## dépasse plafond. Chaque interdit est un arc du cercle que le coude peut décrire : il en longe le bord, au lieu de sauter d'un essai à l'autre.
+## Vide si aucune place ne convient.
+func _coude(c: String, ep: Vector3, cible: Vector3, pole: Vector3, devant: Vector3, plafond: float) -> Array[Vector3]:
+	var l1: float = lon[c + "bras"]; var l2: float = lon[c + "avant"]
+	var droit_ := _plier(ep, cible, l1, l2, pole)
+	var n := (droit_[1] - ep).normalized()
+	var a := (droit_[0] - ep).dot(n)
+	var lat := droit_[0] - ep - n * a # rayon du cercle, vers la place naturelle
+	var bi := n.cross(lat)
+	var tour := COUDE_VITE * duree if vite_bras < INF else PI
+	var s1 := (droit_[1] - ep).dot(devant) - a * n.dot(devant); var s2 := plafond - ep.y - a * n.y
+	if lat.dot(devant) < s1 - 0.002 and lat.y < s2 - 0.002 and absf(coude_vu[c]) <= tour: # le plus souvent, sa place naturelle convient et il y est déjà
+		coude_vu[c] = 0.0
+		return droit_
+	var arcs: Array[Vector2] = [] # centre, demi-largeur
+	for b: Array in [[devant, s1], [Vector3.UP, s2]]:
+		var x: float = lat.dot(b[0]); var y: float = bi.dot(b[0]); var m := sqrt(x * x + y * y)
+		if b[1] >= m: continue
+		if b[1] <= -m: return []
+		arcs.append(Vector2(atan2(y, x), acos(b[1] / m) + 0.004))
+	var angle := INF; var cout := INF
+	var essais: Array[float] = [0.0]
+	for i in arcs: essais.append(i.x - i.y - 0.001); essais.append(i.x + i.y + 0.001)
+	for e in essais:
+		if arcs.any(func(i: Vector2) -> bool: return absf(angle_difference(i.x, e)) < i.y): continue
+		var k := absf(wrapf(e, -PI, PI)) + 0.4 * absf(angle_difference(e, coude_vu[c])) # à distance égale, il reste du côté où il est
+		if k < cout: cout = k; angle = e
+	if angle == INF: return []
+	coude_vu[c] = wrapf(coude_vu[c] + clampf(angle_difference(coude_vu[c], angle), -tour, tour), -PI, PI)
+	droit_[0] = ep + n * a + lat * cos(coude_vu[c]) + bi * sin(coude_vu[c])
+	return droit_
+const ALLANT := {"L ": ["L UpperArm", "L Forearm", "L Hand"], "R ": ["R UpperArm", "R Forearm", "R Hand"]}
+const COUDE_VITE := 14.0 ## tour du coude autour de la ligne épaule-main, en rad/s
 
 const PAUME := 0.08 ## du poignet au creux de la main
 ## Pendant une parade, la main reste dans le prolongement du bras tendu. pare < 0 : en appui au sol, le poignet se casse assez pour poser la main à plat.
@@ -622,18 +697,29 @@ func _bras_tir(c: String, cou0: Transform3D, cou1: Transform3D, cote: float, g: 
 	sk.set_bone_pose_position(b[c + "Clavicle"], cou1.affine_inverse() * oc)
 	_monter(c, qc, oc + qc * _base(c + "UpperArm"), bras, ici.call(l[1]), ici.call(m[0]), ici.call(m[1]), w)
 
-## Place les os du bras d'après leurs directions. Au passage d'une conduite à l'autre, ce sont les directions qui se rejoignent :
-## le coude plie toujours dans son axe. La main ne tourne pas seule sur le poignet, l'avant-bras fait la moitié du chemin.
+## Place les os du bras d'après leurs directions. Au passage d'une conduite à l'autre, et entre l'allure captée et le geste (w), ce sont les directions
+## qui se rejoignent : le coude plie toujours dans son axe. La main ne tourne pas seule sur le poignet, l'avant-bras fait la moitié du chemin.
 func _monter(c: String, qc: Quaternion, ep: Vector3, bras: Vector3, av: Vector3, doigts: Vector3, paume: Vector3, w: float) -> void:
 	var k := smoothstep(0.0, 1.0, fondu[c] as float)
 	if k < 1.0 and bras_vu[c].size() == 4:
 		bras = _vers(bras_vu[c][0], bras, k); av = _vers(bras_vu[c][1], av, k)
 		doigts = _vers(bras_vu[c][2], doigts, k); paume = _vers(bras_vu[c][3], paume, k)
-		paume = (paume - doigts * paume.dot(doigts)).normalized()
-	dernier[c] = [bras, av, doigts, paume]
 	var q1a := qc * _pose(c + "UpperArm")
 	var lb := _pose(c + "Forearm")
 	var lm := _pose(c + "Hand")
+	var q2a := q1a * lb
+	if w < 0.999: # directions de l'allure captée
+		var q3a := q2a * lm
+		bras = _vers(q1a * Vector3.RIGHT, bras, w); av = _vers(q2a * Vector3.RIGHT, av, w)
+		doigts = _vers(q3a * Vector3.RIGHT, doigts, w); paume = _vers(q3a * Vector3(0, sens[c], 0), paume, w)
+	if vite_bras < INF and dernier.has(c): # un bras n'est jamais d'un coup ailleurs
+		var l: Array = dernier[c]
+		var v: PackedFloat32Array = elan_bras[c]
+		bras = _suivre(l[0], bras, vite_bras, v, 0); av = _suivre(l[1], av, vite_bras * 1.3, v, 1); doigts = _suivre(l[2], doigts, vite_bras * 1.6, v, 2); paume = _suivre(l[3], paume, vite_bras * 1.6, v, 3)
+		elan_bras[c] = v
+		if retenu != Vector3.ZERO: av = (av - retenu * minf(0.0, av.dot(retenu))).normalized()
+	paume = (paume - doigts * paume.dot(doigts)).normalized()
+	dernier[c] = [bras, av, doigts, paume]
 	var ny: Vector3 = paume * sens[c]
 	var q1 := _charniere(c, bras, av, -av)
 	var q2 := _viser(q1 * lb, av)
@@ -642,11 +728,17 @@ func _monter(c: String, qc: Quaternion, ep: Vector3, bras: Vector3, av: Vector3,
 	y0 = (y0 - av * y0.dot(av)).normalized()
 	var y1: Vector3 = (ny - av * ny.dot(av)).normalized()
 	q2 = Quaternion(av, _vriller(c, y0.signed_angle_to(y1, av)) * 0.5) * q2
-	var q1f := q1a.slerp(q1, w)
-	var q2f := (q1a * lb).slerp(q2, w)
-	var q3f := (q1a * lb * lm).slerp(q3, w)
-	_poser(c + "UpperArm", qc.inverse() * q1f); _poser(c + "Forearm", q1f.inverse() * q2f); _poser(c + "Hand", q2f.inverse() * q3f)
-	creux[c] = ep + q1f * _base(c + "Forearm") + q2f * _base(c + "Hand") + q3f * Vector3(0.075, 0.10 * sens[c], 0)
+	if w < 0.999: # il ne reste à partager que la rotation de chaque os sur lui-même
+		q1 = _viser(q1a, bras).slerp(q1, w); q2 = _viser(q2a, av).slerp(q2, w)
+	_poser(c + "UpperArm", qc.inverse() * q1); _poser(c + "Forearm", q1.inverse() * q2); _poser(c + "Hand", q2.inverse() * q3)
+	creux[c] = ep + q1 * _base(c + "Forearm") + q2 * _base(c + "Hand") + q3 * Vector3(0.075, 0.10 * sens[c], 0)
+## Direction qui va de l'une vers l'autre, à v rad/s au plus, et qui prend cette vitesse en un dixième de seconde. elan : vitesses de l'image précédente.
+func _suivre(de: Vector3, a: Vector3, v: float, elan: PackedFloat32Array, k: int) -> Vector3:
+	var e := de.angle_to(a)
+	if duree <= 0.0: return de
+	var pas := minf(e, minf(v, elan[k] + v * 10.0 * duree) * duree)
+	elan[k] = pas / duree
+	return a if pas >= e else _vers(de, a, pas / e)
 static func _vers(de: Vector3, a: Vector3, k: float) -> Vector3:
 	return a if de.dot(a) < -0.999 else de.slerp(a, k)
 
@@ -816,7 +908,7 @@ func _cibles_pieds(sp: Transform3D, tir: int, q: float, vy: float, sg: float) ->
 			if tir < 0:
 				v = Vector3(cote * 0.12, 0.14, -0.10).lerp(Vector3(cote * 0.13, 0.05, 0.05), clampf((-vy - 1.2) / 1.6, 0.0, 1.0))
 			cib = cib.lerp(v, w_air)
-		res.append([cib, qk * _pose(c + "Foot"), qt, Vector3(cote * 0.22, 0.0, 1.0)])
+		res.append([cib, qk * _pose(c + "Foot"), qt, Vector3(cote * 0.22, 0.0, 1.0).rotated(Vector3.UP, appuis.bassin)])
 	return res
 
 ## sp0 : colonne telle que captée, qui place les hanches ; sp1 : colonne inclinée, parent réel des cuisses.
