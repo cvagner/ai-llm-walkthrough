@@ -893,10 +893,12 @@ func _lacher_tir(q: Joueur) -> void:
 		var v := viser(q, q.shot)
 		q.aim.y = v.x; q.aim.z = v.y if q.fe_cote == 0.0 else coin(q, q.fe_cote)
 	var gene := Chocs.gene(q)
-	if gene <= 0.0: gene = REGLAGE.disp_seul if tireur_seul(q) else 1.0
+	var arrete := au_sol(q) and q.shot != Gestes.SEPT_M # tir direct sur un jet : sans élan, et le gardien en place voit tout
+	if gene <= 0.0: gene = REGLAGE.disp_seul if tireur_seul(q) and not arrete else 1.0
 	var sg: float = (REGLAGE.disp + REGLAGE.disp_d * maxf(0.0, d2(q.aim.x - b.x, q.aim.z - b.z) - 6.0) + 0.6 * maxf(0.0, q.power - 0.85)) * gene * (0.7 if q.shot == Gestes.ROUCOULETTE or q.shot == Gestes.CHABALA else 1.0) * _precision(q)
 	var ay := maxf(0.12, q.aim.y + rnd_n() * sg)
-	var az := q.aim.z + rnd_n() * sg * 1.2
+	var rasant := absf(q.aim.x - b.x) / maxf(0.01, d2(q.aim.x - b.x, q.aim.z - b.z)) # 1 de face, 0 le long de la ligne de but
+	var az := q.aim.z + rnd_n() * sg * 1.2 * lerpf(1.0 / maxf(0.05, rasant), 1.0, smoothstep(0.12, 0.35, rasant)) # depuis le corner, la même imprécision du bras s'étale bien plus loin dans le but
 	var dx := q.aim.x - b.x
 	var dz := az - b.z
 	var dd := d2(dx, dz)
@@ -928,7 +930,7 @@ func _lacher_tir(q: Joueur) -> void:
 		b.w = av * (45.0 if q.lefty else -45.0)
 	b.etat = B_VOL; b.kind = K_TIR; b.porteur = -1; b.tireur = q.id; b.last_team = q.team; b.last_p = q.id; b.vol = 0.0; b.vu = 0; b.rebonds = 0; b.tir = q.shot; b.hit_cd = 0.0
 	passif_t = 0.0; passif = false; passif_n = 0; coup_jete = false
-	_gardien_reagit(gb, q, g)
+	_gardien_reagit(gb, q, g, arrete)
 
 ## Hauteur à partir de laquelle le gardien pare de la main ; en dessous, du pied et de la main.
 const MI_HAUT := 0.72
@@ -972,7 +974,7 @@ func tireur_seul(q: Joueur) -> bool:
 	return true
 
 ## Le gardien lit la trajectoire avec un temps de réaction et une erreur, puis choisit son geste. Trompé ou lobé, il comprend plus tard et se rattrape (Parades.reprendre).
-func _gardien_reagit(k: Joueur, q: Joueur, g: Gestes.Geste) -> void:
+func _gardien_reagit(k: Joueur, q: Joueur, g: Gestes.Geste, arrete := false) -> void:
 	k.lu = 0.0
 	if k.off or _plongeon_choisi(k, q):
 		return
@@ -1009,7 +1011,7 @@ func _gardien_reagit(k: Joueur, q: Joueur, g: Gestes.Geste) -> void:
 			break
 	var ax := Vector2(vx, vz).normalized()
 	var n := Vector2(-ax.y, ax.x)
-	var tr: float = REGLAGE.reac + REGLAGE.reac_a * rnd() + ((REGLAGE.reac_7m if q.shot == Gestes.SEPT_M else REGLAGE.reac_aile if q.shot == Gestes.AILIER else REGLAGE.reac_seul) if tireur_seul(q) else 0.0) + (REGLAGE.reac_hanche if q.shot == Gestes.HANCHE else 0.0)
+	var tr: float = REGLAGE.reac + REGLAGE.reac_a * rnd() + ((REGLAGE.reac_7m if q.shot == Gestes.SEPT_M else REGLAGE.reac_aile if q.shot == Gestes.AILIER else REGLAGE.reac_seul) if tireur_seul(q) and not arrete else 0.0) + (REGLAGE.reac_hanche if q.shot == Gestes.HANCHE else 0.0)
 	if q.fe_nb > 0: tr = maxf(0.08, tr - (REGLAGE.attente_7m if q.shot == Gestes.SEPT_M else REGLAGE.attente)) # il n'a pas bougé sur la feinte : il est prêt
 	var sig: float = clampf(REGLAGE.lect - REGLAGE.lect_t * tv, REGLAGE.lect_min, REGLAGE.lect_max) * (1.5 if rouc else 1.0)
 	var ty := maxf(0.1, y + rnd_n() * sig * 2.0)
