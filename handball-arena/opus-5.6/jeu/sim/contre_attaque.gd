@@ -57,7 +57,8 @@ static func partir(s: Simulation, q: Joueur) -> void:
 	var ca := e.ca
 	ca.etape = COURSE; ca.t0 = s.t; ca.ailier = a.id; ca.cote = signf(z) if absf(z) > AXE else 0.0; ca.vol = 0.0; ca.allure = 0.0; ca.surpris = surpris
 	ca.circuit = PIVOT if s.rnd() < Regles.REGLAGE.ca_pivot else LONGUE
-	ca.deux = q.team * 7 + (Terrain.ARD if d * z > 0.0 else Terrain.ARG)
+	var deux := Terrain.ARD if d * z > 0.0 else Terrain.ARG; var ar := s.coeq(q.team, deux)
+	ca.deux = ar.id if ar != null else q.team * 7 + deux
 	if surpris: # ils suivaient leur attaque des yeux : chacun met un temps à faire demi-tour, un peu plus du côté où le ballon n'était pas
 		for r in range(1, 7):
 			var o := s.p[(1 - q.team) * 7 + r]

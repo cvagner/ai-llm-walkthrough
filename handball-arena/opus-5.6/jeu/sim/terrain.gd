@@ -32,6 +32,9 @@ const SYS_DEF := [
 	[Vector2(-0.82, 6.4), Vector2(-0.40, 7.9), Vector2(0.0, 6.6), Vector2(0.0, 9.7), Vector2(0.40, 7.9), Vector2(0.82, 6.4)],
 ]
 
+## En infériorité, une ligne sans trou : demi-largeur de la ligne sur l'arc, selon le nombre de défenseurs restants.
+const LARGEUR_DEF := [0.0, 0.0, 0.3, 0.52, 0.70, 0.80]
+
 ## Distance à la forme « but » : même courbe que la ligne des 6 m.
 static func zone_dist(u: float, w: float) -> float:
 	var dz := absf(w) - 1.5

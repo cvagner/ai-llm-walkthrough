@@ -251,7 +251,8 @@ func _suite_enclenchement() -> int:
 	var h := s.porteur()
 	if h == null or h.ctrl < 0 or ligne != null and s.commandes[h.ctrl] != cmd: return -1
 	var e := s.tm[h.team]
-	return h.team * 7 + e.suivant if not e.combo.is_empty() and e.suivant >= 0 else -1
+	var r: Joueur = s.coeq(h.team, e.suivant) if not e.combo.is_empty() and e.suivant >= 0 else null
+	return r.id if r != null else -1
 
 func _process(dt: float) -> void:
 	var t0 := Time.get_ticks_usec()

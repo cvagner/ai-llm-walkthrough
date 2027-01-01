@@ -5,7 +5,7 @@ enum { RIEN, TIR, PASSE, CONTRE, PARADE, FEINTE, RAMASSE, DUEL, RELEVE, CHUTE }
 
 var id: int
 var team: int
-var role: int
+var role: int          ## poste tenu en attaque ; seul le pivot en change, quand un partenaire est exclu (Simulation._tenir_postes)
 var num: int
 var lefty: bool
 var h: float        ## échelle de taille (1 = 1,88 m)

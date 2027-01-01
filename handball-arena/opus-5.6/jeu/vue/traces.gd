@@ -75,9 +75,10 @@ static func prevoir(s: Simulation, team: int) -> Array[Dictionary]:
 	if e.combo.is_empty(): return l
 	var etapes: Array = e.combo.v[e.vi].s; var eux := PackedVector2Array(); var nous := {}; var h := 0.0
 	for r in range(1, 7):
-		var q := s.p[team * 7 + r]; var o := s.p[(1 - team) * 7 + r]; var ou := Vector2(q.x, q.z)
+		var q := s.coeq(team, r); var o := s.p[(1 - team) * 7 + r]
 		if not o.off: eux.append(Vector2(o.x, o.z))
-		if not q.off and etapes.any(func(x: Dictionary) -> bool: return x.by == r):
+		if q != null and etapes.any(func(x: Dictionary) -> bool: return x.by == r):
+			var ou := Vector2(q.x, q.z)
 			nous[r] = {j = q.id, ou = ou, v = Vector2(q.vx, q.vz), but = ou, acc = q.acc, allure = minf(6.3, q.vmax), pts = PackedVector2Array([ou]), ts = PackedFloat32Array([0.0]), garde = 0, fin = -1}
 	for k in range(maxi(0, e.etape), etapes.size()):
 		var x: Dictionary = etapes[k]; var avant := {}; var t0 := h; var fin := INF

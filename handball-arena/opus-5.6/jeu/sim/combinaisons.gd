@@ -5,6 +5,7 @@ class_name Combinaisons
 ## Les suivantes : fiches f846 et f673 (croisé simple), f382 (double croisé, long renversement), f1190, f672 et f1425 (rentrées d'ailier), f1637 (rentrée
 ## d'arrière). Le double croisé des trois arrières n'a pas de fiche : il enchaîne deux croisés simples.
 ## cri : ce que lance le demi-centre. ecran : celui qui vient de donner fait écran pour celui qui croise derrière lui. fixe : jamais inversée.
+## pivot : il faut un pivot, ou quelqu'un vient en jouer un deuxième ; jamais joué à un de moins.
 
 const A := Terrain.ALG
 const B := Terrain.ARG
@@ -28,7 +29,7 @@ static var LISTE := [
 		{n = "le demi-centre tire", s = [
 			{by = C, t = 0.85, sh = Gestes.SUSPENSION, mv = {C: Vector2(7.8, -2.6), A: Vector2(10.4, -5.0), B: Vector2(11.0, -2.0)}}]},
 	]},
-	{k = "yago", n = "Yago", cri = "Yago", fixe = true, start = C, v = [
+	{k = "yago", n = "Yago", cri = "Yago", fixe = true, pivot = true, start = C, v = [
 		{n = "renversement : entrée à droite, tir de l'ailier gauche", s = [
 			{by = C, t = 0.55, to = D, mv = {C: Vector2(10.6, 2.0), D: Vector2(10.8, 6.0), B: Vector2(11.2, -2.4), P: Vector2(8.6, -3.6), A: Vector2(1.7, -9.2)}},
 			{by = D, t = 0.75, hold = true, to = B, mv = {D: Vector2(9.6, 5.4), C: Vector2(6.8, 3.2), B: Vector2(10.6, -0.8), P: Vector2(9.8, -5.6), A: Vector2(1.7, -9.2)}},
@@ -86,18 +87,18 @@ static var LISTE := [
 			{by = C, t = 0.55, to = D, mv = {C: Vector2(10.3, 0.4), A: Vector2(8.9, -2.4), B: Vector2(10.6, -5.0), D: Vector2(10.6, 5.4), P: Vector2(6.9, -0.8)}},
 			{by = D, t = 0.80, hold = true, to = A, mv = {D: Vector2(8.9, 5.2), A: Vector2(8.7, 1.9), C: Vector2(11.0, -0.4), P: Vector2(6.9, -1.0), E: Vector2(1.8, 9.2)}},
 			{by = A, t = 0.20, sh = Gestes.SUSPENSION, mv = {A: Vector2(7.3, 1.9), P: Vector2(6.9, -1.0)}}]},
-		{n = "l'ailier gauche attire son défenseur, l'arrière tire derrière le bloc", s = [
+		{n = "l'ailier gauche attire son défenseur, l'arrière tire derrière le bloc", pivot = true, s = [
 			{by = A, t = 0.30, to = B, mv = {A: Vector2(4.0, -8.5), B: Vector2(10.8, -5.6), C: Vector2(11.6, -0.6)}},
 			{by = B, t = 0.40, to = C, mv = {B: Vector2(11.2, -5.6), A: Vector2(8.2, -5.4), C: Vector2(11.0, -0.6)}},
 			{by = C, t = 0.70, hold = true, to = B, mv = {C: Vector2(10.6, -0.2), A: Vector2(8.8, -1.2), B: Vector2(9.8, -6.3), P: Vector2(6.7, -4.6)}},
 			{by = B, t = 0.50, sh = Gestes.SUSPENSION, mv = {B: Vector2(7.4, -5.8), P: Vector2(6.7, -4.4), A: Vector2(8.6, 0.6), C: Vector2(10.8, 0.4)}}]},
-		{n = "l'ailier gauche se glisse en deuxième pivot et conclut", s = [
+		{n = "l'ailier gauche se glisse en deuxième pivot et conclut", pivot = true, s = [
 			{by = A, t = 0.30, to = B, mv = {A: Vector2(3.0, -8.4), B: Vector2(10.6, -5.4), C: Vector2(11.8, 0.0)}},
 			{by = B, t = 0.50, to = C, mv = {B: Vector2(9.9, -4.9), A: Vector2(5.8, -6.4), C: Vector2(11.0, 0.4), P: Vector2(6.9, 2.0)}},
 			{by = C, t = 0.95, hold = true, to = A, mv = {C: Vector2(9.0, 0.3), A: Vector2(6.7, -2.4), B: Vector2(10.4, -5.6), D: Vector2(10.2, 5.2), P: Vector2(6.9, 2.4)}},
 			{by = A, t = 0.10, sh = Gestes.PLONGEANT, mv = {A: Vector2(6.6, -2.2), P: Vector2(6.9, 2.4)}}]},
 	]},
-	{k = "rentree-arriere", n = "Rentrée d'arrière", cri = "Arrière, rentre", start = D, v = [
+	{k = "rentree-arriere", n = "Rentrée d'arrière", cri = "Arrière, rentre", pivot = true, start = D, v = [
 		{n = "l'arrière droit bloque en deuxième pivot, l'arrière gauche tire", s = [
 			{by = D, t = 0.35, to = C, mv = {D: Vector2(10.0, 4.6), C: Vector2(11.4, 0.8), B: Vector2(11.6, -5.4), P: Vector2(6.9, 1.6)}},
 			{by = C, t = 0.95, hold = true, to = B, mv = {C: Vector2(9.8, 3.0), D: Vector2(6.8, -1.4), B: Vector2(10.7, -4.4), P: Vector2(6.8, 2.8), E: Vector2(1.8, 9.2)}},

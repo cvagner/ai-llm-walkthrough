@@ -183,9 +183,11 @@ func dire(texte: String, duree := 2.2) -> void:
 	msg = texte; msg_t = duree
 func porteur() -> Joueur:
 	return p[b.porteur] if b.etat == B_TENU else null
+## Celui qui tient ce poste en attaque ; personne si le poste est vide. À un de moins, le pivot a quitté le sien pour celui de l'exclu.
 func coeq(team: int, r: int) -> Joueur:
-	var q := p[team * 7 + r]
-	return null if q.off else q
+	var pv := p[team * 7 + Terrain.PVT]
+	var q := pv if pv.role == r else p[team * 7 + r]
+	return null if q.off or q.role != r else q
 func nom_equipe(team: int) -> String:
 	return "Atlas" if team == 1 else "Hérons"
 
@@ -245,6 +247,7 @@ func debuter(graine: int, duree_mt := 300.0) -> void:
 	for c in commandes:
 		c.vider(); c.choisi = -1; c.joueur = -1; c.arme = false; c.charge = 0.0; c.meneur = false; c.vu = -1
 	for q in p:
+		if not q.arbitre: q.role = q.id % 7
 		Feintes.oublier(q); q.exclu = 0; q.attend = false; q.assis = false; q.dedans = false; q.retenu = 0.0; q.bute = 0.0; q.off = false; q.jaune = false; q.deux_min = 0; q.disq = false; q.act = 0; q.leurre_t = 0.0; q.saut_t = 0.0; q.drib = false; q.ctrl = -1; q.stance = 0; q.sig = 0; q.foul_cd = 0.0; q.contact = 0.0; q.crie = 0.0; q.zero_t = 0.0; q.ai_cd = 0.0; q.pt = 0.0; q.pj = 0.0; q.lu = 0.0; q.gc = 1.0; q.bit = false
 	placer_equipes(); poser_au_centre()
 	poss = 1

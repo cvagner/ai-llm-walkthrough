@@ -20,6 +20,40 @@ static func est_pivot(q: Joueur) -> bool:
 static func est_ailier(r: int) -> bool:
 	return r == Terrain.ALG or r == Terrain.ALD
 
+# ---------- à un de moins
+const A_TENIR := [Terrain.DC, Terrain.ARG, Terrain.ARD, Terrain.ALG, Terrain.ALD] ## si plusieurs postes sont vides, le plus central d'abord
+static func _sorti(q: Joueur) -> bool:
+	return q.exclu == 1 or q.exclu == 2 # à 3, il est déjà en train de rentrer
+
+## À un de moins, pas de pivot : il tient le poste laissé vide, et l'équipe attaque avec deux ailiers et trois arrières. Il reprend le sien au retour de l'exclu.
+func _tenir_postes(team: int) -> void:
+	var pv := p[team * 7 + Terrain.PVT]
+	var r := Terrain.PVT
+	if not pv.off:
+		for k: int in A_TENIR:
+			if _sorti(p[team * 7 + k]): r = k; break
+	if r == pv.role or not pv.off and (b.porteur == pv.id or pv.recv or pv.act != 0): # pas au milieu de son action
+		return
+	var e := tm[team]
+	if e.mvt != Appels.RIEN: Appels.finir(self, e)
+	e.combo = {}; e.etape = -1; pv.role = r
+
+## Places des défenseurs, par joueur (1 à 6) : x sur l'arc, y distance au but, z vaut 1 pour ceux qui tiennent un bord. Au complet, celles du système choisi.
+func places_def(team: int) -> Array[Vector3]:
+	var l: Array[Vector3] = [Vector3.ZERO]; var n := 0
+	for i in range(1, 7): n += int(not _sorti(p[team * 7 + i]))
+	for i in range(1, 7):
+		var rd: int = Terrain.RANG_DEF[i]
+		if n == 6:
+			var s: Vector2 = Terrain.SYS_DEF[def_sys[team]][rd]
+			l.append(Vector3(s.x, s.y, 1.0 if rd == 0 or rd == 5 else 0.0))
+			continue
+		var k := 0 # son rang parmi ceux qui restent
+		for j in range(1, 7): k += int(Terrain.RANG_DEF[j] < rd and not _sorti(p[team * 7 + j]))
+		var bord := k == 0 or k == n - 1
+		l.append(Vector3(Terrain.LARGEUR_DEF[n] * (2.0 * minf(k, n - 1) / (n - 1) - 1.0), 6.35 if bord else 6.6, 1.0 if bord else 0.0))
+	return l
+
 ## Distance à l'adversaire de champ le plus proche, retenu dans _proche.
 func adversaire_proche(q: Joueur) -> float:
 	var bd := 1e9
@@ -591,7 +625,18 @@ func lancer_combinaison(team: int, ci: int, vi: int, inverse := false) -> void:
 	if dc != null: cri.j = dc.id; dc.crie = 1.3
 	evt("combinaison:" + c.k, team, e.vi)
 
-## Le poste r peut-il lancer un enclenchement ? Jamais le même deux fois de suite, ni s'il manque un de ceux qui touchent le ballon.
+## Chacun de ceux qui touchent le ballon est-il là ? Sans pivot, rien de ce qui passe par lui ou par un deuxième pivot.
+func _jouable(team: int, c: Dictionary, vi: int) -> bool:
+	if coeq(team, Terrain.PVT) == null and (c.has("pivot") or c.v[vi].has("pivot")): return false
+	return c.v[vi].s.all(func(s: Dictionary) -> bool: return coeq(team, s.by) != null)
+## Une façon de la jouer, au hasard parmi celles qui sont possibles ; -1 : aucune.
+func _variante(team: int, c: Dictionary) -> int:
+	var n: int = c.v.size(); var k := int(rnd() * n)
+	for i in n:
+		if _jouable(team, c, (k + i) % n): return (k + i) % n
+	return -1
+
+## Le poste r peut-il lancer un enclenchement ? Jamais le même deux fois de suite, ni s'il manque quelqu'un pour le jouer.
 ## perso : une personne a le ballon ; elle sert peu ses ailiers, la rentrée d'ailier part donc aussi de l'arrière voisin.
 func _enclencher(team: int, r: int, perso := false) -> bool:
 	var e := tm[team]
@@ -599,9 +644,8 @@ func _enclencher(team: int, r: int, perso := false) -> bool:
 	if l.is_empty(): return false
 	var x: Array = l[int(rnd() * l.size())]
 	var c := Combinaisons.prendre(x[0], x[1])
-	var vi := int(rnd() * c.v.size())
-	for s: Dictionary in c.v[vi].s:
-		if coeq(team, s.by) == null: return false
+	var vi := _variante(team, c)
+	if vi < 0: return false
 	if est_ailier(r) and not couloir_libre(coeq(team, r), coeq(team, c.v[vi].s[0].to), 0.8): return false # de l'aile, la première passe est la plus exposée
 	e.passes = 0
 	lancer_combinaison(team, x[0], vi, x[1])
@@ -992,10 +1036,11 @@ func ia_attaque(team: int, h: Joueur) -> void:
 	var mvs: Dictionary = {}
 	if not e.combo.is_empty() and e.etape >= 0:
 		mvs = e.combo.v[e.vi].s[e.etape].mv
-	for r in range(1, 7):
-		var q := p[team * 7 + r]
+	for i in range(1, 7):
+		var q := p[team * 7 + i]
 		if q.off or q == h or q.act == Joueur.TIR or q.ctrl >= 0:
 			continue
+		var r := q.role
 		var base: Vector2 = Terrain.BASE_ATT[r]
 		var aile := est_ailier(r)
 		var u := base.x
@@ -1082,7 +1127,7 @@ func ia_defense(team: int, h: Joueur) -> void:
 	if coup_jete and rs.type == "eng": eng_t = t
 	var at := 1 - team
 	var da: float = dir[at]
-	var sys: Array = Terrain.SYS_DEF[def_sys[team]]
+	var places := places_def(team)
 	var bt := Terrain.arc_t(u_de(b.x, da), da * b.z, 7.0)
 	var bu := u_de(b.x, da)
 	var c: Joueur = h if h != null and h.team == at else (p[b.cible] if b.kind == K_PASSE and b.cible >= 0 else null)
@@ -1098,7 +1143,7 @@ func ia_defense(team: int, h: Joueur) -> void:
 			var q := p[team * 7 + r]
 			if q.off:
 				continue
-			var s0: Vector2 = sys[Terrain.RANG_DEF[r]]
+			var s0 := places[r]
 			var e := (absf(clampf(bt * 0.8, -0.6, 0.6) - ct) * 0.6 if s0.y > 7.5 else absf(s0.x + (bt - s0.x) * 0.36 - ct)) + (1.0 if q.ai_cd > 0.0 else 0.0) + d2(q.x - c.x, q.z - c.z) * 0.012
 			if e < nd:
 				nd = e; proche = r
@@ -1128,7 +1173,7 @@ func ia_defense(team: int, h: Joueur) -> void:
 		var q := p[team * 7 + r]
 		if q.off:
 			continue
-		var s0: Vector2 = sys[Terrain.RANG_DEF[r]]
+		var s0 := places[r]
 		var tt := s0.x
 		var dd := s0.y
 		var mode := 0
@@ -1139,8 +1184,8 @@ func ia_defense(team: int, h: Joueur) -> void:
 		elif dd > 7.5:
 			tt += (bt - tt) * 0.45
 		else: # l'extérieur ne se resserre que si le ballon est à l'opposé ; de son côté, il garde l'ailier
-			var garde_aile: bool = Terrain.RANG_DEF[r] in [0, 5] and bt * tt > 0.0 and absf(bt) > 0.12
-			if tm[at].mvt == Appels.RENTREE and tm[at].mvt_e > 0 and Terrain.RANG_DEF[r] in [0, 5] and tt * tm[at].mvt_s > 0.0: # son ailier est rentré : il resserre avec lui
+			var garde_aile: bool = s0.z > 0.0 and bt * tt > 0.0 and absf(bt) > 0.12
+			if tm[at].mvt == Appels.RENTREE and tm[at].mvt_e > 0 and s0.z > 0.0 and tt * tm[at].mvt_s > 0.0: # son ailier est rentré : il resserre avec lui
 				garde_aile = false; tt *= 0.8
 			tt += (bt - tt) * (0.05 if garde_aile else 0.36)
 		if q.saut_t > 0.0:
@@ -1370,10 +1415,9 @@ func _placer_arret(sauf: int) -> void:
 					ici = ici.normalized() * 1.3 if ici.length() > 0.05 else Vector2(-d * 1.3, 0.0)
 					q.tx = rs.x + ici.x; q.tz = rs.z + ici.y
 		else:
-			var rd: int = Terrain.RANG_DEF[q.role]
-			var s0: Vector2 = Terrain.SYS_DEF[def_sys[q.team]][rd]
+			var s0 := places_def(q.team)[q.id % 7]
 			if rs.type == "7m":
-				s0 = Vector2((rd - 2.5) * 0.17, 9.6)
+				s0 = Vector3((Terrain.RANG_DEF[q.id % 7] - 2.5) * 0.17, 9.6, 0.0)
 			var ap := appuis(q, 0.12, 0.32, 1.9)
 			var a := Terrain.arc_point(s0.x + ap.y / 11.7, s0.y + 0.12 + ap.x)
 			if rs.type == "7m": # règle 14.8 : à 3 m au moins de la ligne des 7 m
@@ -1572,7 +1616,7 @@ func receveur_vise(q: Joueur, mx: float, mz: float) -> Joueur:
 				continue
 			s = co * 10.0 - d * 0.12
 		s += ContreAttaque.attrait(self, q, m, mx, mz)
-		var cj: int = Terrain.RANG[r]
+		var cj: int = Terrain.RANG[m.role]
 		if ci >= 0 and cj >= 0 and absi(ci - cj) > 1 and tm[q.team].st == PLACE:
 			s -= 7.0 * (absi(ci - cj) - 1)
 		if s > bs:
@@ -1683,9 +1727,14 @@ func _diriger(c: Commande) -> void:
 		if best != null:
 			arreter_dribble(q); passe_kungfu(q, best)
 	if c.combi and not coup_jete and not _enclencher(c.team, q.role): # un enclenchement qui part du porteur, sinon n'importe lequel
-		c.combinaison = int(rnd() * Combinaisons.LISTE.size())
+		var n := Combinaisons.LISTE.size(); var k := int(rnd() * n)
+		for i in n: # la première possible à partir de celle tirée : toutes le sont au complet
+			var x: Dictionary = Combinaisons.LISTE[(k + i) % n]
+			if range(x.v.size()).any(func(vi: int) -> bool: return _jouable(c.team, x, vi)): c.combinaison = (k + i) % n; break
 	if c.combinaison >= 0 and c.combinaison < Combinaisons.LISTE.size() and not coup_jete:
-		lancer_combinaison(c.team, c.combinaison, -1)
+		var vi := _variante(c.team, Combinaisons.LISTE[c.combinaison])
+		if vi >= 0: lancer_combinaison(c.team, c.combinaison, vi)
+		else: dire("%s : impossible à un de moins" % Combinaisons.LISTE[c.combinaison].n, 1.8)
 
 ## Point du but que vise une personne : (hauteur, écart latéral).
 func _visee(q: Joueur, c: Commande, type: int) -> Vector2:
@@ -1773,7 +1822,7 @@ func preparer_entrainement() -> void:
 		q.ctrl = -1; Chocs.oublier(q); Feintes.oublier(q)
 		if q.arbitre:
 			continue
-		q.off = false; q.exclu = 0; q.attend = false; q.assis = false; q.dedans = false; q.retenu = 0.0; q.bute = 0.0; q.act = 0; q.y = 0.0; q.vx = 0.0; q.vy = 0.0; q.vz = 0.0; q.drib = false; q.recv = false; q.sv_on = false; q.contact = 0.0; q.ai_cd = 0.0; q.stance = 0
+		q.role = q.id % 7; q.off = false; q.exclu = 0; q.attend = false; q.assis = false; q.dedans = false; q.retenu = 0.0; q.bute = 0.0; q.act = 0; q.y = 0.0; q.vx = 0.0; q.vy = 0.0; q.vz = 0.0; q.drib = false; q.recv = false; q.sv_on = false; q.contact = 0.0; q.ai_cd = 0.0; q.stance = 0
 		if q.team == 0:
 			var base: Vector2 = Terrain.BASE_ATT[q.role]
 			q.x = -19.0 if q.role == 0 else DL - base.x; q.z = 0.0 if q.role == 0 else base.y; q.yaw = 0.0
@@ -1857,6 +1906,7 @@ func preparer_duels(actif: bool, graine: int) -> void:
 	vs = {}; vs_plan = {}; vs_fin = -99.0; vs_actif = actif; vs_alea.seed = graine
 func pas() -> void:
 	if not vs.is_empty(): DuelTir.suivre(self)
+	if entr.is_empty(): _tenir_postes(0); _tenir_postes(1)
 	super()
 func _plongeon_choisi(k: Joueur, q: Joueur) -> bool:
 	return DuelTir.plonger(self, k, q)

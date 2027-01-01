@@ -325,6 +325,7 @@ static func servir(s: Simulation, q: Joueur, e: Regles.Equipe) -> bool:
 
 # ---------- rentrée d'ailier
 static func _preparer_rentree(s: Simulation, team: int, e: Regles.Equipe, h: Joueur) -> bool:
+	if s.coeq(team, Terrain.PVT) == null: return false # à un de moins, personne ne quitte sa place pour jouer pivot
 	var i := Simulation.rang(h.role)
 	var r := Terrain.ALD if i < 2 or i == 2 and e.circ < 0 else Terrain.ALG # l'ailier à l'opposé du ballon
 	var a := s.coeq(team, r)

@@ -55,6 +55,8 @@ Sans validation, le ballon part au bout d'environ trois secondes. À deux face �
 
 **Contre-attaque** : après une récupération, l'ailier opposé file dans son couloir et le pivot se place au centre en relais. PASSE sans direction lance l'ailier s'il est joignable, sinon le pivot.
 
+**À un de moins** : après une exclusion, l'équipe joue sans pivot. Il prend le poste laissé vide, et l'attaque garde deux ailiers et trois arrières ; les enclenchements qui passent par un pivot ne sont plus proposés. En défense, les joueurs restants se resserrent en une seule ligne. Chacun reprend sa place au retour de l'exclu.
+
 **Ralentis** : les buts et les fautes à deux minutes se revoient au ralenti. De temps en temps, pendant un arrêt de jeu, la caméra passe sur le public. Une passe ou un doigt abrège.
 
 ### Jouer en ligne à deux
