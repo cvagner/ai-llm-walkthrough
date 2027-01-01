@@ -1447,3 +1447,24 @@ Vérifié dans Chrome sur cet ordinateur, en se présentant comme un Pixel 8a : 
 > 1A 2oui
 
 **Réponse :** le niveau d'image choisi dans les réglages est gardé d'un lancement à l'autre, dans le navigateur de l'appareil. Une baisse automatique pendant un match n'est pas retenue : le lancement suivant repart du niveau choisi. Vérifié en rechargeant la page : « Normale » est retrouvée. Le tout est commité et poussé sur `main`.
+
+## Images de chargement et épaules
+
+> refais les images de chargement car la définition s'est améliorée et les épaules semblent coupées actuellement. Propose-moi 3 versions par type d'image avant modification. Aussi, retire les slogans.
+
+**Réponse :** trois versions pour chacune des cinq images, à choisir avant tout remplacement : `livraison/images/chargement-1-duel.png` à `chargement-5-public.png`, avec l'image actuelle à côté.
+
+- **Épaules** : le défaut était dans le jeu, pas seulement dans les images. À l'armé du tir, le bras tourne sur lui-même et toute la torsion se faisait à l'épaule : la manche s'y pinçait. Deux os de plus par bras la répartissent jusqu'au coude (`outils/fabrique/5b_epaules.gd`). Avant et après : `livraison/images/epaules-avant-apres.png`.
+- **Slogans** : compris comme les légendes posées sur les images (« Un contre un : fixer le défenseur d'un côté… »). Elles sont retirées, l'image est moins assombrie en bas. Les panneaux publicitaires de la salle ne changent pas. Aperçu : `livraison/images/chargement-sans-legende.png`.
+- **Défaut trouvé au passage** : avec le moteur graphique de la version navigateur, chaque lampe du plafond était entourée d'un rectangle gris, visible dans les plans au ras du sol. Corrigé.
+
+Suite de tests : 432 réussis sur 432 avec les nouvelles épaules, puis un contrôle ajouté sur l'épaisseur de la manche (95 % au moins quand le bras tourne de 120°, 81 % avant).
+
+> images 1C 2C 3A 4A, légendes seulement, commite et pousse sur main
+
+**Réponse :** les quatre images sont en place : face à face, kung-fu, grand écart, arbitre et joueurs. Aucun choix n'était donné pour le public : son image actuelle est gardée. Les panneaux de la salle ne changent pas.
+
+- **Sur téléphone** : chaque image a son propre recadrage. Téléphone debout, l'arrêt en grand écart montre le gardien, son bras tendu et le ballon.
+- **Pour les refaire** : `jeu/tests/affiches.gd` retrouve ces moments dans les matchs et photographie au double de la taille, avec les expressions des visages.
+
+Vérifié dans Chrome sur cet ordinateur : écran de chargement couché, debout et sur grand écran, puis match lancé en se présentant comme un Pixel 8a, sans erreur. Suite de tests : 433 réussis sur 433. Non vérifié sur un vrai téléphone. Commité par sujet (épaules, lampes, images, documentation) et poussé sur `main`.
