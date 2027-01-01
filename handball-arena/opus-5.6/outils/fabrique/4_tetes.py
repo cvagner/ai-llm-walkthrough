@@ -30,7 +30,8 @@ for m, f in TETES:
     if base is None: base = c
     r['teinte'] = (c / base).round(3).tolist(); op = [s for s in d['surfaces'] if 'opacity' in s['n']]; r['cheveux'] = bool(op) and os.path.exists(f'{T}/{m}_opacity_color.tga')
     r['fichier'] = f; sortie[m] = r
-    taches += [(f'{T}/{m}_head_color.tga', f'{OUT}/tete_{m}.webp', 'RGB', 1024, 94), (f'{T}/{m}_head_normal.tga', f'{OUT}/tete_{m}_relief.webp', 'RGB', 1024, 95)] + ([(f'{T}/{m}_opacity_color.tga', f'{OUT}/cheveux_{m}.webp', 'RGBA', 512, 94)] if r['cheveux'] else [])
+    # relief : quatre fois moins de points que la couleur, sans différence visible à 75 cm
+    taches += [(f'{T}/{m}_head_color.tga', f'{OUT}/tete_{m}.webp', 'RGB', 1024, 94), (f'{T}/{m}_head_normal.tga', f'{OUT}/tete_{m}_relief.webp', 'RGB', 512, 95)] + ([(f'{T}/{m}_opacity_color.tga', f'{OUT}/cheveux_{m}.webp', 'RGBA', 512, 94)] if r['cheveux'] else [])
     print(m, f, 'raccord restant %.1f mm' % (reste * 1000), 'teinte', r['teinte'], 'mèches', r['cheveux'])
 json.dump(sortie, open(f'{A}/tetes.json', 'w'))
 with ThreadPoolExecutor(6) as ex: list(ex.map(convertir, taches))
