@@ -1218,3 +1218,49 @@ Le contact est un peu plus fort. Mesures du sous-agent, avant la fusion :
 - **But à la dernière seconde** : la caméra restait sur le public au coup de sifflet final.
 - **Ligne des 6 m** : un pied la dépassait de 0,2 mm.
 - **Tests adaptés** : quatre jugeaient sur trop peu de matchs, ou sur un seul tirage au sort. Ils en jouent davantage, sans changer de seuil. Les passes longues de contre-attaque ne comptent plus comme des passes « par-dessus un poste », et un joueur assis par terre peut s'appuyer derrière lui.
+
+> Commmite et pousse. Puis améliore le movement de bras des gardiens. Après un but pris, il n'y a pas de raison pour qu'il continue à lever les bras. Egalement l'arbitre a un mouvement de jeu de jambes non naturel après un but (à analyser).
+
+**Réponse : les quatre demandes sont en ligne, en quatre commits. Le gardien baisse les bras après un but, et l'arbitre ne s'assoit plus dans le vide en partant.**
+
+**Gardien.** Sa garde ne dépendait que de la distance du ballon : au fond du filet, le ballon est tout près, donc les bras remontaient. Elle dépend maintenant du danger :
+
+| Moment | Bras |
+|---|---|
+| But encaissé, jeu arrêté, ballon à son équipe | au repos, jambes dépliées ; main à 1,12 m au plus |
+| L'adversaire approche avec le ballon | en garde, les deux mains au-dessus de 1,64 m |
+| Jet franc, touche ou 7 m adverse | en garde une seconde avant le coup de sifflet |
+
+**Arbitre : quatre causes.**
+
+- **Jambes, la principale** : la règle « aucun pied dans la surface » s'appliquait aussi aux arbitres. Après un but, l'arbitre de but coupe l'angle de la surface : ses deux pieds étaient repoussés dehors, loin de son corps, et il semblait assis en l'air. Les arbitres traversent maintenant la surface librement.
+- **Départ** : il accélérait à pleine vitesse avant d'avoir pivoté, donc les jambes partaient de travers.
+- **Placement** : sa place suivait le ballon en permanence. Il faisait demi-tour à chaque passe.
+- **Bras** : il courait le bras tendu sur le côté, le geste d'un jet franc.
+
+Il reste maintenant sur place tant que l'écart est petit, se replace face au jeu s'il est moyen, et se tourne avant de courir s'il est grand. Après un but, l'arbitre de but le confirme sur place, bras levé et sifflet à la bouche (livret, règle 9.1 et geste n° 12).
+
+| Les deux arbitres, sur trois matchs | Avant | Après |
+|---|---|---|
+| Rotation moyenne | 82 °/s | 30 °/s |
+| Course mal orientée, par minute | 1,7 s | 0,01 s |
+
+| Jambes des arbitres après un but | Avant (6 buts) | Après (8 buts) |
+|---|---|---|
+| Images avec les deux pieds loin du même côté du corps | 44 sur 3 960 | 0 sur 4 650 |
+| Écart au pire | 0,63 m | 0,16 m |
+
+Corrigé au passage : pour un jet franc ou une touche, le bras montre maintenant le sens du jeu. Il était tendu vers le côté du terrain.
+
+Autre défaut trouvé par les tests, déjà présent avant : un tireur bousculé qui retombait enfonçait la pointe du pied dans le sol pendant quatre images (9,4 cm au pire). Elle se pose maintenant sur le sol.
+
+**Tests adaptés.** Ces corrections changent le déroulé de chaque match, et plusieurs tests jugeaient sur trop peu de cas. Chaque écart a été comparé à la version en ligne sur un échantillon plus large : aucun recul net.
+
+- **Un seuil abaissé** : « une personne vise l'ailier, il reçoit le ballon » passe de 65 à 50 %. Le taux réel est de 69 % sur 118 passes : l'ancien seuil était trop près pour un petit échantillon.
+- **Deux mesures corrigées** : le départ lancé de l'arrière ne compte plus ceux qui passent aussitôt le ballon. La passe sans direction n'est jugée que si l'ailier ou le pivot est libre ; sinon le jeu sert exprès le voisin.
+- **Plus de cas, mêmes seuils** : chutes et jeu placé.
+- **Groupes trop longs coupés en deux**, et délai porté de 110 à 240 s.
+
+Vidéo : `livraison/videos/gardien-et-arbitre-apres-but.mp4` (vue du match avec une personne aux commandes, puis le gardien et l'arbitre de près).
+
+Suite de tests : 358 réussis sur 358, dont les nouveaux contrôles du gardien au repos, des gestes et des jambes des arbitres. Non vérifié : sur un vrai téléphone, et en ligne entre deux appareils (les deux doivent recharger la page pour avoir la même version).
