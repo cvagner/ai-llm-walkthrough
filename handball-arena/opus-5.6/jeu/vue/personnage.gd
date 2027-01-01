@@ -370,7 +370,7 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 	if des != null: # bousculé, ou engagé dans un geste de défenseur
 		flex += des.pli
 		if air: des.bascule = 0.0
-		else: Desequilibre.rattraper(des, jambes)
+		else: Desequilibre.rattraper(des, jambes); _pieds_au_sol(jambes)
 		var tr := Desequilibre.rotation(des)
 		racine = tr * racine; pb = tr * pb; sp0 = tr * sp0
 		_poser("", racine.basis.get_rotation_quaternion()); sk.set_bone_pose_position(0, racine.origin)
@@ -697,6 +697,14 @@ func _pieds_duel(duel: int, fente: bool, td: float, dep: Vector3, m: float, dt: 
 
 ## Semelle au repos, depuis la cheville : talon, pointe, bords de l'avant-pied (pied gauche, à l'échelle 1).
 const SEMELLE := [Vector3(0.0, -0.10, -0.072), Vector3(0.045, -0.10, 0.215), Vector3(-0.045, -0.10, 0.12), Vector3(0.09, -0.10, 0.14)]
+## Bousculé pendant son tir, il touche terre avant la fin du geste, la pointe encore tendue : elle se pose au lieu de s'enfoncer.
+func _pieds_au_sol(jambes: Array) -> void:
+	for i in 2:
+		var tourne: Quaternion = (jambes[i][1] as Quaternion) * sk.get_bone_global_rest(b["L Foot" if i == 0 else "R Foot"]).basis.get_rotation_quaternion().inverse()
+		var bas := 0.0
+		for e: Vector3 in SEMELLE: bas = minf(bas, (global_transform * ((jambes[i][0] as Vector3) + tourne * Vector3(e.x if i == 0 else -e.x, e.y, e.z))).y)
+		jambes[i][0] = (jambes[i][0] as Vector3) - Vector3(0.0, bas / echelle, 0.0)
+
 ## Un pied posé, ou qui va se poser, reste devant la ligne des 6 m : le pas est raccourci. En l'air, il peut la survoler.
 func _pieds_dehors(jambes: Array, w: float) -> void:
 	for i in 2:
