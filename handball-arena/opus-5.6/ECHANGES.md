@@ -1493,3 +1493,57 @@ Le mode féminin se prépare à part, dans un sous-agent ; il fera l'objet d'une
 > commite et pousse sur main quand les tests sont finis
 
 **Réponse :** le grain retiré et le jeu à un de moins sont commités par sujet et poussés sur `main`.
+
+## Mode féminin et tenues
+
+> montre-moi les images du mode féminin avant de pousser
+
+**Réponse :** aperçus montrés (visages et coiffures, gestes, menus). Rien du mode féminin n'est poussé avant accord.
+
+> je valide les personnages.
+
+**Réponse :** têtes, coiffures et corps sont figés.
+
+> Quel coût (volume à charger approximatif) pour varier les tenues : couleurs ? Pour le hand féminin, t'es tu inspiré de tenues comme celles de Brest ou de la JDA ?
+
+**Réponse :** une tenue entièrement dessinée pèse 1 à 1,3 Mo à télécharger par équipe ; des couleurs changées par le jeu ne pèsent presque rien. Les tenues ne s'inspirent ni de Brest ni de la JDA : équipes, marques et dessins sont inventés, et le mode féminin reprenait jusque-là les tenues des hommes.
+
+> Recoloration par le jeu OK mais il faut une spécialisation des tenues pour être au plus proche de la réalité. Ex de 2 tenues femme à gauche et homme à droite : https://www.elge-sport.com/img/cms/blog/handball-maillot-homme-femme-meme-design.jpg. Différences dnas le même esprit pour les shorts. Pour les couleurs, elles sont souvent un peu plus pop pour les femmes.
+
+**Réponse :** en préparation dans le sous-agent du mode féminin. Femmes : col en V, manches courtes ajustées, taille cintrée, short plus court. Hommes : col rond, manches plus longues, coupe droite, short ample. Trois jeux de couleurs par équipe, plus vifs chez les femmes, tirés au sort à chaque match.
+
+> Dans un sous agent, prévois une entrée des joueurs qui arrivent ensemble en ligne par équipe. Le premier arrivant est plus proche de le ligne d'engagement, ils arrivent un par un pour se taper dans la main en signe de motivation (la ligne est perpenduculaire de la ligne d'engagement et chaque équipe reste de son côté. Ils saluent le public, et checkent les adversaires avant de se replacer. A développer et valider dans un worktree. Je dirai si oui ou non on conserve.
+
+**Réponse :** confiée à un sous-agent, dans son propre worktree, sans toucher à la simulation pour pouvoir être retirée facilement. Vidéos à venir, avec les hommes et avec les femmes.
+
+> montre-moi les planches des tenues dès qu'elles sont prêtes
+
+**Réponse :** cinq planches montrées : `livraison/images/tenues-1_femmes_hommes.jpg` à `tenues-5_camera_match.jpg`. Défauts relevés et à corriger : numéro de la poitrine perdu dans le motif des Hérons femmes, bande sombre à mi-cuisse, manche encore trop longue, noms peu contrastés.
+
+> coupes et couleurs OK, garde le pantalon pour les gardiennes
+> Corrections supplémentaires : les femmes ont les épaules moins larges, une poitrine un peu plus importante, ont les jambes plus fines et n'ont pas d'attributs entre les jambes (point le plus embêtant).
+
+**Réponse :** silhouette corrigée, avant et après dans `livraison/images/tenues-6_silhouette.jpg`. Entrejambe plat dans toutes les positions (forme, relief et plis venaient du corps d'homme), épaules à 92 % de la largeur des hommes à taille égale (101 % avant), poitrine un peu plus marquée, jambes environ 10 % plus fines. Les numéros et les noms se lisent mieux, le motif est descendu vers le bas du maillot, chez les hommes aussi.
+
+Entrée des équipes montrée en même temps, avec deux choix à faire : la garder ou non, et à chaque match (A) ou seulement au premier après l'ouverture du jeu (B).
+
+> 1 presque tu peux selon les personnages, mettre un peu plus
+> 2 presque pour les checks selon les joueurs, parfois le poing comme actuellement, parfois en haut paume contre paume
+> 3 B
+
+**Réponse :**
+
+- **Silhouette** : quatre degrés selon les joueuses, le volume déjà montré devient le minimum. Chaque joueuse garde le sien, sur le terrain et au banc : `livraison/images/tenues-8_silhouettes_variees.jpg`.
+- **Checks** : poing contre poing à hauteur de poitrine, ou paume contre paume bras levé, environ moitié-moitié selon les paires. Dans la première version, les paumes étaient mal tournées.
+- **Fréquence** : l'entrée n'a lieu qu'au premier match après l'ouverture du jeu. En ligne, la personne qui invite décide pour les deux. Aux matchs suivants, le passage de la caméra sur le public revient.
+- **Poids** : le jeu passe de 35 à 33 Mo compressés malgré le mode féminin, grâce aux couleurs posées par le jeu et à des reliefs de visages réduits.
+
+> Dans ce que j'ai vu, les checks avec les mains ouvertes entre adversaires sont surnaturels : les bras se passent à travers.
+
+> je valide les silhouettes des joueuses
+
+**Réponse :** tout le mode féminin est approuvé. Proposé : le publier tout de suite avec les tenues (A), ou attendre l'entrée des équipes, en cours de correction pour les bras qui se traversent (B).
+
+> oui
+
+**Réponse :** choix A. Le mode féminin et les tenues sont commités par sujet et poussés sur `main`. L'entrée des équipes, décrite plus haut, n'est pas dans cette version : elle suivra après validation. Suite de tests sur la version publiée : 463 réussis sur 463. Essayé dans Chrome sur cet ordinateur, en profil ordinateur et téléphone. Non vérifié sur un vrai téléphone ; les voix des annonces n'ont pas été écoutées.
