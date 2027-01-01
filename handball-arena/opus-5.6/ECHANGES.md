@@ -1431,3 +1431,19 @@ Non vérifié : sur un vrai téléphone, et en ligne entre deux appareils (les d
 > grain ok tel quel, commite et pousse sur main
 
 **Réponse :** grain gardé tel quel. Un commit par sujet (jets, tir direct, mire, grain, tests, documentation), poussés sur `main`.
+
+## Image « Très légère » par défaut sur mobile
+
+> sur mobile : image extra légère par défaut
+
+**Réponse :** tous les téléphones démarrent maintenant en « Très légère ». Avant, c'était « Légère », sauf pour les puces graphiques reconnues comme modestes ; cette reconnaissance ne sert plus, je l'ai retirée.
+
+- **Ce qu'on perd par rapport à « Légère »** : le grain du sol, les expressions des visages, les ombres projetées et une partie du public.
+- **Pour remonter** : Réglages, ligne « Image ».
+- **Sur ordinateur** : rien ne change, « Normale ». Un iPad récent se présente comme un Mac : il est traité comme un ordinateur.
+
+Vérifié dans Chrome sur cet ordinateur, en se présentant comme un Pixel 8a : réglage affiché, match lancé, aucune erreur. Suite de tests : 431 réussis sur 431. Non vérifié sur un vrai téléphone.
+
+> 1A 2oui
+
+**Réponse :** le niveau d'image choisi dans les réglages est gardé d'un lancement à l'autre, dans le navigateur de l'appareil. Une baisse automatique pendant un match n'est pas retenue : le lancement suivant repart du niveau choisi. Vérifié en rechargeant la page : « Normale » est retrouvée. Le tout est commité et poussé sur `main`.

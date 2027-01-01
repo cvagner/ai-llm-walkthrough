@@ -29,7 +29,7 @@ On joue seul, ou à deux sur le même écran (face à face ou dans la même équ
 
 **Au doigt** : un téléphone affiche les commandes tactiles de lui-même. Le pouce gauche déplace. À droite, TIR, PASSE et DUEL se font du même geste : appuyer, glisser vers la direction voulue, relâcher. Le détail est dans « Comment jouer », à l'accueil. Une touche du clavier ou un bouton de manette efface les boutons.
 
-**Image sur téléphone** : quatre niveaux dans les Réglages, de « Très légère » à « Élevée ». « Très légère » vise les téléphones modestes comme le Pixel 4a : résolution 3D réduite, éclairage simplifié, public moins détaillé. Le jeu la choisit de lui-même au démarrage s'il reconnaît une puce graphique modeste, ou pendant un match si l'image ralentit.
+**Image sur téléphone** : quatre niveaux dans les Réglages, de « Très légère » à « Élevée ». Un téléphone démarre en « Très légère », la plus fluide : résolution 3D réduite, éclairage simplifié, public moins détaillé, visages figés, sol sans grain. Un appareil puissant peut monter d'un niveau ou plus : le choix est gardé d'un lancement à l'autre. Si l'image ralentit pendant un match, le jeu redescend de lui-même.
 
 **Duel au tir** : de temps en temps, sur un tir à 6 m, la vue passe dans les yeux du tireur, au ralenti. Un cercle jaune montre le point visé.
 
