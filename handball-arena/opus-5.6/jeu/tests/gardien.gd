@@ -48,7 +48,8 @@ func _trompe(nom: String, type: int, pres: float) -> void:
 ## Sur plusieurs matchs : aucun geste ne domine, le ballon repoussé ne revient pas toujours au même endroit, et le gardien lobé en match bouge aussi.
 func _varie() -> void:
 	var n := {}; var total := 0; var ou := {}; var fige := 0.0; var lobes := 0
-	for graine in 3:
+	for graine in 6: # trois matchs, et jusqu'à six tant qu'aucun ballon n'est sorti derrière la ligne : cela n'arrive que 0,6 fois par match
+		if graine >= 3 and ou.size() == 4: break
 		var s := Simulation.new(); s.alea.seed = graine; s.creer_joueurs(); s.auto = true; s.def_sys = [graine % 3, graine % 3]; s.debuter(graine, 300.0)
 		var suite := -1.0; var k0 := -1; var arret := 0.0; var der: Array[Vector3] = []
 		while s.phase != Regles.Phase.FIN and s.t < 900.0:

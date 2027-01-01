@@ -461,7 +461,7 @@ func _reussite(sys: int) -> void:
 					if zd > 10.5: lointains += 1
 				elif x == "but": buts[der] += 1
 				elif x == "saut:combinaison": n.encl += 1 # écrite dans l'enclenchement annoncé : un renversement
-				elif x.begins_with("saut:"): n.saut += 1; n.place += 1 if x == "saut:place" else 0
+				elif x.begins_with("saut:") and x != "saut:contre": n.saut += 1; n.place += 1 if x == "saut:place" else 0
 				elif n.has(x): n[x] += 1
 	var nom: String = Terrain.NOMS_DEF[sys]
 	var a: float = 100.0 * buts.pres / maxi(1, tirs.pres); var b: float = 100.0 * buts.loin / maxi(1, tirs.loin)

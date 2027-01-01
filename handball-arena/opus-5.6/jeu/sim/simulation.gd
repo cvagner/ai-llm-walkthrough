@@ -126,7 +126,7 @@ func _percer(q: Joueur, d: float, zd: float) -> bool:
 	if not q.drib and not q.dribbled and q.steps >= 2 and zd > 8.6:
 		commencer_dribble(q)
 	q.tx = d * DL; q.tz = clampf(q.z, -1.0, 1.0); q.tsp = q.vmax; q.face_on = false
-	if est_ailier(q.role) and absf(q.z) > 5.0: # l'ailier entre vers l'intérieur pour ouvrir son angle
+	if est_ailier(q.role) and absf(q.z) > 5.0 and not ContreAttaque.de_face(self, q): # l'ailier entre vers l'intérieur pour ouvrir son angle
 		q.tx = d * (DL - 3.6); q.tz = signf(q.z) * 5.4
 	return true
 
@@ -390,6 +390,8 @@ func _fin_duel(q: Joueur) -> void:
 		return
 	_decaler(q)
 
+func _recuperation(q: Joueur) -> void: ContreAttaque.partir(self, q)
+func _passe_lancee(q: Joueur, r: Joueur) -> Vector3: return ContreAttaque.lancer(self, q, r)
 func arreter_dribble(q: Joueur) -> void:
 	if q.drib:
 		q.drib = false; q.dribbled = true; q.steps = 0; q.hold_t = 0.0; q.zero_step = false
@@ -669,6 +671,8 @@ func ia_porteur(q: Joueur, e: Equipe, team: int) -> void:
 		if q.ai_t < 0.03:
 			_duel_contre(q, _proche, entr.ci, Vector2(d, 0.0), -1.0 if q.lefty else 1.0, true)
 		return
+	if e.ca.etape > 0 and ContreAttaque.porteur(self, q, e, team):
+		return
 	if q.role == Terrain.GB:
 		_relance_gardien(q, team, d)
 		return
@@ -680,7 +684,7 @@ func ia_porteur(q: Joueur, e: Equipe, team: int) -> void:
 		return
 	if q.ai_mode == REMONTE and _ailier_revient(q, e, team):
 		return
-	if Appels.lire(self, q, e):
+	if Rythme.jouer(self, q, e, d, zd) or Appels.lire(self, q, e):
 		return
 	var nd := adversaire_proche(q)
 	if Appels.attendre(self, q, e) and nd > (1.1 if e.mvt == Appels.BLOC else 1.35) and (e.mvt == Appels.BLOC and e.mvt_e == 0 or not _engouffrer(q, e, team, d, zd)): # il fixe le temps que le bloc ou la course se mette en place
@@ -981,6 +985,7 @@ func ia_attaque(team: int, h: Joueur) -> void:
 	else:
 		e.suivant = -1
 	Appels.suivre(self, team, h)
+	ContreAttaque.suivre(self, team, h)
 	var perce := h != null and h.team == team and (h.act == Joueur.DUEL or h.ai_mode >= PERCE and h.ctrl < 0 or h.ctrl >= 0 and d * h.vx > 3.5 and bu < 11.5) # le porteur attaque un intervalle
 	var mvs: Dictionary = {}
 	if not e.combo.is_empty() and e.etape >= 0:
@@ -1066,6 +1071,7 @@ func ia_attaque(team: int, h: Joueur) -> void:
 			Appels.mener(self, e, q)
 		elif combi and r == Terrain.PVT and q.act == 0 and q.vitesse() < Appels.IMMOBILE and adversaire_proche(q) < 1.15:
 			Appels.ecran(e, q, _proche)
+		if e.ca.etape > 0: ContreAttaque.mener(self, e, q, h)
 	if h != null and h.team == team and h.ctrl < 0:
 		ia_porteur(h, e, team)
 
@@ -1542,6 +1548,7 @@ func receveur_vise(q: Joueur, mx: float, mz: float) -> Joueur:
 			if co < 0.1:
 				continue
 			s = co * 10.0 - d * 0.12
+		s += ContreAttaque.attrait(self, q, m, mx, mz)
 		var cj: int = Terrain.RANG[r]
 		if ci >= 0 and cj >= 0 and absi(ci - cj) > 1 and tm[q.team].st == PLACE:
 			s -= 7.0 * (absi(ci - cj) - 1)

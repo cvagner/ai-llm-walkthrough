@@ -37,6 +37,8 @@ On joue seul, ou à deux sur le même écran (face à face ou dans la même équ
 
 **Enclenchements** : de temps en temps, le demi-centre lève le bras et annonce « Croisé », « Double croisé », « Yago », « Espagnole », « Croisé ailier », « Ailier, rentre » ou « Arrière, rentre ». Les partenaires partent. L'anneau jaune montre à qui donner le ballon : PASSE l'envoie à ce joueur. Pour jouer autre chose, pousser franchement vers un autre partenaire, ou tirer. On peut aussi en demander un avec la touche de combinaison (M, Y à la manette, COMBI au doigt). Ils se travaillent un par un dans le menu Entraînement.
 
+**Contre-attaque** : après une récupération, l'ailier opposé file dans son couloir et le pivot se place au centre en relais. PASSE sans direction lance l'ailier s'il est joignable, sinon le pivot.
+
 **Ralentis** : les buts et les fautes à deux minutes se revoient au ralenti. De temps en temps, pendant un arrêt de jeu, la caméra passe sur le public. Une passe ou un doigt abrège.
 
 ### Jouer en ligne à deux
@@ -158,7 +160,7 @@ La simulation n'accède ni à l'écran, ni au clavier, ni au réseau : elle lit 
 
 | Dossier | Contenu |
 |---|---|
-| `jeu/sim/` | Simulation : règles, ballon, tactique, gestes de tir (`gestes.gd`), duels décrits appui par appui (`duels.gd`), enclenchements (`combinaisons.gd`), jeu sans ballon (`appels.gd`), contacts et chutes (`chocs.gd`), parades du gardien (`parades.gd`) et duel au tir (`duel_tir.gd`). Pas fixe de 1/60 s, sans lien avec l'affichage ; une même graine redonne le même match. |
+| `jeu/sim/` | Simulation : règles, ballon, tactique, gestes de tir (`gestes.gd`), duels décrits appui par appui (`duels.gd`), enclenchements (`combinaisons.gd`), jeu sans ballon (`appels.gd`), contre-attaques (`contre_attaque.gd`), changements de rythme (`rythme.gd`), contacts et chutes (`chocs.gd`), parades du gardien (`parades.gd`) et duel au tir (`duel_tir.gd`). Pas fixe de 1/60 s, sans lien avec l'affichage ; une même graine redonne le même match. |
 | `jeu/vue/` | Personnages, salle, public (`public.gd`), humeur de la salle (`ambiance.gd`), passages de la caméra sur le public (`realisation.gd`), ralenti des fautes (`ralenti_faute.gd`), joueur bousculé (`desequilibre.gd`), sons (`son.gd`) et matériaux. Ceux de l'image « Très légère » sont dans `leger/`, mis en place par `allege.gd`. |
 | `jeu/jeu.gd`, `affichage.gd`, `entrees.gd` | Boucle de jeu, caméras et ralentis ; score et menus ; clavier, souris et manettes. |
 | `jeu/tactile.gd`, `menu_tactile.gd` | Commandes et menus pour les doigts. |

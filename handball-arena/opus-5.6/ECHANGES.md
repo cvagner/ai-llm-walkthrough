@@ -1129,6 +1129,32 @@ Ce qu'il faut savoir :
 - **Tests adaptés** : le plafond de schwenkers passe de deux à quatre par match. Les longues passes prévues par un enclenchement ne comptent plus comme des passes « par-dessus un poste ».
 - **Vidéo** : `livraison/videos/enclenchements.mp4`, avec le son, jouée avec les vraies touches.
 
+> Avec un sous agent améliore également les comportements en attaque : les accélérations rendent le jeu plus attractif. Par exemple, un temps faible de l'attaquant, un contre un accéléré, ou encore les contre-attaques de temps en temps avec un ailier qui file à l'opposé de la récupération. Gardien ou numéro 2 côté récupération, passe au pivot en relais central vers l'ailier opposé à la récupération ou directement gardien ou numéro 2 vers l'ailier qui est en pointe.
+
+**Réponse : les arrières changent de rythme, et les récupérations partent parfois en contre-attaque.** Fait par un sous-agent, relu et fusionné.
+
+**Changement de rythme** : le porteur marche en dribblant pendant une seconde environ et emmène son défenseur du mauvais côté. Il part ensuite d'un coup dans l'intervalle, ou en un contre un si l'intervalle est trop étroit. Le défenseur reste planté une demi-seconde. Il y en a 7,5 par match automatique de 2 × 5 min.
+
+**Contre-attaque** : après un arrêt, une interception ou un ballon perdu, l'ailier opposé à la récupération file dans son couloir.
+
+- **Relais** : le gardien ou le numéro 2 sert le pivot au centre, qui lance l'ailier.
+- **Passe longue** : le gardien ou le numéro 2 lance directement l'ailier.
+- La passe ne part que si elle peut arriver. Sinon, la montée de balle habituelle reprend.
+
+| Par match automatique de 2 × 5 min | Mesure |
+|---|---|
+| Passes longues vers l'ailier | 2,1 |
+| Relais par le pivot | 1,4 |
+| Part des attaques | 6,5 %, contre 7,5 % à l'EURO 2024 |
+
+- **Une personne au ballon** : l'ailier opposé et le pivot partent à chaque récupération où il y a la place. PASSE sans direction lance l'ailier s'il est joignable, sinon le pivot. En visant l'ailier, on peut forcer une passe trop risquée : 22 perdues sur 115 dans les essais.
+- **Limite** : la contre-attaque marque un peu trop souvent (94 % des tirs, contre 84 % à l'EURO 2024).
+- **Pas fait** : quand c'est la personne qui ralentit puis accélère, le défenseur ne s'endort pas.
+- **Choix sans source** : rien trouvé sur la fréquence des changements de rythme.
+- **Vidéo** : `livraison/videos/contre-attaque-et-rythme.mp4`. Une passe longue jouée par une personne, un relais du pivot, puis deux changements de rythme de l'adversaire.
+
+Sources : [EHF, analyse de l'EURO 2024](https://activities.eurohandball.com/media/2fqf50oi/m_ehfeuro-_2024_qualitative-analysis.pdf), [EHF, analyse de l'EURO 2026](https://ehfel.eurohandball.com/media/whdinkbz/mens_ehf_euro_26_analysis.pdf).
+
 > Dans un autre sous agent, ajoute un peu de spectacle avec un ralenti sur le fautes qui provoquent un 2 minutes. Ex : le joueur est déséquilibré. L'utilisation de contact peut être un peu plus fort.
 
 **Réponse : chaque faute à deux minutes se revoit au ralenti, de près, et le joueur touché perd l'équilibre ou tombe.** Fait par un sous-agent, relu et fusionné.
@@ -1174,3 +1200,21 @@ Le contact est un peu plus fort. Mesures du sous-agent, avant la fusion :
 - **Défaut trouvé à la fusion, corrigé** : un but marqué juste avant la mi-temps coupait le passage par le ralenti du but. Le ralenti vient maintenant d'abord.
 - **Non vérifié** : un vrai téléphone.
 - **Vidéo** : `livraison/videos/travelling-public.mp4`, au lancement puis après un but.
+
+**Les quatre demandes réunies.** Je les ai remesurées ensemble, car elles s'influencent :
+
+| | Mesure |
+|---|---|
+| Réussite au tir, 96 matchs automatiques | 61,7 % (59,0 % avant, 62 % à l'EURO 2024) |
+| À 6 m, à l'aile, à 9 m, à 7 m | 74 %, 60 %, 48 %, 81 % |
+| Buts par match automatique de 2 × 5 min | 29,2 |
+| Suite de tests | 353 réussis sur 353, dont 35 nouveaux pour ces trois derniers sujets |
+
+Écarts trouvés en réunissant, et corrigés :
+
+- **Duels** : 2 matchs sur 48 n'en avaient aucun. Le premier duel accepte maintenant un tir un peu moins dégagé quand il tarde trop. Vérifié sur 151 matchs : toujours entre 1 et 3.
+- **Rentrée d'ailier** : elle ne partait que si la personne servait d'abord son ailier, donc presque jamais. Elle part maintenant aussi de l'arrière voisin, et va au tir 37 fois sur 41.
+- **Schwenkers** : ramenés de 2,1 à 1,6 par match, soit le double d'avant comme demandé.
+- **But à la dernière seconde** : la caméra restait sur le public au coup de sifflet final.
+- **Ligne des 6 m** : un pied la dépassait de 0,2 mm.
+- **Tests adaptés** : quatre jugeaient sur trop peu de matchs, ou sur un seul tirage au sort. Ils en jouent davantage, sans changer de seuil. Les passes longues de contre-attaque ne comptent plus comme des passes « par-dessus un poste », et un joueur assis par terre peut s'appuyer derrière lui.

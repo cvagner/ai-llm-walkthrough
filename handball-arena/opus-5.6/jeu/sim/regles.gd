@@ -95,6 +95,9 @@ class Equipe:
 	var mvt_vu := -1       ## prise de balle déjà examinée
 	var mvt_fin := -9.0
 	var encl_vu := -1      ## personne au ballon pour qui un enclenchement a déjà été envisagé
+	var ca := ContreAttaque.Etat.new()
+	var rythme_t := -99.0  ## dernier changement de rythme (Rythme) : instant, joueur
+	var rythme_j := -1
 	var jit := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 
 class Reprise:
@@ -257,6 +260,7 @@ func donner(q: Joueur) -> void:
 	q.ai_t = 0.0; q.ai_mode = 0
 	for i in 14:
 		p[i].recv = false
+	var reprise_en_jeu := att != q.team and phase == Phase.JEU
 	if att != q.team:
 		att = q.team; _nouvelle_attaque()
 		for i in 14: p[i].dedans = false
@@ -269,6 +273,8 @@ func donner(q: Joueur) -> void:
 			decaler_postes(e)
 		tm[1 - q.team].combo = {}; tm[1 - q.team].etape = -1
 		evt("possession", q.team)
+	if reprise_en_jeu: _recuperation(q)
+func _recuperation(_q: Joueur) -> void: pass
 
 ## Exclusion (règle 16.3), à l'échelle du jeu : au lieu de deux minutes, jusqu'à la fin de la prochaine attaque adverse complète.
 ## Une attaque de moins de trois secondes qui ne donne pas de but ne compte pas.
@@ -883,6 +889,8 @@ func _lacher_tir(q: Joueur) -> void:
 const MI_HAUT := 0.72
 ## Réglages du tir et du gardien, calés sur les taux de réussite de l'EHF EURO 2024 (voir ECHANGES.md, section 7).
 static var REGLAGE := {
+	ca = 0.28, ca_gardien = 0.55, ca_pivot = 0.6, ca_repli_min = 0.4, ca_repli_max = 1.1, # contre-attaque : part des récupérations où l'adversaire tarde à se replier (joueur de champ, gardien), part des départs par le pivot, retard du repli (s)
+	rythme = 0.36, rythme_min = 0.30, rythme_max = 0.65, # changement de rythme du porteur : envie à chaque prise de balle possible, retard du défenseur endormi (s)
 	engouffre = 0.9, duel = 0.26, duel_fort = 0.45, duel_aile = 0.35, gene = 1.5, aide = 0.7, bloc = 0.30, bloc_perso = 0.75, induction = 0.065, rentree = 0.033, mordu = 0.7, bloc_duel = 0.6, bloc_lu = 0.65, ceinture = 0.42, grosse = 4.4, zero = 0.25, # envie d'attaquer un intervalle ouvert, de jouer un contre un (jeu posé, temps fort, ailier isolé) ; gêné de plus près que « gene » (m), il décale ; aide : part des actions que le défenseur suivant lit à temps
 	disp = 0.30, disp_d = 0.075,     # dispersion du tir (m) : à 6 m, puis par mètre au-delà
 	disp_gene = 1.5,                 # facteur quand le tireur est au contact
@@ -1061,6 +1069,8 @@ func _lacher_passe(q: Joueur) -> void:
 		if ll > dt and ll > 0.001: # ne pas devancer le receveur au-delà de l'endroit où il s'arrête
 			lx *= dt / ll; lz *= dt / ll
 		cx = clampf(r.x + lx, -19.4, 19.4); cz = clampf(r.z + lz, -9.6, 9.6); cy = 1.42 * r.h + r.y * 0.5
+		var longue := _passe_lancee(q, r) # vers un coureur : (x, z) du point de chute, durée du vol
+		if longue != Vector3.INF: cx = longue.x; cz = longue.y
 		var devie := Chocs.ecart_passe(self, q); cx += devie.x; cz += devie.y # bousculé, il passe moins juste
 		tv = maxf(0.08, d2(cx - b.x, cz - b.z) / v)
 		var tendue := tv
@@ -1070,8 +1080,8 @@ func _lacher_passe(q: Joueur) -> void:
 			cy = b.y + v2.y * tv - 0.5 * G * tv * tv
 			evt("passe-rebond", q.team, q.id)
 		else:
-			tv = _passe_lobee(q.team, cx, cz, cy, tendue)
-			if tv > tendue * 1.02: evt("passe-lobee", q.team, q.id)
+			tv = _passe_lobee(q.team, cx, cz, cy, tendue) if longue == Vector3.INF else longue.z
+			if tv > tendue * 1.02 and longue == Vector3.INF: evt("passe-lobee", q.team, q.id)
 	q.rebond = false
 	q.kf = false
 	b.vx = (cx - b.x) / tv; b.vz = (cz - b.z) / tv; b.vy = (cy - b.y + 0.5 * G * tv * tv) / tv; b.tx = cx; b.tz = cz
@@ -1084,7 +1094,7 @@ func _lacher_passe(q: Joueur) -> void:
 	var cj: int = Terrain.RANG[r.role]
 	if ci >= 0 and cj >= 0 and absi(ci - cj) > 1:
 		var e := tm[q.team]
-		evt("saut:" + ("combinaison" if not e.combo.is_empty() else "montee" if e.st == MONTEE else "place"), q.team, r.id)
+		evt("saut:" + ("contre" if e.ca.etape == ContreAttaque.LANCE and r.id == e.ca.ailier else "combinaison" if not e.combo.is_empty() else "montee" if e.st == MONTEE else "place"), q.team, r.id)
 	evt("passe", q.team, r.id)
 
 # ---------- ballon
@@ -1442,6 +1452,7 @@ func _reception(sp: float) -> void:
 		if b.libre_t > 7.0:
 			jet_franc(1 - b.last_team, b.x, b.z, "Ballon immobilisé")
 
+func _passe_lancee(_q: Joueur, _r: Joueur) -> Vector3: return Vector3.INF
 func viser(_q: Joueur, _type: int) -> Vector2:
 	return Vector2(1.0, 0.0)
 
