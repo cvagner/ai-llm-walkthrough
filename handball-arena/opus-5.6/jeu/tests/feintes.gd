@@ -24,7 +24,7 @@ func _ready() -> void:
 
 # ---------- combien, en match
 func _match(g0: int) -> void:
-	var n := {}; var jets := 0; var tirs := 0; var nb := 6; var par := {passe = [], aile = []}
+	var n := {}; var jets := 0; var tirs := 0; var nb := 9; var par := {passe = [], aile = []}
 	for g in range(g0, g0 + nb):
 		var s := Simulation.new(); s.alea.seed = g; s.creer_joueurs(); s.auto = true; s.def_sys = [g % 3, g % 3]; s.debuter(g, 120.0); vu = 0; var ici := {}
 		while s.phase != Regles.Phase.FIN and s.t < 500.0:

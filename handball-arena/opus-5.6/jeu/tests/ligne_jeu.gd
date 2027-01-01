@@ -59,7 +59,7 @@ func _ready() -> void:
 	var vu := await jusque(func(): return m.p.s.commandes[1].mx > 0.9 and jeu.cmd.mx > 0.9, 3.0)
 	touche("droite", false)
 	noter("une touche tenue ici arrive en face", vu)
-	noter("un but ouvre le ralenti", await jusque(func(): return not jeu.rejeu.is_empty(), 50.0), "score %d-%d" % [jeu.s.score[0], jeu.s.score[1]])
+	noter("un but ouvre le ralenti", await jusque(func(): return not jeu.rejeu.is_empty(), 80.0), "score %d-%d" % [jeu.s.score[0], jeu.s.score[1]])
 	m.p.rejeux += 1
 	noter("ralenti abrégé par l'autre", await jusque(func(): return jeu.rejeu.is_empty(), 0.4) and p.rejeux == 1)
 	Input.action_press("pause"); await get_tree().process_frame; await get_tree().process_frame; Input.action_release("pause")

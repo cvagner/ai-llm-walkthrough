@@ -431,7 +431,7 @@ func _appels() -> void:
 		if k == 0: noter("Bloc : pivot immobile, mains devant lui", "8.1c et 8.2b", plante > 30 and bouge < 0.75 and ecart < 0.30, "%.1f s planté, %.2f m/s au plus, mains à %.0f cm de l'axe du corps" % [plante / 60.0, bouge, ecart * 100])
 	var n := {}; var hauts := 0.0; var pas := 0; var mal := 0; var retours := 0; var pres := 99.0; var lobes := 0; var ailes := 0; var eng := 0; var coupees := 0; var te := -9.0
 	var mm := _mesures_bloc()
-	for sys in 6:
+	for sys in 9:
 		neuf(50 + sys); s.auto = true; s.def_sys = [sys % 3, sys % 3]; s.debuter(50 + sys, 300.0)
 		for i in 2: mm.vu[i] = {}
 		var zero := -1; var but := -1; var tb := 0.0; var d0 := 99.0
@@ -459,7 +459,7 @@ func _appels() -> void:
 				if s.t - tb > 9.0 or q.x * s.dir[q.team] < -3.0:
 					retours += 1; pres = minf(pres, d0) if q.role != 0 else pres; but = -1
 	_noter_bloc(mm, "en match", 12)
-	var par := func(c: String) -> float: return n.get(c, 0) / 6.0
+	var par := func(c: String) -> float: return n.get(c, 0) / 9.0
 	noter("Blocs, rentrées et inductions pendant le match", "demande", par.call("bloc") >= 4.0 and par.call("rentree") >= 2.0 and par.call("rentree") <= 9.0 and par.call("induction") + par.call("induction-lue") >= 3.0, "%.1f blocs, %.1f rentrées, %.1f inductions par match" % [par.call("bloc"), par.call("rentree"), par.call("induction") + par.call("induction-lue")])
 	noter("Appui zéro : quelques centimètres, puis trois pas au plus", "7.3 et demande", hauts > 0.02 and hauts < 0.08 and mal == 0 and par.call("appui-zero") >= 6.0, "%.1f par match, saut de %.0f cm, %d pas au plus ensuite" % [par.call("appui-zero"), hauts * 100, pas])
 	noter("Ailier isolé : il revient en dribblant au lieu de lober", "demande", lobes <= 0.09 * ailes and par.call("ailier-revient") >= 5.0, "%d passes lobées sur %d, %.1f retours en dribble par match" % [lobes, ailes, par.call("ailier-revient")])

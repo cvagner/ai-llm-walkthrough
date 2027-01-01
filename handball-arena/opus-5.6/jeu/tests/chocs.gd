@@ -65,7 +65,8 @@ func _force() -> void:
 ## Joue des matchs sans rien afficher et relève tout ce que l'arbitre montre. Renvoie une liste par match : {graine, fin, proces, seules}.
 func _fautes(tous: bool) -> Array[Dictionary]:
 	var r: Array[Dictionary] = []
-	for graine in range(1, 9):
+	for graine in range(1, 13):
+		if tous and graine > 8 and r.reduce(func(n: int, x: Dictionary) -> int: return n + x.montre.size(), 0) >= 6: break # huit matchs, et jusqu'à douze tant que les fautes sont trop rares pour juger
 		_match(graine)
 		var m := {graine = graine, fin = 0.0, montre = [], simples = 0}
 		var ouvert := false; var vu := 0
