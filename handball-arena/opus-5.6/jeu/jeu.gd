@@ -5,7 +5,7 @@ const I = preload("res://vue/instantane.gd")
 const TENUES := ["herons", "atlas"]
 const ENCRES := [Color("0a2a6e"), Color("f4c542"), Color("20242c"), Color("15181d")]
 const TETES := [0, 1, 2, 3, 4, 5, 6, 7, 8, 2, 0, 5, 4, 1, 9, 3]
-const MEMOIRE := 900 ## instantanés gardés pour le ralenti (15 s)
+const MEMOIRE := 1200 ## instantanés gardés pour le ralenti (20 s) : une faute n'est parfois sanctionnée qu'à la fin d'une longue action
 
 var s := Simulation.new()
 var cmd := Commande.new()       ## première personne
@@ -45,6 +45,7 @@ var prechauffe := 8        ## images pendant lesquelles tout est dessiné, pour 
 var film: Array[PackedFloat32Array] = []
 var but_a := -1            ## indice du but dans le film
 var rejeu := {}
+var faute_vue := -1.0     ## instant de la dernière faute revue au ralenti (RalentiFaute)
 enum { TRES_LEGERE, LEGERE, NORMALE, ELEVEE }
 const QUALITES := ["Très légère", "Légère", "Normale", "Élevée"]
 var qualite := LEGERE
@@ -237,7 +238,7 @@ func entrainer(kind: String, a: int, vi := 0) -> void:
 	s.preparer_duels(false, 0); s.entrainer(kind, a, vi)
 	_lancer(2 if kind in ["combo", "appel"] else 1)
 func _lancer(v: int) -> void:
-	film.clear(); but_a = -1; rejeu = {}; acc = 0.0; vue = v; pause = false; real.oublier()
+	film.clear(); but_a = -1; faute_vue = -1.0; rejeu = {}; acc = 0.0; vue = v; pause = false; real.oublier()
 	avant = I.prendre(s); apres = avant
 	_camera(0.0, true)
 	ui.fermer_menu()
@@ -363,6 +364,7 @@ func _avancer(dt: float) -> void:
 	if but_a > 0 and film.size() - but_a > 54 and s.entr.is_empty() and s.phase == Regles.Phase.ARRET:
 		rejeu = {i = float(maxi(0, but_a - 150)), fin = float(film.size() - 2), cote = film[but_a][I.BALLON] > 0.0}
 		ui.annoncer("Ralenti — touchez l'écran pour l'abréger" if tactile.actif else "Ralenti — passe pour l'abréger")
+	elif rejeu.is_empty() and not s.proces.is_empty(): _revoir_faute(false)
 	if s.phase == Regles.Phase.FIN and not pause:
 		pause = true; ui.menu("fin")
 
@@ -381,18 +383,32 @@ func _evenements() -> void:
 		son.entendre(e, s)
 	s.sons.clear()
 
+## Ralenti d'une faute à deux minutes, s'il y en a une à revoir.
+func _revoir_faute(enchaine: bool) -> void:
+	var r := RalentiFaute.ouvrir(s, film, faute_vue, enchaine)
+	if r.is_empty(): return
+	faute_vue = r.vu
+	if r.has("faute"):
+		rejeu = r; ui.annoncer("Ralenti de la faute — " + ("touchez l'écran pour l'abréger" if tactile.actif else "passe pour l'abréger"))
+
 func _rejouer(dt: float) -> void:
 	var proche: float = 1.0 - clampf(absf(rejeu.i - (but_a - 30)) / 50.0, 0.0, 1.0)
-	rejeu.i += dt * 60.0 * lerpf(0.75, 0.32, proche)
+	rejeu.i += dt * 60.0 * (RalentiFaute.vitesse(rejeu) if rejeu.has("faute") else lerpf(0.75, 0.32, proche))
 	var k := int(rejeu.i)
 	if k == but_a and not rejeu.has("filet"):
 		rejeu.filet = true
 		var f := film[but_a]
 		salle.secouer(signf(f[I.BALLON]), f[I.BALLON + 1], f[I.BALLON + 2]); son.jouer("filet", 0.5, Vector3(f[I.BALLON], 1, 0), 0.6)
+	if rejeu.has("faute"): # le choc puis la chute, graves et lents comme l'image
+		var f := film[clampi(k, 0, film.size() - 1)]; var v: int = rejeu.v * I.N; var ou := Vector3(f[v + I.X], 1.0, f[v + I.Z])
+		if k >= rejeu.faute and not rejeu.has("choc"): rejeu.choc = true; son.jouer("parade", 0.55, ou, 0.5)
+		if f[v + I.ACTION] == Joueur.CHUTE and f[v + I.AT] >= Chocs.SOL[int(f[v + I.TIR])] and not rejeu.has("sol"): rejeu.sol = true; son.jouer("rebond", 0.5, ou, 0.42)
 	var ailleurs := ligne != null and (ligne.ses_rejeux - ligne.rejeux) & 0xff in range(1, 128) # l'autre personne l'a abrégé
 	if rejeu.i >= rejeu.fin or _abrege() or ailleurs:
 		if ligne != null: ligne.rejeux += 1
+		var but_revu := not rejeu.has("faute")
 		rejeu = {}; but_a = -1; avant = apres
+		if but_revu: _revoir_faute(true) # un but malgré la faute : elle se revoit aussitôt après
 		_camera(0.0, true)
 
 func _afficher(dt: float) -> void:
@@ -508,7 +524,7 @@ func _camera(dt: float, net: bool) -> bool:
 	net = net or dedans and (not immersif or s.vs.e == DuelTir.ELAN and s.vs.t < 0.05)
 	net = net or immersif and not dedans
 	immersif = dedans
-	var vue_sanction := s.sanction_vue() if rejeu.is_empty() else []
+	var vue_sanction := RalentiFaute.sanction(s, faute_vue) if rejeu.is_empty() else []
 	var gros: bool = not vue_sanction.is_empty() and vue_sanction[1] != "jaune"
 	net = net or gros != gros_plan
 	gros_plan = gros
@@ -531,6 +547,8 @@ func _camera(dt: float, net: bool) -> bool:
 	elif not rejeu.is_empty(): # ralenti : caméra basse, près de la surface, côté du but
 		var c := 1.0 if rejeu.cote else -1.0
 		pos = Vector3(c * 11.0, 2.3, 9.2); but = Vector3(lerpf(c * 15.0, b.x, 0.55), 1.15, b.z * 0.6); fov = 40.0
+		if rejeu.has("faute"): # de près, les deux joueurs de profil
+			var l := RalentiFaute.cadre(film, rejeu); pos = l[0]; but = l[1]; fov = l[2]
 	elif vue == 0:
 		var fx := clampf(b.x * 0.95, -15.2, 15.2)
 		if tactile.actif: # plus près, décalée vers le but attaqué : le jeu reste au-dessus des pouces
@@ -547,6 +565,7 @@ func _camera(dt: float, net: bool) -> bool:
 	var k := 1.0 if net or (not rejeu.is_empty() and not rejeu.has("cadre")) else 1.0 - exp(-dt * 3.2)
 	if not rejeu.is_empty():
 		rejeu.cadre = true
+	if rejeu.has("faute") and k < 1.0: k = 0.999 # cadre déjà lissé sur le film
 	if dedans and not net: k = 1.0 - exp(-dt * 26.0) # elle colle au tireur, sans les secousses de la course
 	c_pos += (pos - c_pos) * k; c_but += (but - c_but) * k; c_fov += (fov - c_fov) * k
 	cam.position = c_pos; cam.fov = c_fov

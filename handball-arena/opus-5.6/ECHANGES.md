@@ -1129,6 +1129,31 @@ Ce qu'il faut savoir :
 - **Tests adaptés** : le plafond de schwenkers passe de deux à quatre par match. Les longues passes prévues par un enclenchement ne comptent plus comme des passes « par-dessus un poste ».
 - **Vidéo** : `livraison/videos/enclenchements.mp4`, avec le son, jouée avec les vraies touches.
 
+> Dans un autre sous agent, ajoute un peu de spectacle avec un ralenti sur le fautes qui provoquent un 2 minutes. Ex : le joueur est déséquilibré. L'utilisation de contact peut être un peu plus fort.
+
+**Réponse : chaque faute à deux minutes se revoit au ralenti, de près, et le joueur touché perd l'équilibre ou tombe.** Fait par un sous-agent, relu et fusionné.
+
+1. **En direct** : le défenseur pousse, tire ou ceinture. Le joueur touché se rattrape d'un pas, ou tombe sur les mains ou assis, puis se relève.
+2. **Ralenti** d'environ 4 s : caméra à 4 ou 5 m, de profil. Une passe ou un doigt l'abrège.
+3. **L'arbitre** montre ses deux doigts pendant que le joueur se relève.
+
+- **Aussi** : le carton rouge de la troisième exclusion, et un but marqué malgré la faute (le but d'abord, la faute ensuite).
+- **Son** : un choc sourd au contact, puis le corps sur le parquet.
+
+Le contact est un peu plus fort. Mesures du sous-agent, avant la fusion :
+
+| | Avant | Après |
+|---|---|---|
+| Vitesse perdue par l'attaquant touché par CONTACT | 89 % | 96 % |
+| Écart de côté | 0,54 m | 0,65 m |
+| Exclusions, par match automatique de 2 × 5 min | 4,6 | 4,5 |
+
+- **Gêne** : bousculé, on tire et on passe un peu moins juste.
+- **Chutes** : 2 par match environ, seulement quand le jeu s'arrête ou en retombant d'un tir.
+- **Pas de ralenti** si la faute est sanctionnée plus de 20 s après.
+- **Limites** : le joueur touché est parfois filmé de dos, et un joueur peut passer devant l'arbitre.
+- **Vidéo** : `livraison/videos/ralenti-deux-minutes.mp4`, trois fautes, avec le son.
+
 > Encore un autre agent pour améliorer la vue. Au lancement du jeu, parfois faire un traveling sur le public pour revenir sur le jeu ou en cours de match de manière ponctuelle.
 
 **Réponse : la caméra passe de temps en temps sur les tribunes, puis revient sur le terrain d'un seul mouvement.** Fait par un sous-agent, relu et fusionné.

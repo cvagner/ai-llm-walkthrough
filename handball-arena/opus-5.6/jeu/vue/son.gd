@@ -115,6 +115,9 @@ func _evenement(e: Dictionary, s: Regles) -> void:
 			_sifflet = 1.2
 		"mi-temps", "fin": jouer("corne", 0.50); _sifflet = 0.0; siffler(true, 0.38); jouer("sifflet_long", 0.38, Vector3(0, 1.7, 0), 1.0, 1.3)
 		"temps-mort": jouer("corne", 0.42)
+		"chute": # un corps sur le parquet, et la salle qui réagit
+			var q: Joueur = s.p[e.a]
+			jouer("rebond", 0.42, Vector3(q.x, 0.2, q.z), 0.55, Chocs.SOL[q.ch_type]); jouer("oh", 0.24, Vector3(q.x, 4, q.z), 0.97, 0.25)
 
 func maj(dt: float, s: Regles, a: Ambiance, vivant: bool) -> void:
 	_sifflet = maxf(0.0, _sifflet - dt); _poteau_t += dt

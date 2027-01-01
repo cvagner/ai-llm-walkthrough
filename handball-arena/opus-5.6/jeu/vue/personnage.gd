@@ -26,6 +26,7 @@ var w_crie := 0.0
 var carton: MeshInstance3D    ## dans la main droite d'un arbitre
 var vrille := {"L ": 0.0, "R ": 0.0} ## rotation de chaque avant-bras autour de lui-même : suivie d'une image à l'autre, sans saut d'un demi-tour
 var chaine := {"L ": false, "R ": false} ## bras conduit par la chaîne du tir classique
+var tombe := {"L ": false, "R ": false} ## bras d'un joueur qui chute
 var fondu := {"L ": 1.0, "R ": 1.0} ## passage d'une conduite à l'autre, 0 à 1
 var bras_vu := {"L ": [], "R ": []} ## directions affichées au moment du passage : bras, avant-bras, doigts, paume
 var dernier := {}
@@ -277,6 +278,9 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 		plat = Gestes.corps_plongeon(td)
 	elif act == Joueur.RELEVE:
 		plat = Gestes.corps_relever(q)
+	elif act == Joueur.CHUTE: # bousculé, il tombe puis se relève
+		plat = Chocs.corps(int(g[o + I.TIR]), td); plat[0] *= Desequilibre.poids(td)
+	var des := Desequilibre.etat(f, g, o, a, lerp_angle(f[o + I.CAP], g[o + I.CAP], a)) if plat.is_empty() or act == Joueur.CHUTE else null # déjà couché par son tir : rien à ajouter
 	var sg := -1.0 if lefty else 1.0 # +1 : bras droit fort
 	var kv := 1.0 - exp(-dt * 16.0)
 	w_bras += ((1.0 if g[o + I.BRAS] > 0.5 else 0.0) - w_bras) * kv
@@ -327,7 +331,7 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 	if not plat.is_empty():
 		bascule = Basis(Vector3.RIGHT, plat[0])
 		var bas := Vector3(0.0, (plat[1] * echelle * TAILLE_REPOS / 1.88 - position.y) / echelle, 0.0)
-		racine = Transform3D(bascule * racine.basis, racine.origin.lerp(bas, smoothstep(0.0, 0.1, td) if act == Joueur.TIR else 1.0 - smoothstep(0.85, 1.0, q)))
+		racine = Transform3D(bascule * racine.basis, racine.origin.lerp(bas, Desequilibre.poids(td) if act == Joueur.CHUTE else smoothstep(0.0, 0.1, td) if act == Joueur.TIR else 1.0 - smoothstep(0.85, 1.0, q)))
 		_poser("", racine.basis.get_rotation_quaternion()); sk.set_bone_pose_position(0, racine.origin)
 	if pt > 0.0: # le bassin prend sa part de l'inclinaison
 		racine.basis = Basis(Vector3(0, 0, 1), incl.z / (1.0 - Parades.BASSIN) * Parades.BASSIN * pt) * racine.basis
@@ -335,7 +339,8 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 	var pb := racine * Transform3D(Basis(_pose("Pelvis")), _base("Pelvis"))
 	var sp0 := pb * Transform3D(Basis(_pose("Spine")), _base("Spine"))
 	var jambes := _cibles_pieds(sp0, tir, q, g[o + I.VY], sg)
-	if not plat.is_empty():
+	if act == Joueur.CHUTE: Desequilibre.pieds(self, plat, jambes, Desequilibre.poids(td))
+	elif not plat.is_empty():
 		_pieds_plongeon(plat, jambes, smoothstep(0.0, 0.08, td) if act == Joueur.TIR else 1.0 - smoothstep(0.88, 1.0, q))
 	if w_assis > 0.02: # les fesses sur le banc, les pieds devant
 		flex = maxf(flex, (sp0 * _base("L Thigh")).y - 0.555 / echelle) * w_assis
@@ -358,12 +363,19 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 	if w_dehors > 0.0:
 		_pieds_dehors(jambes, w_dehors)
 	if pt > 0.0: _pieds_parade(f, g, o, a, jambes)
+	if des != null: # bousculé, ou engagé dans un geste de défenseur
+		flex += des.pli
+		if air: des.bascule = 0.0
+		else: Desequilibre.rattraper(des, jambes)
+		var tr := Desequilibre.rotation(des)
+		racine = tr * racine; pb = tr * pb; sp0 = tr * sp0
+		_poser("", racine.basis.get_rotation_quaternion()); sk.set_bone_pose_position(0, racine.origin)
 	var baisse := Vector3(0, 0.075 * w_garde + 0.30 * penche + flex, 0)
 	if baisse.y != 0.0:
 		racine.origin -= baisse; pb.origin -= baisse; sp0.origin -= baisse
 		sk.set_bone_pose_position(0, racine.origin)
 	# tronc
-	var par := Quaternion.from_euler(incl / 3.0)
+	var par := Quaternion.from_euler((incl if des == null else incl + des.buste) / 3.0)
 	var tronc := pb
 	var sp1 := sp0
 	var seul := pt * (1.0 - w_repos) # lobé, il recule en courant : la foulée ne balance pas le buste, sa main reste sur le ballon
@@ -387,7 +399,7 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 		but = Vector2.ZERO
 	regard += (but - regard) * (1.0 - exp(-dt * 7.0))
 	var tourne := Quaternion(Vector3.UP, regard.x)
-	var raide: float = plat[0] / (PI * 0.5) if not plat.is_empty() else 0.0 # allongé, le cou ne relève la tête qu'en partie
+	var raide: float = absf(plat[0]) / (PI * 0.5) if not plat.is_empty() else 0.0 # allongé, le cou ne relève la tête qu'en partie
 	var qn := cou.basis.get_rotation_quaternion().slerp(Quaternion(Vector3.UP, regard.x * 0.5) * Quaternion(Vector3.RIGHT, -regard.y * 0.5) * droit["Neck"], 0.6 - 0.32 * raide)
 	_poser("Neck", qtr.inverse() * qn)
 	var qh := (qn * _pose("Head")).slerp(tourne * Quaternion(Vector3.RIGHT, -regard.y) * droit["Head"], 0.85 - 0.45 * raide)
@@ -439,7 +451,7 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 			face = Vector3(-cote * 0.1, -1.0, 0.15)
 		elif forte and tir >= 0:
 			face = _paume(tir, q, cote)
-		elif act == Joueur.RELEVE or tir == Gestes.PLONGEANT: # il se reçoit sur les paumes
+		elif act == Joueur.RELEVE or tir == Gestes.PLONGEANT or act == Joueur.CHUTE: # il se reçoit sur les paumes
 			face = Vector3(0, -1.0, 0.2)
 		elif duel >= 0:
 			face = Vector3(-cote * 0.9, 0.1, 0.45) if (mg - md).length() < 0.42 else Vector3(-cote * 0.35, -0.25, 1.0) if forte else Vector3(-cote * 0.6, 0.0, 0.7)
@@ -457,14 +469,14 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 			paumes[c] = (paumes[c] as Vector3).slerp(visee, 1.0 - exp(-dt * (70.0 if tir >= 0 or porte == 2 else 25.0))).normalized()
 		face = paumes[c]
 		var suit: bool = forte and tir >= 0 and (Gestes.classique(Gestes.TIRS[tir]) or Gestes.monte(Gestes.TIRS[tir]) and q < Gestes.TIRS[tir].rel * 0.5)
-		if suit != chaine[c]:
-			chaine[c] = suit; fondu[c] = 0.0
+		if suit != chaine[c] or (act == Joueur.CHUTE) != tombe[c]: # autre conduite du bras, début ou fin de chute
+			chaine[c] = suit; tombe[c] = act == Joueur.CHUTE; fondu[c] = 0.0
 			bras_vu[c] = dernier.get(c, [])
 		fondu[c] = minf(1.0, fondu[c] + dt / (0.09 if suit or tir >= 0 else 0.2))
 		if suit:
 			_bras_tir(c, cou, cou1, cote, Gestes.TIRS[tir], maxf(q, Gestes.TIRS[tir].rel + Gestes.ARME / Gestes.TIRS[tir].dur if Gestes.classique(Gestes.TIRS[tir]) else Gestes.TIRS[tir].rel * 0.42) if g[o + I.DU_M] > 0.5 else q, w)
 			continue
-		_bras(c, cou, cou1, mg if cote > 0.0 else md, w, cote, face.normalized(), qtr * droit["Spine2"].inverse(), forte and (tir >= 0 or porte == 2 and (mg if cote > 0.0 else md).y < 1.12) or sig > 0, pt) # en dribble, le bras n'est libre qu'une fois la main descendue
+		_bras(c, cou, cou1, mg if cote > 0.0 else md, w, cote, face.normalized(), qtr * droit["Spine2"].inverse(), forte and (tir >= 0 or porte == 2 and (mg if cote > 0.0 else md).y < 1.12) or sig > 0, pt if act != Joueur.CHUTE else -0.9) # en dribble, le bras n'est libre qu'une fois la main descendue
 
 ## Direction de la paume du bras tireur. Le poignet casse après le lâcher ; à la roucoulette, l'avant-bras tourne en pronation :
 ## paume vers le haut à l'armé, vers l'intérieur au lâcher, puis vers le sol et l'extérieur, pouce en bas. Le ballon part avec
@@ -560,7 +572,7 @@ func _bras(c: String, cou0: Transform3D, cou1: Transform3D, cible: Vector3, w: f
 	_monter(c, qc, ep, (r[0] - ep).normalized(), av, doigts, (face - doigts * face.dot(doigts)).normalized(), w)
 
 const PAUME := 0.08 ## du poignet au creux de la main
-## Pendant une parade, la main reste dans le prolongement du bras tendu.
+## Pendant une parade, la main reste dans le prolongement du bras tendu. pare < 0 : en appui au sol, le poignet se casse assez pour poser la main à plat.
 static func _doigts(av: Vector3, face: Vector3, pare: float) -> Vector3:
 	var d := (av - face * av.dot(face) + (Vector3.UP - face * face.y) * 0.2).normalized() # le léger appel vers le haut évite un saut quand l'avant-bras pointe comme la paume
 	return av.slerp(d, minf(1.0, lerpf(1.05, 0.55, pare) / maxf(0.01, av.angle_to(d))))

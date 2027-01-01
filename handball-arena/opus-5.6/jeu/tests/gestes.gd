@@ -198,5 +198,5 @@ func _coudes() -> void:
 				if rad_to_deg((a - h.origin).angle_to(av)) > 15.0:
 					var v: Vector3 = h.basis.get_rotation_quaternion().inverse() * av
 					pire[qui] = maxf(pire[qui], rad_to_deg(absf(Vector2(v.y, v.z).angle_to(Vector2(-0.995, 0.105 if c == "L " else -0.105)))))
-				if q.act != Joueur.TIR and q.act != Joueur.RELEVE: arriere[qui] = minf(arriere[qui], (buste.inverse() * av).z)
+				if q.act != Joueur.TIR and q.act != Joueur.RELEVE and q.act != Joueur.CHUTE: arriere[qui] = minf(arriere[qui], (buste.inverse() * av).z)
 	noter("Coudes : pliés dans leur axe, avant-bras jamais vers l'arrière hors tir", "demande", n > 1000 and parades > 60 and pire.gardiens < 5.0 and pire.joueurs < 5.0 and arriere.gardiens > -0.05 and arriere.joueurs > -0.05, "%d bras contrôlés ; écart à l'axe : gardiens %.1f°, joueurs %.1f° ; avant-bras vers l'arrière au pire : gardiens %.2f, joueurs %.2f" % [n, pire.gardiens, pire.joueurs, arriere.gardiens, arriere.joueurs])

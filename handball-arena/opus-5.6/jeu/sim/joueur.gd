@@ -1,7 +1,7 @@
 class_name Joueur extends RefCounted
 ## État d'un joueur dans la simulation : position au sol, allure, action, mains.
 
-enum { RIEN, TIR, PASSE, CONTRE, PARADE, FEINTE, RAMASSE, DUEL, RELEVE }
+enum { RIEN, TIR, PASSE, CONTRE, PARADE, FEINTE, RAMASSE, DUEL, RELEVE, CHUTE }
 
 var id: int
 var team: int
@@ -127,6 +127,21 @@ var deux_min := 0
 var off := false
 var disq := false
 var ctrl := -1      ## indice de la commande qui le dirige, -1 : jeu automatique
+# contact subi, puis geste fait à un adversaire (Chocs), lus par la vue
+var ch_t := 0.0      ## temps depuis la poussée ; 0 : d'aplomb
+var ch_f := 0        ## force
+var ch_d := Vector2.ZERO ## sens de la poussée, dans la salle
+var ch_g := 0        ## geste subi
+var ch_cote := 1.0   ## côté touché, 1 : à sa droite
+var ch_tir := false  ## touché pendant son tir
+var ch_tombe := false ## il va tomber, si le jeu s'arrête ou si son tir est parti
+var ch_type := 0     ## chute : sur les mains ou sur les fesses
+var ch_cap := 0.0    ## axe de la chute
+var ch_v := Vector2.ZERO ## élan au début de la chute
+var ge := 0          ## geste du défenseur : il pousse, tire ou ceinture
+var ge_t := 0.0
+var ge_v := -1       ## à qui
+var ge_f := 0
 # mains : cible lissée dans le repère du joueur, puis position dans la salle
 var mg_l := Vector3(0.1, 0.9, -0.26)
 var md_l := Vector3(0.1, 0.9, 0.26)

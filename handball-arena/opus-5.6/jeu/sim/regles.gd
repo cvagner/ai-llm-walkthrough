@@ -15,7 +15,7 @@ const PIED_DOS := 0.20
 const CORPS := 0.9
 const DOS := 0.50
 const PIED_FACE := 0.32
-const JEU_PIED := 0.03 ## entre le pied et la ligne
+const JEU_PIED := 0.035 ## entre le pied et la ligne
 const DRIB_HZ := 1.8
 
 enum { B_TENU, B_VOL, B_LIBRE, B_FILET }
@@ -214,6 +214,7 @@ func placer_equipes() -> void:
 		q.y = 0.0; q.vx = 0.0; q.vy = 0.0; q.vz = 0.0
 		q.yaw = 0.0 if d > 0.0 else PI
 		q.act = Joueur.RIEN; q.tx = q.x; q.tz = q.z
+		Chocs.oublier(q)
 	p[14].x = 0.0; p[14].z = -7.0; p[15].x = 12.0; p[15].z = 8.0
 
 ## Exhibition : léger décalage des postes d'attaque, tiré à chaque possession.
@@ -311,9 +312,10 @@ func reprise(type: String, team: int, x: float, z: float) -> void:
 	if not fa.is_empty():
 		_clore_avantage()
 	for du in dues: # sanctions reportées pendant l'avantage
+		cause = du[2]
 		var s := sanction(p[du[0]], du[1]) if not p[du[0]].off else ""
 		if s: dire((msg + " — " if msg_t > 1.5 else "") + s, 2.8)
-	dues.clear()
+	dues.clear(); cause = []
 	proces = {}
 	if not a_juger.is_empty() and entr.is_empty():
 		_ouvrir_proces(type)
@@ -396,7 +398,8 @@ const PR_SORT := 2.75   ## le joueur a compris, il s'en va
 const PR_TABLE := 3.15
 const PR_FIN := 4.55
 const PR_JAUNE := 1.7
-var a_juger: Array = []  ## [fautif, "2min" | "rouge" | "jaune"], depuis le dernier coup de sifflet
+var a_juger: Array = []  ## [fautif, "2min" | "rouge" | "jaune", puis cause], depuis le dernier coup de sifflet
+var cause := []          ## faute qui vaut la sanction en cours : [joueur touché, instant] ; la vue la remontre au ralenti
 var proces := {}         ## sanction que l'arbitre est en train de montrer ; vide : aucune
 
 func _ouvrir_proces(type: String) -> void:
@@ -404,7 +407,7 @@ func _ouvrir_proces(type: String) -> void:
 	l.sort_custom(func(a: Array, c: Array) -> bool: return a[1] != "jaune" and c[1] == "jaune")
 	var o := p[l[0][0]]
 	var arb := 14 if d2(p[14].x - o.x, p[14].z - o.z) < d2(p[15].x - o.x, p[15].z - o.z) else 15
-	proces = {liste = l, i = 0, arb = arb, cote = 1.0 if p[arb].x > o.x else -1.0, t = -1.3 if type == "eng" else -0.65} # d'abord le coup de sifflet de la faute, ou ceux du but
+	proces = {liste = l, i = 0, arb = arb, cote = 1.0 if p[arb].x > o.x else -1.0, t = -1.3 if type == "eng" else minf(-0.65, t - l[0][3] - Chocs.APRES) if l[0].size() > 3 else -0.65} # d'abord le coup de sifflet de la faute, ou ceux du but ; une exclusion attend que le joueur touché soit retombé
 
 ## La sanction en train d'être montrée : [fautif, type], vide s'il n'y en a pas.
 func sanction_vue() -> Array:
@@ -496,7 +499,7 @@ func sanction(o: Joueur, niveau: int) -> String:
 		if x != o and x.off: prises.append(x.place)
 	o.place = 0
 	while o.place in prises: o.place += 1
-	a_juger.append([o.id, "rouge" if o.deux_min >= 3 else "2min"])
+	a_juger.append([o.id, "rouge" if o.deux_min >= 3 else "2min"] + cause)
 	if o.deux_min >= 3:
 		o.disq = true; evt("disqualification", o.team, o.id)
 		return "disqualification n° %d" % o.num
@@ -680,6 +683,9 @@ func poser_mains(q: Joueur, tenu: bool) -> void:
 			droite = forte; gauche = autre
 	if libre and q.lefty and q.act == Joueur.RIEN:
 		pass
+	if q.ge_t > 0.0 or q.ch_t > 0.0 or q.act == Joueur.CHUTE: # pousser, tirer, ceinturer ; se rattraper, tomber
+		var m := Chocs.mains_geste(self, q, gauche, droite, taux)
+		m = Chocs.mains(q, m[0], m[1], m[2], tenu); gauche = m[0]; droite = m[1]; taux = m[2]
 	var kh := 1.0 - exp(-DT * taux)
 	var vm := Parades.VITE_MAIN if q.act == Joueur.PARADE else INF if not tenu else (0.32 if q.at < 0.12 else 0.46) if q.act == Joueur.TIR else 0.33 if q.act == Joueur.PASSE else 0.22 # ballon en main : le bras a une vitesse d'homme, 13 m/s, 20 m/s dans la passe et à l'armé, 28 m/s au tir
 	q.mg_l += ((gauche - q.mg_l) * kh).limit_length(vm)
@@ -835,7 +841,8 @@ func _lacher_tir(q: Joueur) -> void:
 	if q.ctrl < 0 and q.shot == Gestes.AILIER: # l'ailier choisit son coin en l'air, quand il voit où est le gardien
 		var v := viser(q, q.shot)
 		q.aim.y = v.x; q.aim.z = v.y
-	var gene: float = REGLAGE.disp_gene if q.contact > 0.0 else REGLAGE.disp_seul if tireur_seul(q) else 1.0
+	var gene := Chocs.gene(q)
+	if gene <= 0.0: gene = REGLAGE.disp_seul if tireur_seul(q) else 1.0
 	var sg: float = (REGLAGE.disp + REGLAGE.disp_d * maxf(0.0, d2(q.aim.x - b.x, q.aim.z - b.z) - 6.0) + 0.6 * maxf(0.0, q.power - 0.85)) * gene * (0.7 if q.shot == Gestes.ROUCOULETTE or q.shot == Gestes.CHABALA else 1.0) * _precision(q)
 	var ay := maxf(0.12, q.aim.y + rnd_n() * sg)
 	var az := q.aim.z + rnd_n() * sg * 1.2
@@ -983,7 +990,7 @@ static func duree_passe(d: float) -> float:
 	return clampf(0.24 + 0.016 * (d - 9.0), 0.24, 0.44)
 
 func lancer_passe(q: Joueur, r: Joueur) -> bool:
-	if r == null or r.off or q.act != 0 or r == q:
+	if r == null or r.off or q.act != 0 or r == q or r.act == Joueur.CHUTE:
 		return false
 	var dx := r.x - q.x
 	var dz := r.z - q.z
@@ -1054,6 +1061,7 @@ func _lacher_passe(q: Joueur) -> void:
 		if ll > dt and ll > 0.001: # ne pas devancer le receveur au-delà de l'endroit où il s'arrête
 			lx *= dt / ll; lz *= dt / ll
 		cx = clampf(r.x + lx, -19.4, 19.4); cz = clampf(r.z + lz, -9.6, 9.6); cy = 1.42 * r.h + r.y * 0.5
+		var devie := Chocs.ecart_passe(self, q); cx += devie.x; cz += devie.y # bousculé, il passe moins juste
 		tv = maxf(0.08, d2(cx - b.x, cz - b.z) / v)
 		var tendue := tv
 		var v2 := _passe_rebond(d2(cx - b.x, cz - b.z), r.h) if q.rebond else Vector2.ZERO
@@ -1477,6 +1485,9 @@ func _deplacer(q: Joueur) -> void:
 	if q.act == Joueur.DUEL:
 		_avancer_duel(q); _compteurs(q)
 		return
+	if q.act == Joueur.CHUTE:
+		Chocs.avancer_chute(self, q); _compteurs(q)
+		return
 	if q.role == 0 and not q.arbitre:
 		Parades.comprendre(self, q)
 		if q.act == Joueur.PARADE: Parades.suivre(self, q)
@@ -1507,8 +1518,7 @@ func _deplacer(q: Joueur) -> void:
 		var vm := minf(q.tsp, q.vmax) if q.tsp > 0.0 else q.vmax
 		if q.bute > 0.0:
 			q.bute -= DT; vm = minf(vm, 1.3)
-		if q.contact > 0.0:
-			vm *= 0.32
+		vm *= Chocs.allure(q)
 		if q.drib:
 			vm = minf(vm, q.vmax * 0.9)
 		if (q.act == Joueur.TIR and Gestes.TIRS[q.shot].jump == 0.0) or (q.act == Joueur.PASSE and coup_jete):
@@ -1525,7 +1535,7 @@ func _deplacer(q: Joueur) -> void:
 		var ax := vx - q.vx
 		var az := vz - q.vz
 		var al := d2(ax, az)
-		var am := (q.acc + 7.0 if des < q.vitesse() else q.acc) * DT
+		var am := (q.acc + 7.0 if des < q.vitesse() else q.acc) * DT * Chocs.appui(q)
 		if al <= am:
 			q.vx = vx; q.vz = vz
 		else:
@@ -1583,6 +1593,7 @@ func _deplacer(q: Joueur) -> void:
 func _compteurs(q: Joueur) -> void:
 	if q.contact > 0.0:
 		q.contact -= DT
+	Chocs.suivre(self, q)
 	if q.foul_cd > 0.0:
 		q.foul_cd -= DT
 	q.crie = maxf(0.0, q.crie - DT)
@@ -1643,6 +1654,7 @@ func _separer() -> void:
 						if e.dos_j == i and e.dos_o == j or e.dos_j == j and e.dos_o == i:
 							r = e.dos_r
 							if it == 0 and p[e.dos_j].stance == 3 and dd < (r + 0.04) * (r + 0.04): _buter(e, p[e.dos_j], p[e.dos_o])
+				if adv: r = Chocs.ecart(a, c, r)
 				if dd < r * r and dd > 1e-6 and absf(a.y - c.y) < 1.2:
 					var d := sqrt(dd)
 					var k := (r - d) / d * 0.5
@@ -1658,6 +1670,7 @@ func _separer() -> void:
 					if sc and fa < 2.0:
 						c.vx = 0.0; c.vz = 0.0
 					a.x -= dx * k * fa; a.z -= dz * k * fa; c.x += dx * k * (2.0 - fa); c.z += dz * k * (2.0 - fa)
+	Chocs.degager(self)
 	if h != null and h.role != 0: # serré contre une ligne, le porteur tient sa place et l'autre s'écarte : il ne sort que de lui-même
 		var pied := PIED_FACE * h.h + JEU_PIED
 		var trop := Vector2(h.x - clampf(h.x, -maxf(hx, DL - pied), maxf(hx, DL - pied)), h.z - clampf(h.z, -maxf(hz, Terrain.DEMI_W - pied), maxf(hz, Terrain.DEMI_W - pied)))
@@ -1667,7 +1680,7 @@ func _separer() -> void:
 	for i in 16:
 		var a := p[i]
 		a.tenu_dehors = false
-		if a.off or a.y > 0.02 and (a.act != 0 or a.kf) or a.act == Joueur.RELEVE:
+		if a.off or a.y > 0.02 and (a.act != 0 or a.kf) or a.act == Joueur.RELEVE or a.act == Joueur.CHUTE:
 			a.retombe = true
 			continue
 		if a.role == 0 and not a.arbitre:
@@ -1769,13 +1782,14 @@ var fa := {}
 var dues: Array = [] ## sanctions reportées : [fautif, niveau]
 
 func _relever_faute(h: Joueur, o: Joueur, sept: bool, niveau: int) -> void:
+	Chocs.faute(self, h, o, niveau)
 	if fa.is_empty():
-		fa = {o = o.id, h = h.id, team = h.team, t = 0.0, tenu = 0.0, libre = 0.0, sept = sept, niv = niveau, x = h.x, z = h.z, tir = false}
+		fa = {o = o.id, h = h.id, team = h.team, t = 0.0, tenu = 0.0, libre = 0.0, sept = sept, niv = niveau, x = h.x, z = h.z, tir = false, cause = [h.id, t]}
 		evt("faute-relevee", o.team, o.id)
 	else: # deuxième faute sur la même action : la plus grave l'emporte
 		fa.sept = fa.sept or sept; fa.t = 0.0
 		if niveau > fa.niv:
-			fa.niv = niveau; fa.o = o.id
+			fa.niv = niveau; fa.o = o.id; fa.cause = [h.id, t]
 
 ## Suit la faute relevée. Vrai si l'arbitre vient de siffler.
 func _avantage(h: Joueur) -> bool:
@@ -1820,6 +1834,7 @@ func _siffler_faute() -> void:
 	fa = {}
 	var o := p[f.o]
 	evt("faute", o.team, o.id)
+	cause = f.cause
 	var s := sanction(o, f.niv) if f.niv > 0 else ""
 	if f.sept:
 		dire("Jet de 7 m" + (" — " + s if s else ""), 2.6); reprise("7m", f.team, 0.0, 0.0)
@@ -1830,7 +1845,7 @@ func _siffler_faute() -> void:
 func _clore_avantage() -> void:
 	evt("avantage", fa.team, fa.h)
 	if fa.niv > 0:
-		dues.append([fa.o, fa.niv]); dire("Avantage", 1.0)
+		dues.append([fa.o, fa.niv, fa.cause]); dire("Avantage", 1.0)
 	fa = {}
 
 func _contacts(h: Joueur) -> bool:
@@ -1867,6 +1882,7 @@ func _contacts(h: Joueur) -> bool:
 			b.etat = B_LIBRE; b.porteur = -1; b.kind = K_RIEN; b.libre_t = 0.0; b.vx = rx / dd * 3.0; b.vz = rz / dd * 3.0; b.vy = 1.0
 			b.last_team = o.team; b.last_p = o.id; h.drib = false; evt("ballon-vole", o.team, o.id)
 			return true
+		Chocs.frapper(self, h, o, Chocs.LEGER)
 	return false
 
 ## Règle 6.2 b et c : un défenseur qui défend depuis sa surface donne un jet franc, ou un jet de 7 m s'il empêche une occasion manifeste.
@@ -1955,7 +1971,7 @@ func pas() -> void:
 	for i in 16:
 		var q := p[i]
 		var tenu := b.etat == B_TENU and b.porteur == i or phase == Phase.ARRET and rs.etape == RET_RAMASSE and rs.qui == i
-		if tenu or q.act != 0 or q.recv or q.stance > 0 or (q.role == 0 and i < 14):
+		if tenu or q.act != 0 or q.recv or q.stance > 0 or q.ch_t > 0.0 or q.ge_t > 0.0 or (q.role == 0 and i < 14):
 			poser_mains(q, tenu)
 	_ballon(phase == Phase.JEU)
 	if phase == Phase.ARRET:
@@ -2074,7 +2090,7 @@ func _rendre_ballon() -> void:
 				# rendu par la tribune une fois immobile, quand celui qui le reçoit est prêt
 				if rs.dehors > 1.1 and b.vx * b.vx + b.vz * b.vz < 1.0 and (rs.type != "renvoi" or absf(ex.x) > 20.6) or rs.dehors > 6.0:
 					evt("rendu-tribune", rs.team, rs.type); _etape(RET_LANCE, 0.0)
-			elif rs.qui >= 0 and p[rs.qui].act == 0 and p[rs.qui].y <= 0.02 and d2(p[rs.qui].x - b.x, p[rs.qui].z - b.z) < 0.95 and b.y < 2.0:
+			elif rs.qui >= 0 and p[rs.qui].act == 0 and p[rs.qui].ch_t <= 0.0 and p[rs.qui].y <= 0.02 and d2(p[rs.qui].x - b.x, p[rs.qui].z - b.z) < 0.95 and b.y < 2.0:
 				var q := p[rs.qui]
 				q.act = Joueur.RAMASSE; q.at = 0.0; q.ad = 0.62 if b.y < 0.7 else 0.3
 				evt("ramasse-arret", q.team, q.id); _etape(RET_RAMASSE, q.ad)
@@ -2089,7 +2105,7 @@ func _rendre_ballon() -> void:
 			var q := p[rs.qui]
 			var l := maxf(0.01, d2(ex.x - q.x, ex.z - q.z))
 			var pret := absf(q.x) < 19.3 and (l < 24.0 or rs.type != "eng" and rs.et > 0.5) if q.role == 0 else true # touche ou jet franc loin de lui : longue relance
-			if pret and rs.et >= rs.duree and q.act == 0:
+			if pret and rs.et >= rs.duree and q.act == 0 and ex.act != Joueur.CHUTE: # pas de passe à un joueur encore à terre
 				q.act = Joueur.PASSE; q.at = 0.0; q.ad = duree_passe(l); q.pass_to = ex.id; q.pdx = (ex.x - q.x) / l; q.pdz = (ex.z - q.z) / l; q.released = true
 			elif q.act == Joueur.PASSE and q.at >= 0.6 * q.ad:
 				if q.role == 0:

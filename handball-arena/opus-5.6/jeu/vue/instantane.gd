@@ -2,7 +2,9 @@ class_name Instantane
 ## Photographie de la simulation à un pas donné : tout ce que l'affichage doit savoir, et rien d'autre.
 ## L'affichage interpole entre deux instantanés ; le ralenti en rejoue une suite.
 
-enum { X, Y, Z, CAP, VX, VZ, PHASE, POSTURE, ACTION, AT, AD, TIR, G_X, G_Y, G_Z, D_X, D_Y, D_Z, BRAS, PORTE, HORS, SIGNE, CONTACT, VY, R_X, R_Y, R_Z, DU_X, DU_Z, DU_CAP, DU_M, ZERO, DEHORS, P_T, P_J, P_B, T_X, T_Y, T_Z, FG_X, FG_Y, FG_Z, FD_X, FD_Y, FD_Z, FG_C, FD_C, CRIE, N }
+enum { X, Y, Z, CAP, VX, VZ, PHASE, POSTURE, ACTION, AT, AD, TIR, G_X, G_Y, G_Z, D_X, D_Y, D_Z, BRAS, PORTE, HORS, SIGNE, CONTACT, VY, R_X, R_Y, R_Z, DU_X, DU_Z, DU_CAP, DU_M, ZERO, DEHORS, P_T, P_J, P_B, T_X, T_Y, T_Z, FG_X, FG_Y, FG_Z, FD_X, FD_Y, FD_Z, FG_C, FD_C, CRIE,
+	CH_T, CH_F, CH_G, CH_X, CH_Z, CH_COTE, GE, GE_T, GE_F, ## contact subi, puis geste fait (Chocs)
+	N }
 const JOUEURS := 16
 const BALLON := N * JOUEURS       ## x, y, z, quaternion (4), état, porteur
 ## suite : position du ballon s'il était dans la main du porteur (3), part du trajet main-sol pendant un dribble
@@ -32,6 +34,10 @@ static func prendre(s: Regles) -> PackedFloat32Array:
 			a[o + P_T] = q.pt; a[o + P_J] = q.pj; a[o + P_B] = q.baisse; a[o + T_X] = q.tronc.x; a[o + T_Y] = q.tronc.y; a[o + T_Z] = q.tronc.z
 			for c in 2:
 				a[o + FG_X + 3 * c] = q.pieds[c].x; a[o + FG_Y + 3 * c] = q.pieds[c].y; a[o + FG_Z + 3 * c] = q.pieds[c].z; a[o + FG_C + c] = q.cap_p[c]
+		if q.ch_t > 0.0: a[o + CH_T] = q.ch_t; a[o + CH_F] = q.ch_f; a[o + CH_G] = q.ch_g; a[o + CH_X] = q.ch_d.x; a[o + CH_Z] = q.ch_d.y; a[o + CH_COTE] = q.ch_cote
+		if q.ge_t > 0.0: a[o + GE] = q.ge; a[o + GE_T] = q.ge_t; a[o + GE_F] = q.ge_f
+		if q.act == Joueur.CHUTE: a[o + TIR] = q.ch_type
+		if q.ch_t > 0.0 or q.ge_t > 0.0 and q.ge_t < Chocs.DUREE_GESTE[q.ge]: a[o + BRAS] = 1.0
 		o += N
 	a[o] = s.b.x; a[o + 1] = s.b.y; a[o + 2] = s.b.z
 	a[o + 3] = s.b.q.x; a[o + 4] = s.b.q.y; a[o + 5] = s.b.q.z; a[o + 6] = s.b.q.w

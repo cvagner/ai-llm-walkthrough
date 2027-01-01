@@ -1725,7 +1725,7 @@ func preparer_entrainement() -> void:
 	entr.reset = 0.0; entr.t = 0.0; entr.fait = false
 	phase = Phase.JEU; auto = true; dir = [1.0, -1.0]; coup_jete = false; poss = 0; passif_t = 0.0; passif = false; rs.type = ""
 	for q in p:
-		q.ctrl = -1
+		q.ctrl = -1; Chocs.oublier(q)
 		if q.arbitre:
 			continue
 		q.off = false; q.exclu = 0; q.attend = false; q.assis = false; q.dedans = false; q.retenu = 0.0; q.bute = 0.0; q.act = 0; q.y = 0.0; q.vx = 0.0; q.vy = 0.0; q.vz = 0.0; q.drib = false; q.recv = false; q.sv_on = false; q.contact = 0.0; q.ai_cd = 0.0; q.stance = 0
