@@ -390,6 +390,7 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 			jambes[i][0] = (jambes[i][0] as Vector3).lerp(Vector3(0.19 if i == 0 else -0.19, rep.origin.y, 0.44), w_assis)
 			jambes[i][1] = (jambes[i][1] as Quaternion).slerp(cap * rep.basis.get_rotation_quaternion(), w_assis)
 	var fente: bool = tir >= 0 and Gestes.TIRS[tir].lunge
+	_appui_jet(g[o + I.JET] > 0.5, sg, jambes, dt)
 	if fente:
 		_fente(qj / Gestes.TIRS[tir].rel, Vector2(g[o + I.VX], g[o + I.VZ]), sg, tir == Gestes.SEPT_M)
 		flex = 0.10 * smoothstep(0.1, 0.6, qj)
@@ -408,6 +409,9 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 	_pieds_duel(duel, fente, td, Vector3(g[o + I.DU_X], g[o + I.DU_CAP], g[o + I.DU_Z]), sm, dt, jambes)
 	w_fente = 1.0 if fente else move_toward(w_fente, 0.0, dt * 6.0)
 	if w_fente > 0.0 and not air: flex = maxf(flex, _descendre(sp0, jambes, 0 if sg > 0.0 else 1) * w_fente) # tir en appui : le bassin descend assez pour que le pied avant touche le sol
+	if jet_pied >= 0: jet_flex = _descendre(sp0, jambes, jet_pied) # de même pour le pied d'appui d'un lanceur
+	else: jet_flex *= exp(-dt * 12.0)
+	if jet_flex > 0.001 and not air: flex = maxf(flex, jet_flex)
 	if Appuis.permis: appuis.placer(self, jambes, vl, air or duel >= 0 or tir >= 0 or not plat.is_empty() or pt > 0.05 or w_assis > 0.02 or zt > 0.0 or w_pas[0] > 0.02 or w_pas[1] > 0.02, dt)
 	w_dehors = move_toward(w_dehors, g[o + I.DEHORS], dt * 8.0)
 	if w_dehors > 0.0:
@@ -777,18 +781,38 @@ func _sur_la_jambe_avant(k: float, sg: float, dt: float) -> void:
 func _finir_penche(dt: float) -> void:
 	for j in 3: corps7[j] = 0.0 if absf(corps7[j]) < 0.002 else corps7[j] * exp(-dt * 9.0)
 
+## Règle 15.1 : le lanceur d'un jet garde le même pied au sol jusqu'au lâcher, celui du bras fort. La pointe ne bouge plus, il pivote dessus.
+## Sur une touche, elle est posée sur la ligne (règle 11.4).
+var jet_pied := -1
+var jet_ou := Vector3.ZERO
+var jet_flex := 0.0
+var tir_jet := false
+func _appui_jet(oui: bool, sg: float, jambes: Array, dt: float) -> void:
+	if not oui:
+		jet_pied = -1; return
+	var i := 1 if sg > 0.0 else 0
+	var ici := global_transform.basis.orthonormalized() * Basis(Vector3.UP, 0.45 if i == 0 else -0.45) # pied ouvert vers l'extérieur
+	if jet_pied < 0:
+		jet_ou = (to_global(jambes[i][0]) + ici.z * Duels.POINTE) * Vector3(1, 0, 1); w_pas[i] = 0.0
+		if absf(jet_ou.z) > 9.5: jet_ou.z = 9.975 * signf(jet_ou.z)
+	jet_pied = i
+	pas_vus[i] = Transform3D(ici, jet_ou - ici.z * Duels.POINTE)
+	w_pas[i] = minf(1.0, w_pas[i] + dt * 7.0)
+
 ## Tir en appui : pied opposé au bras loin devant, l'autre pied derrière ; il pivote sur la pointe quand le bras part. k = 1 au lâcher.
 func _fente(k: float, v: Vector2, sg: float, sept: bool) -> void:
 	for i in 2:
 		var cote := 1.0 if i == 0 else -1.0
 		var devant: bool = cote == sg
+		if tir_vu < 0: tir_jet = jet_pied >= 0
+		if i == jet_pied: continue
 		if tir_vu < 0:
 			var l := Vector3(cote * 0.15, 0.0, (0.34 if sept else 0.46) if devant else -0.24) # jet de 7 m : dressé sur la jambe avant
 			pas_vus[i] = Transform3D(global_transform.basis.orthonormalized(), to_global(l) * Vector3(1, 0, 1) + Vector3(v.x, 0, v.y) * 0.10)
 			w_pas[i] = 0.0
 		w_pas[i] = maxf(w_pas[i], smoothstep(0.05, (0.48 if sept else 0.62) if devant else 0.35, k))
 		if not devant:
-			pas_vus[i].origin.y = 0.07 * smoothstep(0.75, 1.15, k)
+			pas_vus[i].origin.y = 0.07 * (smoothstep(1.0, 1.4, k) if tir_jet else smoothstep(0.75, 1.15, k))
 
 ## Pieds d'un duel : posés là où la simulation les compte, immobiles jusqu'au pas suivant. dep : départ (x, cap, z).
 ## Appui zéro : les pieds se rejoignent en l'air, se posent ensemble et restent en place ; le premier pas part du pied opposé au bras fort.
@@ -818,7 +842,7 @@ func _pieds_duel(duel: int, fente: bool, td: float, dep: Vector3, m: float, dt: 
 					haut += position.y * (1.0 if haut > 0.0 else 0.0)
 				pas_vus[i] = Transform3D(Basis(Vector3.UP, PI * 0.5 - (dep.y + m * deg_to_rad(p[3]))), Vector3(dep.x + ca * p[0] - sa * c, haut, dep.z + sa * p[0] + ca * c))
 			w_pas[i] = p[4]
-		elif not fente and not joints[i]:
+		elif not fente and not joints[i] and i != jet_pied:
 			w_pas[i] *= exp(-dt * 14.0)
 		if w_pas[i] < 0.02:
 			continue

@@ -336,7 +336,7 @@ func reprise(type: String, team: int, x: float, z: float) -> void:
 	elif type == "7m":
 		x = d * (DL - Terrain.D7 - 0.80); z = 0.0 # en fente, le pied avant est 46 cm devant le corps et la chaussure dépasse encore : il reste derrière la ligne
 	elif type == "touche":
-		z = -9.95 if z < 0.0 else 9.95; x = clampf(x, -19.6, 19.6)
+		z = -9.95 if z < 0.0 else 9.95; x = clampf(x, -19.85, 19.85)
 	rs.x = x; rs.z = z; rs.exec = _executant(type, team, x, z)
 	if b.etat == B_TENU:
 		b.etat = B_LIBRE; b.porteur = -1
@@ -738,7 +738,18 @@ var fe_alea := RandomNumberGenerator.new()
 ## Le tireur laisse le jeu choisir son coin.
 func vise_seul(q: Joueur) -> bool:
 	return q.ctrl >= 0 and commandes[q.ctrl].aide and commandes[q.ctrl].vise_auto
+## Règle 15.1 : sur un jet, le lanceur garde un pied au sol jusqu'au lâcher. Ni saut ni course d'élan : il tire en appui, ou à la hanche. Le renvoi fait exception (12.2).
+func au_sol(q: Joueur) -> bool:
+	return coup_jete and rs.type != "renvoi" and q.id == rs.exec
+## Il tient le ballon d'un jet pas encore parti, sifflé ou non : un de ses pieds ne bouge plus. Le jet de 7 m a son propre appui, le pied avant.
+func en_appui(q: Joueur) -> bool:
+	if q.id != rs.exec or rs.type == "renvoi" or rs.type == "7m": return false
+	return coup_jete or phase == Phase.ARRET and rs.etape == RET_RENDU and q.vitesse() < 0.05 and d2(q.x - rs.x, q.z - rs.z) < 0.2
+func geste_permis(q: Joueur, type: int) -> int:
+	if not au_sol(q) or type in [Gestes.APPUI, Gestes.HANCHE, Gestes.SEPT_M]: return type
+	return Gestes.HANCHE if type == Gestes.DESAXE or type == Gestes.ROUCOULETTE else Gestes.APPUI
 func lancer_tir(q: Joueur, type: int, ay: float, az: float, force: float) -> void:
+	type = geste_permis(q, type)
 	var g := Gestes.TIRS[type]
 	var d: float = dir[q.team]
 	q.act = Joueur.TIR; q.at = 0.0; q.ad = g.dur; q.shot = type; q.released = false; q.armed = false; q.drib = false; q.power = force
@@ -1221,7 +1232,7 @@ func _sortie(ligne_but: bool, cote: float) -> void:
 	var df := 0 if dir[0] == -cote else 1
 	var dern: Joueur = p[b.last_p] if b.last_p >= 0 else null
 	if b.last_team == df and dern != null and dern.role != 0:
-		dire("Remise en jeu"); reprise("touche", 1 - df, cote * 19.6, b.z)
+		dire("Remise en jeu"); reprise("touche", 1 - df, cote * 19.85, b.z) # règle 11.3 : à l'angle des deux lignes
 	else:
 		dire("Renvoi"); reprise("renvoi", df, b.x, b.z)
 

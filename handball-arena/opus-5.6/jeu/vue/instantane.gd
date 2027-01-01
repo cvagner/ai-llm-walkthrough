@@ -7,6 +7,7 @@ enum { X, Y, Z, CAP, VX, VZ, PHASE, POSTURE, ACTION, AT, AD, TIR, G_X, G_Y, G_Z,
 	FE_AV, ## avance du geste due à une feinte (s)
 	FE_K, ## feinte d'un jet de 7 m : où elle en est (Gestes.BOUCLE)
 	CH_T, CH_F, CH_G, CH_X, CH_Z, CH_COTE, GE, GE_T, GE_F, ## contact subi, puis geste fait (Chocs)
+	JET, ## lanceur d'un jet : un pied reste au sol
 	N }
 const JOUEURS := 16
 const BALLON := N * JOUEURS       ## x, y, z, quaternion (4), état, porteur
@@ -38,6 +39,7 @@ static func prendre(s: Regles) -> PackedFloat32Array:
 		a[o + X] = q.x; a[o + Y] = q.y; a[o + Z] = q.z; a[o + CAP] = q.yaw; a[o + VX] = q.vx; a[o + VZ] = q.vz; a[o + PHASE] = q.ph; a[o + VY] = q.vy
 		a[o + POSTURE] = q.stance; a[o + ACTION] = q.act; a[o + AT] = q.at; a[o + AD] = q.ad; a[o + TIR] = q.shot
 		if q.act == Joueur.TIR: a[o + DU_M] = 1.0 if q.arme0 else 0.0; a[o + FE_AV] = q.fe_av; a[o + FE_K] = q.fe_k
+		if tenu and i < 14 and s.en_appui(q): a[o + JET] = 1.0
 		if q.act == Joueur.DUEL:
 			a[o + TIR] = q.duel; a[o + DU_X] = q.du_x; a[o + DU_Z] = q.du_z; a[o + DU_CAP] = q.du_cap; a[o + DU_M] = q.du_m
 		a[o + G_X] = q.mg_l.x; a[o + G_Y] = q.mg_l.y; a[o + G_Z] = q.mg_l.z; a[o + D_X] = q.md_l.x; a[o + D_Y] = q.md_l.y; a[o + D_Z] = q.md_l.z

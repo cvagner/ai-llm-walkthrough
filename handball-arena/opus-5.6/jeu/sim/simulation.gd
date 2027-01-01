@@ -413,6 +413,8 @@ func choisir_tir(q: Joueur) -> int:
 	var nd := adversaire_proche(q)
 	var sortie := DL - absf(g.x)
 	var r := rnd()
+	if au_sol(q):
+		return Gestes.HANCHE if r < 0.3 else Gestes.APPUI
 	if est_pivot(q) and zd < 7.6:
 		return Gestes.PLONGEANT
 	if est_ailier(q.role) and absf(w) > 5.0 and u < 6.0:
@@ -1642,7 +1644,7 @@ func _diriger(c: Commande) -> void:
 	elif c.arme and not q.fe_seul:
 		c.arme = false
 		if q.act == 0:
-			var type := Gestes.SEPT_M if coup_jete and rs.type == "7m" else c.geste if c.geste >= 0 else choisir_tir(q)
+			var type := Gestes.SEPT_M if coup_jete and rs.type == "7m" else geste_permis(q, c.geste) if c.geste >= 0 else choisir_tir(q)
 			var vise := _visee(q, c, type)
 			if DuelTir.propose(self, q, c):
 				lancer_tir(q, Gestes.SUSPENSION, DuelTir.CENTRE, 0.0, 0.95)
