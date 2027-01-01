@@ -3,6 +3,7 @@ class_name Instantane
 ## L'affichage interpole entre deux instantanés ; le ralenti en rejoue une suite.
 
 enum { X, Y, Z, CAP, VX, VZ, PHASE, POSTURE, ACTION, AT, AD, TIR, G_X, G_Y, G_Z, D_X, D_Y, D_Z, BRAS, PORTE, HORS, SIGNE, CONTACT, VY, R_X, R_Y, R_Z, DU_X, DU_Z, DU_CAP, DU_M, ZERO, DEHORS, P_T, P_J, P_B, T_X, T_Y, T_Z, FG_X, FG_Y, FG_Z, FD_X, FD_Y, FD_Z, FG_C, FD_C, CRIE,
+	VEILLE, ## garde du gardien
 	CH_T, CH_F, CH_G, CH_X, CH_Z, CH_COTE, GE, GE_T, GE_F, ## contact subi, puis geste fait (Chocs)
 	N }
 const JOUEURS := 16
@@ -25,7 +26,9 @@ static func prendre(s: Regles) -> PackedFloat32Array:
 		if q.act == Joueur.DUEL:
 			a[o + TIR] = q.duel; a[o + DU_X] = q.du_x; a[o + DU_Z] = q.du_z; a[o + DU_CAP] = q.du_cap; a[o + DU_M] = q.du_m
 		a[o + G_X] = q.mg_l.x; a[o + G_Y] = q.mg_l.y; a[o + G_Z] = q.mg_l.z; a[o + D_X] = q.md_l.x; a[o + D_Y] = q.md_l.y; a[o + D_Z] = q.md_l.z
-		a[o + BRAS] = 1.0 if tenu or q.act != 0 or q.recv or q.stance > 0 or (q.role == 0 and not q.arbitre) else 0.0
+		a[o + BRAS] = 1.0 if tenu or q.act != 0 or q.recv or q.stance > 0 else 0.0
+		if q.role == 0 and not q.arbitre:
+			a[o + VEILLE] = q.veille; a[o + BRAS] = maxf(a[o + BRAS], smoothstep(0.0, 0.35, q.veille))
 		a[o + PORTE] = (2.0 if q.drib else 1.0) if tenu else 0.0
 		a[o + HORS] = 2.0 if q.assis else 1.0 if q.off else 0.0; a[o + SIGNE] = q.sig; a[o + CONTACT] = q.contact; a[o + ZERO] = q.zero_t; a[o + DEHORS] = 1.0 if q.tenu_dehors else 0.0; a[o + CRIE] = q.crie
 		var r := s.regard_de(q)

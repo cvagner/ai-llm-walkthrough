@@ -603,6 +603,15 @@ static func trajet_dribble(u: float) -> float:
 	var c := (u - DRIB_SOL) / (1.0 - DRIB_SOL)
 	return 1.0 - c * (1.35 - 0.35 * c)
 
+## Le gardien lève les bras quand l'adversaire peut tirer. But encaissé, ballon à son équipe ou jeu arrêté : il les laisse retomber.
+## Avant un jet adverse, il se remet en garde juste avant le coup de sifflet.
+func _garde_voulue(k: Joueur) -> float:
+	var pres := smoothstep(20.0, 14.0, d2(b.x - k.x, b.z - k.z))
+	match phase:
+		Phase.JEU: return 0.0 if b.kind != K_TIR and (poss == k.team or b.etat == B_TENU and p[b.porteur].team == k.team) else pres
+		Phase.ARRET: return 0.0 if rs.team == k.team or rs.type == "eng" or not proces.is_empty() else pres * smoothstep(rs.wait - 1.5, rs.wait - 0.9, rs.t)
+	return 0.0
+
 ## Cibles des mains selon l'action ; la vue y amène les mains du personnage.
 func poser_mains(q: Joueur, tenu: bool) -> void:
 	var gauche := Vector3(0.12, 0.95, -0.26)
@@ -615,10 +624,11 @@ func poser_mains(q: Joueur, tenu: bool) -> void:
 	if q.role == 0 and not q.arbitre:
 		var o := clampf((DL - absf(q.x) - 1.6) / 0.8, 0.0, 1.0)
 		# garde : coudes à hauteur de poitrine, avant-bras levés, mains à hauteur de tête, un peu devant ; sorti, il se grandit
-		var pret := smoothstep(20.0, 14.0, d2(b.x - q.x, b.z - q.z)) # ballon loin : les bras se reposent
+		var voulue := _garde_voulue(q)
+		q.veille += (voulue - q.veille) * (1.0 - exp(-DT * (8.0 if voulue > q.veille else 3.5))) # il se met vite en garde, et la quitte sans hâte
 		var vif := 0.025 * sin(t * 2.3 + q.id)
-		var m := Vector3(0.24, 1.04, 0.30).lerp(Vector3(0.28, 1.70 + 0.22 * o + vif, 0.50 + 0.12 * o), pret)
-		gauche = Vector3(m.x, m.y, -m.z); droite = Vector3(m.x, m.y - 2.0 * vif * pret, m.z); taux = 9.0
+		var m := Vector3(0.12, 0.95, 0.26).lerp(Vector3(0.28, 1.70 + 0.22 * o + vif, 0.50 + 0.12 * o), q.veille)
+		gauche = Vector3(m.x, m.y, -m.z); droite = Vector3(m.x, m.y - 2.0 * vif * q.veille, m.z); taux = 9.0
 	elif q.stance > 0:
 		var od := 1.0 if q.id & 1 else -1.0
 		if q.stance == 3: # bloc : le dos fait barrage (règle 8.1c) ; les mains restent devant lui, prêtes à recevoir

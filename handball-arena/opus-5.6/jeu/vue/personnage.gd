@@ -286,9 +286,10 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 	var des := Desequilibre.etat(f, g, o, a, lerp_angle(f[o + I.CAP], g[o + I.CAP], a)) if plat.is_empty() or act == Joueur.CHUTE else null # déjà couché par son tir : rien à ajouter
 	var sg := -1.0 if lefty else 1.0 # +1 : bras droit fort
 	var kv := 1.0 - exp(-dt * 16.0)
-	w_bras += ((1.0 if g[o + I.BRAS] > 0.5 else 0.0) - w_bras) * kv
+	if gardien: w_bras += (g[o + I.BRAS] - w_bras) * (kv if g[o + I.BRAS] > w_bras else 1.0 - exp(-dt * 5.0)) # les bras retombent sans hâte
+	else: w_bras += ((1.0 if g[o + I.BRAS] > 0.5 else 0.0) - w_bras) * kv
 	w_air += ((1.0 if air and not (gardien and g[o + I.P_T] > 0.0) else 0.0) - w_air) * kv # le gardien qui pare a sa propre pose en l'air
-	w_garde += ((1.0 if post > 0 or gardien else 0.0) * (1.0 - w_air) - w_garde) * (1.0 - exp(-dt * 7.0))
+	w_garde += ((1.0 if post > 0 else g[o + I.VEILLE] if gardien else 0.0) * (1.0 - w_air) - w_garde) * (1.0 - exp(-dt * 7.0))
 	# buste : armé (torsion vers le bras fort), lâcher, contre, parade
 	var vise := Vector3.ZERO
 	var penche := 0.0
