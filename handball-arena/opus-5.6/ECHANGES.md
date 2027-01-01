@@ -1264,3 +1264,120 @@ Autre défaut trouvé par les tests, déjà présent avant : un tireur bousculé
 Vidéo : `livraison/videos/gardien-et-arbitre-apres-but.mp4` (vue du match avec une personne aux commandes, puis le gardien et l'arbitre de près).
 
 Suite de tests : 358 réussis sur 358, dont les nouveaux contrôles du gardien au repos, des gestes et des jambes des arbitres. Non vérifié : sur un vrai téléphone, et en ligne entre deux appareils (les deux doivent recharger la page pour avoir la même version).
+
+## Feintes de passe et de tir
+
+> commite. Puis j'aimerais voir des feintes de passes (2 à 3 par match) ou des feintes de tir en suspension sur un tir à 6m d'ailier (2 à 3 par match) et plus fréquement lors de penalties (en moyenne 2 feintes de tir dans ce cas).
+
+**Réponse :** les trois feintes sont en place. Un « match » vaut 4 minutes de jeu, comme pour les duels au tir.
+
+| Feinte | Fréquence mesurée |
+|---|---|
+| De passe | 2,4 par match |
+| De tir à l'aile, en suspension | 2,2 par match |
+| De tir sur un jet de 7 m | 1,98 par jet (une, deux ou trois) |
+
+Mesures sur 72 matchs automatiques, et sur 928 jets à l'entraînement pour les 7 m.
+
+- **Le geste** : c'est le vrai tir, ou la vraie passe, qui part, s'arrête juste avant le lâcher et revient. Bras, buste et ballon bougent donc ensemble. Au jet de 7 m, le geste va plus loin encore : voir « Feintes franches au jet de 7 m ».
+- **Le gardien** : il s'y laisse prendre parfois, et part du mauvais côté ; sinon il sursaute, ou ne bouge pas. Pris, il encaisse presque toujours. En tout, le 7 m reste réussi 8 fois sur 10, et le nombre de buts par match ne change pas (11,5 contre 11,8).
+- **Les défenseurs** : sur une passe feintée, le vis-à-vis suit le ballon qui ne part pas. Le porteur attaque l'intervalle libéré ou joue de l'autre côté.
+
+Pour une personne, aucun nouveau bouton :
+
+| Feinte | Clavier et manette | Au doigt |
+|---|---|---|
+| Jet de 7 m | tenir TIR : il feinte ; relâcher : il tire | pareil |
+| Tir d'ailier | TIR ou DUEL de nouveau pendant le saut | pareil |
+| Passe | PASSE et DUEL ensemble | glisser vers un partenaire, puis revenir avant de relâcher |
+
+Pour la passe, les deux touches n'ont pas à tomber en même temps : l'une peut suivre l'autre de 0,12 s, dans n'importe quel ordre.
+
+Elles se travaillent à l'entraînement, ligne « Feintes ». Le joueur que tu diriges ne feinte pas une passe de lui-même ; au tir à l'aile, cela peut lui arriver.
+
+**Défaut trouvé en filmant, déjà présent avant** : un jet de 7 m pouvait se tirer sur un but vide. Quand le tir précédent rebondissait loin, le gardien allait chercher le ballon jusqu'à l'autre bout du terrain et l'arbitre sifflait sans l'attendre. Un autre joueur y va maintenant, et l'arbitre attend que le gardien soit dans son but.
+
+## Feintes franches au jet de 7 m
+
+> Au penalty, les feintes doivent être franches. Ex : https://www.facebook.com/Handdaymedias/videos/-la-joli-feinte-r%C3%A9ussie-sur-7-m%C3%A8tres-par-la-tireuse-alsacienne-lors-du-match-pir/1667540591648010/
+
+**Réponse :** c'est refait d'après cette vidéo, regardée image par image. Ma première version s'arrêtait juste avant le lâcher et n'engageait que le bras et le buste : trop timide.
+
+| | Avant | Sur la vidéo | Maintenant |
+|---|---|---|---|
+| Bras | s'arrête avant le lâcher | va au bout | va au bout |
+| Ballon | reste en l'air | descend aux genoux, à deux mains | descend à 60 cm du sol, à deux mains |
+| Corps | buste à peine penché | plié sur la jambe avant, jambe arrière levée | pareil, 48° d'inclinaison au moins |
+| Arrêt, ballon en bas | 0,05 s | environ 0,25 s | de 0,07 à 0,27 s |
+| Retour | le geste à l'envers | le bras se réarme par l'arrière | le bras se réarme par l'arrière |
+
+- **Impossible à deviner** : jusqu'au lâcher, la feinte et le vrai tir sont le même geste. Le tir accompagne aussi le ballon avec tout le corps.
+- **Le gardien** : quand il s'y laisse prendre, il finit souvent au sol en grand écart et le ballon passe au-dessus de lui. S'il ne bouge pas, il lit mieux le tir suivant.
+- **Les règles** : le pied avant ne bouge pas, et le ballon part 2,7 s au plus tard après le coup de sifflet (la règle 14.4 en donne 3). Plus il prévoit de feintes, plus tôt il arme.
+- **L'équilibre** : 1,98 feinte par jet et 81 % de réussite, comme avant.
+
+Aux commandes, rien ne change : tenir TIR pour feinter, relâcher pour tirer. Si le ballon est en bas quand on relâche, il faut le temps de réarmer le bras : environ une demi-seconde.
+
+**Défaut trouvé au passage** : sur tous les tirs en appui, le pied avant flottait jusqu'à 10 cm au-dessus du sol, faute de jambe assez longue. Le bassin descend maintenant ce qu'il faut.
+
+Vidéo : `livraison/videos/feintes.mp4` (le jet de 7 m vu comme en match puis au ralenti, le tir d'ailier, la passe ; une personne simulée aux commandes).
+
+## Mouvements plus naturels
+
+> Dans un sous-agent, vérifie les mouvements et travaille les pour qu'ils soient plus naturels.
+
+**Réponse :** le sous-agent a mesuré les mouvements sur six matchs, dont trois avec une personne simulée aux commandes, puis corrigé cinq défauts. Chacun a maintenant son test, qui échoue sur l'ancienne version.
+
+| Défaut | Avant | Après |
+|---|---|---|
+| Pieds qui glissent au sol, sur le côté | 65 % des appuis | 16 % |
+| … en sprint | 43 % | 2 % |
+| Coudes qui sautent d'une position à l'autre (à-coups de plus de 10 cm) | 7 202 | 791 |
+| Corps raide : inclinaison au départ | 2,2° | 6,9° |
+| … en virage | 0,1° | 4,5° |
+| Retombée de saut : les genoux plient | bassin 11 cm plus bas | 17 cm |
+| Joueurs figés à l'attente : mouvement du bassin en 3 s | 1 cm | 10 cm |
+
+Un pied posé ne bouge plus, l'autre va se poser là où il le faut. Le coude suit son chemin au lieu d'être choisi par essais. À l'arrêt, chacun passe d'une jambe sur l'autre et respire, à son propre rythme.
+
+Le calcul des personnages coûte un peu plus : 1,2 ms par image au lieu de 0,9 sur cet ordinateur. En « Très légère », le calage des pieds est coupé pour épargner les téléphones modestes.
+
+**Ce qui reste imparfait** : pendant une passe, un duel ou un tir, le coude change encore parfois de côté d'un coup ; après un tir en appui, les deux pieds glissent ensemble pour revenir.
+
+Vidéo : `livraison/videos/mouvements-avant-apres.mp4` (avant en haut, après en bas).
+
+## Courses au sol à l'annonce
+
+> Dans un sous agent supplémentaire, ajoute une option désactivable pour montrer de manière temporaire au sol les mouvements d'une annonce. Je pense à un arc de cercle jaune pour la course théorique d'un croisé annoncé par exemple.
+
+**Réponse :** quand le demi-centre annonce un enclenchement, la course de chaque joueur qui touchera le ballon se dessine en jaune, dans son sens, avec une flèche au bout. Chaque trait s'efface quand sa course est finie, et au plus tard après 8 secondes.
+
+- **Réglage** : « Courses au sol », Avec ou Sans, à l'accueil et en pause ; « Courses annoncées » dans les Réglages au doigt. Avec au départ.
+- **Pour qui** : seulement les annonces de ton équipe, pour ne pas dévoiler le jeu adverse. À deux face à face sur le même écran, rien n'est montré. En match automatique et à l'entraînement, tout l'est.
+- **Fidélité** : les joueurs courent à 13 cm de leur trait en moyenne. Le bout de la flèche est moins sûr (23 cm une fois sur deux, 1,2 m neuf fois sur dix), car le ballon part plus tôt quand un défenseur presse.
+- **Le match ne change pas** : même graine, même match avec et sans l'option.
+
+Vidéo : `livraison/videos/courses-au-sol.mp4` (un croisé, une rentrée d'ailier et un double croisé demandés par une personne simulée).
+
+## Expressions des visages
+
+> Dans un autre sous agent, améliore les expressions de visages.
+
+**Réponse :** les visages étaient figés. Les dix têtes avaient pourtant un squelette complet (yeux, paupières, mâchoire, lèvres, sourcils, joues) que rien n'animait. Il sert maintenant, sans aucune ressource de plus à télécharger.
+
+- **Tout le temps** : clignements propres à chacun, yeux qui vont vers le ballon avant la tête, bouche entrouverte après une course.
+- **Dans l'action** : effort au tir et au contact, douleur sur une chute, gardien concentré, bouche ouverte du demi-centre qui annonce.
+- **Après un but ou un arrêt** : joie ou déception, selon le camp.
+- **L'arbitre** : il gonfle les joues quand il siffle et prend un air sévère quand il sanctionne.
+
+Ces expressions se voient surtout dans les ralentis et les sanctions : pendant le jeu, une tête de face ne fait qu'une vingtaine de pixels de haut. Rien n'est calculé de loin, ni en « Très légère ». Le public et les remplaçants gardent un visage figé.
+
+Vidéo : `livraison/videos/visages.mp4` (de près, avec une caméra de contrôle).
+
+## Défauts trouvés en réunissant ces travaux
+
+- **Tour complet sur soi-même** : un ailier parti en contre-attaque se tournait vers le ballon, puis finissait le tour au lieu de revenir. Il revient maintenant par où il est venu (un cas restant sur 24 matchs automatiques, contre trois).
+- **Duel au tir absent** : avec les feintes, deux matchs sur 48 n'en avaient plus aucun. Quand il tarde vraiment, n'importe quel tir au sol de près suffit maintenant : il en manque un sur 72 matchs, pour 1,6 en moyenne.
+- **Tests faussés par une manette** : Godot lit les manettes même sans fenêtre. Une manette utilisée à côté, dans le navigateur, faisait échouer neuf tests. Le lanceur ignore maintenant celles de l'ordinateur.
+
+Suite de tests : 421 réussis sur 421. Non vérifié : sur un vrai téléphone, et en ligne entre deux appareils (les deux doivent recharger la page pour avoir la même version).

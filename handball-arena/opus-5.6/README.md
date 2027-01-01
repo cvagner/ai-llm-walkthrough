@@ -33,9 +33,17 @@ On joue seul, ou à deux sur le même écran (face à face ou dans la même équ
 
 **Duel au tir** : de temps en temps, sur un tir à 6 m, la vue passe dans les yeux du tireur, au ralenti. Tenir une direction, ou une diagonale pour un coin. À deux face à face, le second joueur tient la direction où le gardien plonge. Se règle à l'accueil et se travaille dans le menu Entraînement.
 
+**Feintes** : les joueurs dirigés par l'ordinateur feintent une passe ou un tir à l'aile deux à trois fois par match de 4 minutes, et deux fois en moyenne sur un jet de 7 m. Pour feinter soi-même :
+
+- **Jet de 7 m** : tenir TIR, le tireur feinte à fond, ballon jusqu'aux genoux ; relâcher, il réarme et tire.
+- **Tir d'ailier** : appuyer de nouveau sur TIR, ou sur DUEL, pendant le saut.
+- **Passe** : PASSE et DUEL ensemble, le ballon reste dans la main. Au doigt : glisser vers un partenaire, puis revenir avant de relâcher.
+
 **Bloc du pivot** : garder le ballon et avancer vers le défenseur, le pivot vient se coller à lui. Partir alors du côté du pivot : le défenseur bute dans son dos. Si un autre défenseur ferme, passer au pivot.
 
 **Enclenchements** : de temps en temps, le demi-centre lève le bras et annonce « Croisé », « Double croisé », « Yago », « Espagnole », « Croisé ailier », « Ailier, rentre » ou « Arrière, rentre ». Les partenaires partent. L'anneau jaune montre à qui donner le ballon : PASSE l'envoie à ce joueur. Pour jouer autre chose, pousser franchement vers un autre partenaire, ou tirer. On peut aussi en demander un avec la touche de combinaison (M, Y à la manette, COMBI au doigt). Ils se travaillent un par un dans le menu Entraînement.
+
+**Courses au sol** : à l'annonce, les courses prévues de son équipe se dessinent en jaune sur le terrain, avec une flèche au bout, puis s'effacent. Le réglage « Courses au sol » (accueil et pause ; « Courses annoncées » dans les Réglages au doigt) les coupe. Elles ne sont jamais montrées pour l'adversaire, ni à deux face à face sur le même écran.
 
 **Contre-attaque** : après une récupération, l'ailier opposé file dans son couloir et le pivot se place au centre en relais. PASSE sans direction lance l'ailier s'il est joignable, sinon le pivot.
 
@@ -160,8 +168,8 @@ La simulation n'accède ni à l'écran, ni au clavier, ni au réseau : elle lit 
 
 | Dossier | Contenu |
 |---|---|
-| `jeu/sim/` | Simulation : règles, ballon, tactique, gestes de tir (`gestes.gd`), duels décrits appui par appui (`duels.gd`), enclenchements (`combinaisons.gd`), jeu sans ballon (`appels.gd`), contre-attaques (`contre_attaque.gd`), changements de rythme (`rythme.gd`), contacts et chutes (`chocs.gd`), parades du gardien (`parades.gd`) et duel au tir (`duel_tir.gd`). Pas fixe de 1/60 s, sans lien avec l'affichage ; une même graine redonne le même match. |
-| `jeu/vue/` | Personnages, salle, public (`public.gd`), humeur de la salle (`ambiance.gd`), passages de la caméra sur le public (`realisation.gd`), ralenti des fautes (`ralenti_faute.gd`), joueur bousculé (`desequilibre.gd`), sons (`son.gd`) et matériaux. Ceux de l'image « Très légère » sont dans `leger/`, mis en place par `allege.gd`. |
+| `jeu/sim/` | Simulation : règles, ballon, tactique, gestes de tir (`gestes.gd`), duels décrits appui par appui (`duels.gd`), enclenchements (`combinaisons.gd`), jeu sans ballon (`appels.gd`), contre-attaques (`contre_attaque.gd`), changements de rythme (`rythme.gd`), feintes de tir et de passe (`feintes.gd`), contacts et chutes (`chocs.gd`), parades du gardien (`parades.gd`) et duel au tir (`duel_tir.gd`). Pas fixe de 1/60 s, sans lien avec l'affichage ; une même graine redonne le même match. |
+| `jeu/vue/` | Personnages, salle, public (`public.gd`), humeur de la salle (`ambiance.gd`), passages de la caméra sur le public (`realisation.gd`), ralenti des fautes (`ralenti_faute.gd`), joueur bousculé (`desequilibre.gd`), appuis au sol (`appuis.gd`), poids du corps (`posture.gd`), expressions (`visage.gd`), courses dessinées au sol (`traces.gd`), sons (`son.gd`) et matériaux. Ceux de l'image « Très légère » sont dans `leger/`, mis en place par `allege.gd`. |
 | `jeu/jeu.gd`, `affichage.gd`, `entrees.gd` | Boucle de jeu, caméras et ralentis ; score et menus ; clavier, souris et manettes. |
 | `jeu/tactile.gd`, `menu_tactile.gd` | Commandes et menus pour les doigts. |
 | `jeu/ligne/` | Match à deux appareils : échange des commandes pas par pas (`partie.gd`), codes d'invitation (`code_partie.gd`), connexion WebRTC (`liaison.gd`), fenêtre des codes (`salon.gd`), connexion dégradée pour les essais (`fil_lent.gd`, avec `?retard=30,25,2` dans l'adresse : ms, irrégularité, % de pertes). |
