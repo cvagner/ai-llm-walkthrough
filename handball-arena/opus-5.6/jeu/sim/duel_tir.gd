@@ -23,7 +23,7 @@ static func propose(s: Simulation, q: Joueur, c: Commande) -> bool:
 		s.vs_plan[n] = l
 	var k := s.p[(1 - q.team) * 7]
 	var prevus: Array = s.vs_plan[n]
-	if prevus.is_empty() or s.clock < prevus[0] or s.clock < s.vs_fin + REPOS or not a_six_metres(s, q, clampf((s.clock - prevus[0]) / 40.0, 0.0, 1.0), clampf((s.clock - prevus[0] - 40.0) / 50.0, 0.0, 1.0) if s.vs_fin < n * TRANCHE else 0.0) or k.off or k.act != 0:
+	if prevus.is_empty() or s.clock < prevus[0] or s.clock < s.vs_fin + REPOS or not a_six_metres(s, q, clampf((s.clock - prevus[0]) / 40.0, 0.0, 1.0), clampf((s.clock - prevus[0] - 40.0) / 50.0, 0.0, 2.0) if s.vs_fin < n * TRANCHE else 0.0) or k.off or k.act != 0:
 		return false
 	prevus.remove_at(0); s.vs_fin = s.clock
 	ouvrir(s, q, s.commandes.find(c))
@@ -32,7 +32,7 @@ static func propose(s: Simulation, q: Joueur, c: Commande) -> bool:
 	return true
 
 ## Au sol, à moins de 8 m et sans défenseur entre lui et le but. attente : de 0 à 1, un duel qui tarde à venir se contente d'un peu moins de place, et de 8,6 m.
-## encore : de 0 à 1, toujours aucun duel depuis le début de la tranche ; 9 m et un défenseur tout proche suffisent alors, pour qu'il y en ait un.
+## encore : de 0 à 2, toujours aucun duel ; 9 m et un défenseur tout proche suffisent alors, puis n'importe quel tir au sol de près, pour qu'il y en ait un.
 static func a_six_metres(s: Simulation, q: Joueur, attente := 0.0, encore := 0.0) -> bool:
 	var d: float = s.dir[q.team]
 	if q.y > 0.02 or absf(q.z) > 4.6 + 0.8 * encore or Terrain.zone_dist(Regles.DL - d * q.x, q.z) > 8.0 + 0.6 * attente + 0.4 * encore:
