@@ -50,6 +50,7 @@ var faute_vue := -1.0     ## instant de la dernière faute revue au ralenti (Ral
 enum { TRES_LEGERE, LEGERE, NORMALE, ELEVEE }
 const QUALITES := ["Très légère", "Légère", "Normale", "Élevée"]
 var qualite := LEGERE
+static var reglages := "user://reglages.cfg" ## choix gardés d'un lancement à l'autre ; dans un navigateur, sur l'appareil
 var allege := Allege.new() ## matériaux de l'image très légère
 var _baisse := 0           ## 0 : l'image n'a pas encore baissé d'elle-même, 1 : elle a baissé, 2 : baisse refusée dans les réglages, elle ne se répète plus
 var _descente := 0.0       ## secondes laissées au jeu pour s'arrêter avant de passer à l'image très légère
@@ -589,9 +590,11 @@ func cadrer(pos: Vector3, but: Vector3, fov: float) -> void:
 	cam.look_at(but, Vector3.UP)
 
 # ---------- qualité : très légère, légère, normale, élevée ; baisse d'elle-même si l'image ralentit
-## Un téléphone commence par l'image la plus fluide, quelle que soit sa puissance ; on la remonte dans les réglages.
+## Le niveau choisi la dernière fois dans les réglages. Sinon, un téléphone commence par l'image la plus fluide, quelle que soit sa puissance.
 static func qualite_de_depart(telephone: bool) -> int:
-	return TRES_LEGERE if telephone else NORMALE
+	var f := ConfigFile.new(); f.load(reglages)
+	var n := QUALITES.find(f.get_value("image", "niveau", ""))
+	return n if n >= 0 else TRES_LEGERE if telephone else NORMALE
 func _regler_qualite(n: int) -> void:
 	qualite = n
 	var v := get_viewport(); var tres := n == TRES_LEGERE
@@ -611,6 +614,7 @@ func choisir_qualite(n: int) -> void:
 	if _baisse == 1 and n > qualite: _baisse = 2
 	_descente = 0.0
 	_regler_qualite(n)
+	var f := ConfigFile.new(); f.load(reglages); f.set_value("image", "niveau", QUALITES[n]); f.save(reglages) # une baisse automatique, elle, ne se retient pas
 
 ## Mesure par tranches de 180 images de jeu, ou de 4 s sur un appareil très lent ; deux tranches lentes de suite, hors lancement, font baisser la qualité.
 func _surveiller(dt: float) -> void:

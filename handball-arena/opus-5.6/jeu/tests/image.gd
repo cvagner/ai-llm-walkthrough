@@ -1,6 +1,7 @@
 extends Node
 ## Niveaux d'image : choix dans les réglages, passage à « Très légère » et retour, baisse automatique, aucune influence sur le match. godot --headless tests/image.tscn
 const I = preload("res://vue/instantane.gd")
+const JEU := preload("res://jeu.gd")
 const DT := 1.0 / 60.0
 var jeu: Node3D
 var ko := 0
@@ -18,15 +19,30 @@ func fermer() -> void:
 
 func _ready() -> void:
 	Engine.max_fps = 0
+	JEU.reglages = "user://essai-image.cfg"; _oublier() # ni lire ni changer les réglages de la personne qui joue sur cet ordinateur
 	ouvrir()
 	await _reglages()
 	_retour()
 	_leger()
 	_baisse()
 	await fermer()
+	await _garde()
+	_oublier()
 	await _match()
 	await get_tree().create_timer(0.3).timeout # le mixeur rend ses flux un peu après l'arrêt
 	get_tree().quit(1 if ko else 0)
+
+func _oublier() -> void:
+	if FileAccess.file_exists(JEU.reglages): DirAccess.remove_absolute(ProjectSettings.globalize_path(JEU.reglages))
+## Le choix fait à la main se retrouve au lancement suivant ; ni une baisse automatique ni un fichier abîmé ne le changent.
+func _garde() -> void:
+	var suite := []
+	ouvrir(); jeu.tactile.actif = true; jeu.choisir_qualite(jeu.ELEVEE); jeu._regler_qualite(jeu.LEGERE); await fermer()
+	ouvrir(); suite.append(jeu.qualite); suite.append(JEU.qualite_de_depart(true)); await fermer()
+	for texte in ["[image]\nniveau=\"Inconnue\"\n", "[image]\nniveau=7\n", "pas un fichier de réglages"]:
+		var f := FileAccess.open(JEU.reglages, FileAccess.WRITE); f.store_string(texte); f.close()
+		suite.append(JEU.qualite_de_depart(true))
+	noter("le niveau choisi est gardé au lancement suivant", suite == [JEU.ELEVEE, JEU.ELEVEE, JEU.TRES_LEGERE, JEU.TRES_LEGERE, JEU.TRES_LEGERE], str(suite))
 
 ## Écrans de téléphone, en pixels : Pixel 4a, 16:9 et 20:9.
 func _reglages() -> void:
