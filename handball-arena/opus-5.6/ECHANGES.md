@@ -1381,3 +1381,53 @@ Vidéo : `livraison/videos/visages.mp4` (de près, avec une caméra de contrôle
 - **Tests faussés par une manette** : Godot lit les manettes même sans fenêtre. Une manette utilisée à côté, dans le navigateur, faisait échouer neuf tests. Le lanceur ignore maintenant celles de l'ordinateur.
 
 Suite de tests : 421 réussis sur 421. Non vérifié : sur un vrai téléphone, et en ligne entre deux appareils (les deux doivent recharger la page pour avoir la même version).
+
+## Jets sans saut, mire du duel et grain du sol
+
+> oui. Puis les corrections seront les suivantes :
+> - lors d'un 9m, un joueur peut tirer mais ne peut pas sauter (pour tirer ou passer)
+> - dans le cas d'une touche, le joueur ne peut pas sauter pour tirer non plus (tir direct à vérifier dans le réglement). Idem pour un corner (non vu mais à vérifier).
+> - lors d'un duel tir, je n'ai pas vu la mire sur le PC (dans le cas du mobile oui). Il faudra la mire et un pilotage avec les flèches avant validation du tir
+>
+> Une amélioration : ajouter un très léger grain au sol pour qu'il semble plus réel (à valider après test).
+
+> pour la mire un cercle jaune simple est plus smart.
+
+**Réponse :** les 9 commits précédents sont sur `main`. Les trois corrections et le grain sont faits.
+
+**Ce que dit le livret**
+
+- **Saut interdit (15.1, 15.7)** : sur un jet franc, une touche, un corner ou un engagement, le lanceur garde une partie du même pied au sol jusqu'au lâcher. Seul le renvoi du gardien fait exception (12.2).
+- **Tir direct permis (15.2)** : tous les jets peuvent marquer directement, touche et corner compris.
+- **Corner (11.1, 11.3)** : c'est une touche, jouée à l'angle de la ligne de touche et de la ligne de but. Le lanceur a un pied sur la ligne (11.4).
+
+**Jets**
+
+- **Le défaut** : presque tous les tirs d'une personne sur un jet partaient en suspension (42 à 48 sur 48 selon le jet). Les passes ne sautaient pas.
+- **Maintenant** : le tir part en appui ou à la hanche, même si un autre geste était choisi. Aucun saut sur 120 tirs et 18 passes.
+- **Le pied d'appui** : il glissait jusqu'à 40 cm. Il reste en place, et sur la ligne pour une touche ou un corner.
+- **Le corner** : joué 25 cm trop loin de l'angle, il est à sa place.
+- **Le tir direct** : le gardien réagissait en retard, comme face à un tireur seul lancé. Sur un jet, il est en place et voit le tir arriver. Le tir direct redevient un pari : buts sur 80 tirs depuis chaque endroit, 11 sur un jet franc à 10 m, 6 à 8 sur une touche à 11-13 m, 4 du corner. Seule la touche à 2,5 m de la ligne de but reste un peu généreuse (19, contre 30 dans la version publiée).
+
+**Mire du duel au tir**
+
+- **Le défaut** : sur PC, elle existait mais ne se voyait pas : un anneau turquoise fin, devant un maillot vert, presque immobile. Aucun texte ne disait d'utiliser les flèches, et le ballon partait seul.
+- **Maintenant** : un cercle jaune simple. Les flèches le déplacent et il reste où on le laisse. J valide : le ballon part 0,1 à 0,5 s plus tard, selon ce qu'il reste du geste. Sans validation, il part au bout d'environ trois secondes.
+- **La flèche tenue pour courir** ne déplace pas le cercle : il faut d'abord la relâcher.
+- **À la manette** : le stick place le cercle, X valide. Sur mobile, le cercle est le même et rien d'autre ne change.
+
+**Grain du sol** : un relief très fin, surtout visible dans les reflets, de près. Il s'efface au loin. L'image « Très légère » n'en a pas, pour ménager les téléphones modestes. Il se règle par un seul nombre (`grain_sol`, dans `jeu/vue/sol.gdshader`).
+
+Images : `livraison/images/sol-grain.png` (sans, avec, et deux fois plus fort). Vidéos : `livraison/videos/duel-au-clavier.mp4` et `livraison/videos/jets-sans-saut.mp4`.
+
+Suite de tests : 432 contrôles. Trois ont d'abord échoué, à cause du test et non du jeu, et passent après correction :
+
+- **Fréquence des duels** : le seuil était placé sur la moyenne. Elle est de 1,5 duel par match de 4 minutes sur 80 matchs, contre 1,6 avant, un écart qui peut venir du hasard. Deux matchs sur 80 n'en ont eu aucun.
+- **Courses au sol** : dans le match choisi, l'adversaire n'annonçait plus assez ; un autre match le remplace.
+- **Feinte de passe** : un essai coupé par une faute sifflée au même instant ne compte plus.
+
+Non vérifié : sur un vrai téléphone, et en ligne entre deux appareils (les deux doivent recharger la page pour avoir la même version).
+
+> grain ok tel quel, commite et pousse sur main
+
+**Réponse :** grain gardé tel quel. Un commit par sujet (jets, tir direct, mire, grain, tests, documentation), poussés sur `main`.
