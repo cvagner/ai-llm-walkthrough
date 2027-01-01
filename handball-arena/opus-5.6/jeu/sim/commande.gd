@@ -17,6 +17,7 @@ var geste := -1        ## -1 : choisi selon la situation
 # impulsions, remises à zéro par la simulation
 var passe := false     ## en défense : contrer
 var feinte := false    ## duel ; en défense : changer de défenseur
+var duel_t := 0.0      ## temps pendant lequel PASSE, pressée juste après DUEL, fait encore une passe feintée (s)
 var kungfu := false
 var changer := false
 var contre := false
@@ -35,7 +36,7 @@ var vu := -1           ## dernier porteur adverse suivi par l'aide
 
 ## Gestes demandés pendant un arrêt de jeu : oubliés, sinon ils partiraient tout seuls à la reprise. Temps mort, système et combinaison restent demandés.
 func oublier_gestes() -> void:
-	passe = false; contre = false; feinte = false; kungfu = false; vers_x = 0.0; vers_z = 0.0
+	passe = false; contre = false; feinte = false; kungfu = false; vers_x = 0.0; vers_z = 0.0; duel_t = 0.0
 func vider() -> void:
 	passe = false; feinte = false; kungfu = false; changer = false; contre = false; systeme = false; temps_mort = false; combi = false; combinaison = -1; vers_x = 0.0; vers_z = 0.0
 ## Direction de la passe ou du duel demandé.

@@ -236,7 +236,7 @@ func quitter() -> void:
 func entrainer(kind: String, a: int, vi := 0) -> void:
 	_asseoir(true)
 	s.preparer_duels(false, 0); s.entrainer(kind, a, vi)
-	_lancer(2 if kind in ["combo", "appel"] else 1)
+	_lancer(2 if kind in ["combo", "appel", "feinte"] else 1)
 func _lancer(v: int) -> void:
 	film.clear(); but_a = -1; faute_vue = -1.0; rejeu = {}; acc = 0.0; vue = v; pause = false; real.oublier()
 	avant = I.prendre(s); apres = avant

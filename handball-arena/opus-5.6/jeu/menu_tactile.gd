@@ -3,7 +3,8 @@ class_name MenuTactile
 
 const AIDE := [["Pouce gauche", "Se déplacer. Le stick apparaît là où le pouce se pose."],
 	["TIR", "Garder appuyé pour armer, relâcher pour tirer. Glisser vers un coin pour viser ; sinon, le coin le plus ouvert est choisi."],
-	["PASSE", "Appuyer, glisser vers un coéquipier, relâcher : l'anneau jaune montre qui recevra. Sans glisser, la passe suit le stick."],
+	["PASSE", "Appuyer, glisser vers un coéquipier, relâcher : l'anneau jaune montre qui recevra. Sans glisser, la passe suit le stick. Glisser puis revenir avant de relâcher : passe feintée."],
+	["Feinte de tir", "Jet de 7 m : garder TIR appuyé, le tireur feinte ; relâcher, il tire. À l'aile : toucher TIR de nouveau pendant le saut."],
 	["DUEL", "Appuyer et glisser du côté où passer. Vers l'arrière, ou sans direction : roulette."],
 	["COMBI", "Lance une combinaison choisie selon le porteur du ballon."],
 	["En défense", "CONTACT : garder appuyé pour monter au contact. CONTRE : sauter au contre. JOUEUR : changer de défenseur. SYSTÈME : changer de défense."],
@@ -99,6 +100,7 @@ static func construire(ui: Affichage, type: String) -> Control:
 			for i in Combinaisons.LISTE.size():
 				for j in Combinaisons.LISTE[i].v.size(): combis.append(["%s : %s" % [Combinaisons.LISTE[i].n, Combinaisons.LISTE[i].v[j].n], "combo", i, j])
 			for g in [["Tirs", range(Gestes.TIRS.size()).map(func(i): return [Gestes.TIRS[i].nom, "tir", i, 0])], ["Duels", range(Duels.PIVOT).map(func(i): return [Duels.LISTE[i].nom, "duel", i, 0])],
+				["Feintes", [["De passe", "feinte", 0, 0], ["De tir, à l'aile", "tir", Gestes.AILIER, 0], ["De tir, sur un jet de 7 m", "tir", Gestes.SEPT_M, 0]]],
 				["Duel au tir", [["Choisir son coin pendant l'envol", "face", 0, 0]]], ["Combinaisons", combis], ["Sans ballon", range(1, Appels.NOMS.size()).map(func(i): return [Appels.NOMS[i], "appel", i, 0])]]:
 				v.add_child(ui._texte(g[0], 26, ui.demi, Affichage.CLAIR))
 				var f := HFlowContainer.new()

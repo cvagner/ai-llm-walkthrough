@@ -40,6 +40,21 @@ var rebond := false    ## passe à rebond : le ballon touche le sol avant le rec
 var pdx := 0.0
 var pdz := 0.0
 var kf := false
+# feinte de tir ou de passe (Feintes)
+var fe_n := 0        ## feintes qu'il lui reste à faire avant de lâcher le ballon
+var fe_t := 0.0      ## temps écoulé dans celle en cours
+var fe_v := 1.0      ## sa vitesse : plus vive quand il reste peu de temps avant de retomber
+var fe_de := 0.0     ## instant du geste d'où elle est partie
+var fe_k := 0.0      ## jet de 7 m : où en est la feinte (Gestes.BOUCLE), 0 : bras armé
+var fe_arret := 0.1  ## et combien de temps il la garde en bas (s)
+var fe_av := 0.0     ## de combien elle a avancé le geste (s) : les jambes, elles, ne feintent pas
+var fe_seul := false ## le geste s'arrête là : rien n'est lâché ensuite
+var fe_vu := false   ## ceux d'en face y ont déjà réagi
+var fe_nb := 0       ## feintes faites pendant ce geste
+var fe_cote := 0.0   ## gardien parti de l'autre côté : coin à viser
+var fe_pris := false ## son vis-à-vis s'y est laissé prendre
+var fe_sens := 0     ## côté de la passe feinte, le long de la défense
+var fe_fini := false ## passe feinte terminée à l'instant : il enchaîne
 # duel (Duels.LISTE) : départ, axe, sens, issue
 var duel := 0
 var du_x := 0.0

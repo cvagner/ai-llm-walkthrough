@@ -648,7 +648,7 @@ func ia_porteur(q: Joueur, e: Equipe, team: int) -> void:
 		return
 	if coup_jete:
 		if rs.type == "7m":
-			if q.ai_t > 0.9:
+			if q.ai_t > Feintes.DEPART[Feintes.nombre(self) - 1]: # plus il a de feintes à faire, plus tôt il arme
 				ia_tirer(q, Gestes.SEPT_M)
 		elif rs.type == "eng": # le ballon part dès le coup de sifflet, vers un arrière
 			if q.ai_t > 0.08:
@@ -684,7 +684,7 @@ func ia_porteur(q: Joueur, e: Equipe, team: int) -> void:
 		return
 	if q.ai_mode == REMONTE and _ailier_revient(q, e, team):
 		return
-	if Rythme.jouer(self, q, e, d, zd) or Appels.lire(self, q, e):
+	if Feintes.jouer(self, q, e, d, zd) or Rythme.jouer(self, q, e, d, zd) or Appels.lire(self, q, e):
 		return
 	var nd := adversaire_proche(q)
 	if Appels.attendre(self, q, e) and nd > (1.1 if e.mvt == Appels.BLOC else 1.35) and (e.mvt == Appels.BLOC and e.mvt_e == 0 or not _engouffrer(q, e, team, d, zd)): # il fixe le temps que le bloc ou la course se mette en place
@@ -1629,16 +1629,21 @@ func _diriger(c: Commande) -> void:
 			commencer_dribble(q)
 	elif q.drib:
 		arreter_dribble(q)
+	if q.act == Joueur.TIR and q.fe_seul: # jet de 7 m : il feinte tant que TIR est tenu
+		c.arme = c.tir; c.charge = minf(1.0, c.charge + DT / 0.8)
+		if not c.tir: Feintes.lacher(self, q, _visee(q, c, q.shot), 0.6 + 0.4 * c.charge)
+	elif (c.tir or c.feinte) and q.act == Joueur.TIR and Feintes.possible_en_l_air(q):
+		Feintes.a_l_aile(q) # TIR ou DUEL, en l'air
 	if c.tir and q.act == 0:
 		if not c.arme:
 			c.arme = true; c.charge = 0.0; arreter_dribble(q)
 		c.charge = minf(1.0, c.charge + DT / 0.8); q.armed = true
-	elif c.arme:
+		if coup_jete and rs.type == "7m" and c.charge > 0.38: Feintes.tenir(self, q, _visee(q, c, Gestes.SEPT_M))
+	elif c.arme and not q.fe_seul:
 		c.arme = false
 		if q.act == 0:
 			var type := Gestes.SEPT_M if coup_jete and rs.type == "7m" else c.geste if c.geste >= 0 else choisir_tir(q)
-			var cote := 1.0 if q.z > 0.4 else -1.0 if q.z < -0.4 else (1.0 if q.lefty else -1.0) * d
-			var vise := viser(q, type) if c.aide and c.vise_auto else Vector2(0.2 + clampf(c.vise_v, 0.0, 1.0) * 1.55, absf(coin(q, 1.0 if -cote * c.vise_h > 0.0 else -1.0)) * -cote * clampf(c.vise_h, -1.0, 1.0))
+			var vise := _visee(q, c, type)
 			if DuelTir.propose(self, q, c):
 				lancer_tir(q, Gestes.SUSPENSION, DuelTir.CENTRE, 0.0, 0.95)
 			elif type == Gestes.PLONGEANT and q.y <= 0.02:
@@ -1646,6 +1651,8 @@ func _diriger(c: Commande) -> void:
 			else:
 				lancer_tir(q, type, vise.x, vise.y, 0.6 + 0.4 * c.charge)
 			tm[c.team].combo = {}; tm[c.team].etape = -1
+	c.duel_t = Feintes.ENSEMBLE if c.feinte else maxf(0.0, c.duel_t - DT)
+	if c.passe and q.act == Joueur.DUEL and c.duel_t > 0.0: q.act = 0; q.at = 0.0 # DUEL juste avant PASSE : le duel n'a pas vraiment commencé
 	if c.passe and q.act == 0:
 		c.arme = false
 		var e := tm[c.team]
@@ -1657,7 +1664,9 @@ func _diriger(c: Commande) -> void:
 		if r != null:
 			arreter_dribble(q)
 			if lancer_passe(q, r): Appels.au_pivot(self, q, r)
-	if c.feinte and libre and q.act == 0:
+	if (c.feinte or c.passe and c.duel_t > 0.0) and q.act == Joueur.PASSE and not q.released and q.fe_n == 0: # PASSE et DUEL ensemble : le ballon reste dans la main
+		Feintes.retenir(q)
+	elif c.feinte and not c.passe and libre and q.act == 0:
 		_duel_demande(q, c, d)
 	if c.kungfu and libre and q.act == 0:
 		var best: Joueur = null
@@ -1675,6 +1684,12 @@ func _diriger(c: Commande) -> void:
 		c.combinaison = int(rnd() * Combinaisons.LISTE.size())
 	if c.combinaison >= 0 and c.combinaison < Combinaisons.LISTE.size() and not coup_jete:
 		lancer_combinaison(c.team, c.combinaison, -1)
+
+## Point du but que vise une personne : (hauteur, écart latéral).
+func _visee(q: Joueur, c: Commande, type: int) -> Vector2:
+	if c.aide and c.vise_auto: return viser(q, type)
+	var d: float = dir[q.team]; var cote := 1.0 if q.z > 0.4 else -1.0 if q.z < -0.4 else (1.0 if q.lefty else -1.0) * d
+	return Vector2(0.2 + clampf(c.vise_v, 0.0, 1.0) * 1.55, absf(coin(q, 1.0 if -cote * c.vise_h > 0.0 else -1.0)) * -cote * clampf(c.vise_h, -1.0, 1.0))
 
 ## Duel demandé aux commandes : pendant l'armé, un schwenker ; vers un côté, le débordement de ce côté ; sinon, une roulette.
 func _duel_demande(q: Joueur, c: Commande, d: float) -> void:
@@ -1753,7 +1768,7 @@ func preparer_entrainement() -> void:
 	entr.reset = 0.0; entr.t = 0.0; entr.fait = false
 	phase = Phase.JEU; auto = true; dir = [1.0, -1.0]; coup_jete = false; poss = 0; passif_t = 0.0; passif = false; rs.type = ""
 	for q in p:
-		q.ctrl = -1; Chocs.oublier(q)
+		q.ctrl = -1; Chocs.oublier(q); Feintes.oublier(q)
 		if q.arbitre:
 			continue
 		q.off = false; q.exclu = 0; q.attend = false; q.assis = false; q.dedans = false; q.retenu = 0.0; q.bute = 0.0; q.act = 0; q.y = 0.0; q.vx = 0.0; q.vy = 0.0; q.vz = 0.0; q.drib = false; q.recv = false; q.sv_on = false; q.contact = 0.0; q.ai_cd = 0.0; q.stance = 0

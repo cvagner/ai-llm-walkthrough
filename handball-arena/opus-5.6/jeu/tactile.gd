@@ -1,6 +1,7 @@
 class_name Tactile extends Control
 ## Commandes tactiles : un stick flottant sous le pouce gauche, quatre boutons sous le pouce droit.
 ## TIR, PASSE et DUEL se font du même geste : appuyer, glisser vers la direction voulue, relâcher. Sans glisser, la direction est celle du stick ; pour un tir, l'aide choisit le coin.
+## Une passe se feinte en revenant au point de départ avant de relâcher.
 ## Les tailles sont en unités de l'affichage : environ 10 par millimètre sur un téléphone.
 
 const STICK := 86.0     ## course du stick
@@ -62,7 +63,7 @@ func _poser(i: int, ou: Vector2) -> void:
 		oublier(); jeu.basculer_pause.call_deferred(); return
 	touche = true
 	if not _dirige(): return
-	var d := {quoi = "", de = ou, a = ou, fait = false, defense = jeu.s.poss != jeu.cmd.team}
+	var d := {quoi = "", de = ou, a = ou, fait = false, loin = Vector2.ZERO, defense = jeu.s.poss != jeu.cmd.team}
 	if jeu.immersif: d.quoi = "vue" # duel au tir : l'écran entier sert à viser
 	else:
 		var pres := 1.35 # un doigt un peu à côté compte quand même ; le bouton le plus proche l'emporte
@@ -86,6 +87,7 @@ func _glisser(i: int, ou: Vector2) -> void:
 	match d.quoi:
 		"stick": if v.length() > STICK: d.de = d.a - v.normalized() * STICK # le stick suit le pouce
 		"tir", "vue": if v.length() > SEUIL: vise = v.normalized()
+		"passe": if v.length() > maxf(1.5 * SEUIL, d.loin.length()): d.loin = v
 		"feinte": if v.length() > SEUIL and not d.fait: d.fait = true; _demander("feinte", v) # part aussitôt : le côté est déjà choisi
 
 func _lever(i: int, annule: bool) -> void:
@@ -94,7 +96,8 @@ func _lever(i: int, annule: bool) -> void:
 	doigts.erase(i)
 	if annule or d.fait or jeu.pause: return
 	var v: Vector2 = d.a - d.de
-	if d.quoi in ["passe", "feinte"]: _demander(d.quoi, v if v.length() > SEUIL else Vector2.ZERO)
+	if d.quoi == "passe" and v.length() < 0.5 * d.loin.length(): _demander("passe", d.loin); jeu.entree().feinte = true # le doigt est revenu : le ballon aussi
+	elif d.quoi in ["passe", "feinte"]: _demander(d.quoi, v if v.length() > SEUIL else Vector2.ZERO)
 
 func _demander(quoi: String, v: Vector2) -> void:
 	var c: Commande = jeu.entree()

@@ -110,7 +110,7 @@ func _arme() -> void:
 		for k in 420:
 			avancer()
 			for q: Joueur in jeu.s.p:
-				if q.act != Joueur.TIR or q.shot != g: continue
+				if q.act != Joueur.TIR or q.shot != g or q.fe_k > 0.0: avant.erase(q.id); continue # pendant une feinte au bout, la paume accompagne le ballon vers le sol
 				var x := q.at / q.ad; var v := _paume(jeu.gens[q.id], q); var z := v.z
 				if avant.has(q.id) and avant[q.id] * z < 0.0 and x < rel * 1.05: tours += 1; cote = minf(cote, v.x) # la paume passe de l'avant à l'arrière, ou l'inverse : de quel côté ?
 				avant[q.id] = z

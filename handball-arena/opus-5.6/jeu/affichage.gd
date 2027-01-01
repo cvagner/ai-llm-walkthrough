@@ -333,6 +333,7 @@ func menu(type: String) -> void:
 		for i in Duels.PIVOT:
 			duels.append(_bouton(Duels.LISTE[i].nom, func(): jeu.entrainer("duel", i)))
 		_rang(v, "Duels", duels)
+		_rang(v, "Feintes", [_bouton("De passe", func(): jeu.entrainer("feinte", 0)), _bouton("De tir, à l'aile", func(): jeu.entrainer("tir", Gestes.AILIER)), _bouton("De tir, sur un jet de 7 m", func(): jeu.entrainer("tir", Gestes.SEPT_M))])
 		_rang(v, "Duel au tir", [_bouton("Choisir son coin pendant l'envol, avec les directions", func(): jeu.entrainer("face", 0))])
 		var appels := []
 		for i in range(1, Appels.NOMS.size()):
@@ -394,6 +395,7 @@ func _commandes() -> Control:
 	var l := [["Se déplacer", "ZQSD ou flèches", "stick gauche"],
 		["TIR : maintenir pour armer, relâcher", "J ou clic gauche", "X"], ["PASSE vers la direction tenue", "K, Espace ou clic droit", "A"],
 		["DUEL : côté tenu, roulette sans direction,\nschwenker pendant l'armé", "L ou H", "B"], ["COMBINAISON selon le porteur", "M", "Y"],
+		["FEINTE DE TIR : maintenir au jet de 7 m ;\nà l'aile, appuyer de nouveau en l'air", "J", "X"], ["FEINTE DE PASSE : passe et duel ensemble", "K et L", "A et B"],
 		["En défense : monter au contact (maintenir)", "J", "X"], ["En défense : contrer", "K", "A"], ["En défense : changer de défenseur", "L ou F", "B"], ["En défense : changer de système", "M ou V", "Y ou croix en bas"],
 		["Viser pendant l'armé (sinon, coin ouvert)", "haut, bas ; droite : 2e poteau", "stick droit"], ["Dribbler soi-même (maintenir)", "Maj", "gâchette droite"], ["Kung-fu", "G", "clic du stick droit"],
 		["Choisir le geste de tir", "1 à 9 ; 0 : auto", "LB et RB"], ["Choisir la combinaison", "E espagnole, Y yago, R croisé", "croix : haut, droite, gauche"],

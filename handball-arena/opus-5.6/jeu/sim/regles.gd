@@ -239,12 +239,13 @@ func debuter(graine: int, duree_mt := 300.0) -> void:
 	nb_schwenker = 0; nb_roulettes = [0, 0]
 	att = -1; fa = {}; dues.clear(); a_juger.clear(); proces = {}; jaunes = [0, 0]; tmo_total = [0, 0]; tmo_mt = [0, 0]; entr = {}; ferveur = 0.0; msg_t = 0.0; arret_t = 0.0
 	tm = [Equipe.new(), Equipe.new()]
+	fe_plan = {}; fe_sept = 0; fe_alea.seed = graine * 7 + 3
 	if auto:
 		decaler_postes(tm[0]); decaler_postes(tm[1])
 	for c in commandes:
 		c.vider(); c.choisi = -1; c.joueur = -1; c.arme = false; c.charge = 0.0; c.meneur = false; c.vu = -1
 	for q in p:
-		q.exclu = 0; q.attend = false; q.assis = false; q.dedans = false; q.retenu = 0.0; q.bute = 0.0; q.off = false; q.jaune = false; q.deux_min = 0; q.disq = false; q.act = 0; q.leurre_t = 0.0; q.saut_t = 0.0; q.drib = false; q.ctrl = -1; q.stance = 0; q.sig = 0; q.foul_cd = 0.0; q.contact = 0.0; q.crie = 0.0; q.zero_t = 0.0; q.ai_cd = 0.0; q.pt = 0.0; q.pj = 0.0; q.lu = 0.0; q.gc = 1.0; q.bit = false
+		Feintes.oublier(q); q.exclu = 0; q.attend = false; q.assis = false; q.dedans = false; q.retenu = 0.0; q.bute = 0.0; q.off = false; q.jaune = false; q.deux_min = 0; q.disq = false; q.act = 0; q.leurre_t = 0.0; q.saut_t = 0.0; q.drib = false; q.ctrl = -1; q.stance = 0; q.sig = 0; q.foul_cd = 0.0; q.contact = 0.0; q.crie = 0.0; q.zero_t = 0.0; q.ai_cd = 0.0; q.pt = 0.0; q.pj = 0.0; q.lu = 0.0; q.gc = 1.0; q.bit = false
 	placer_equipes(); poser_au_centre()
 	poss = 1
 	reprise("eng", 0, 0.0, 0.0)
@@ -255,7 +256,7 @@ func poser_au_centre() -> void:
 # ---------- possession
 func donner(q: Joueur) -> void:
 	b.etat = B_TENU; b.porteur = q.id; b.kind = K_RIEN; b.cible = -1; b.vx = 0.0; b.vy = 0.0; b.vz = 0.0
-	b.last_team = q.team; b.last_p = q.id; b.effet = false; b.w = Vector3.ZERO; b.lache = Vector3.ZERO; b.pris = false; q.essai = false; q.du_sol = false
+	b.last_team = q.team; b.last_p = q.id; b.effet = false; b.w = Vector3.ZERO; b.lache = Vector3.ZERO; b.pris = false; q.essai = false; q.du_sol = false; q.fe_fini = false
 	q.steps = 0; q.ff_vu = q.ff; q.zero_step = q.vitesse() > 1.2 and q.zero_t <= 0.0 or q.y > 0.02; q.hold_t = 0.0; q.drib = false; q.dribbled = false; q.armed = false
 	q.ai_t = 0.0; q.ai_mode = 0
 	for i in 14:
@@ -692,8 +693,10 @@ func poser_mains(q: Joueur, tenu: bool) -> void:
 			var k := q.at / q.ad
 			if Gestes.classique(g): # l'autre bras vise le but, puis revient contre le corps et entraîne l'épaule
 				var tc := Gestes.temps_chaine(g, k)
-				forte = Gestes.main_tir(g, maxf(k, g.rel + Gestes.ARME / g.dur) if q.arme0 else k)
+				forte = Gestes.main_tir(g, maxf(k, g.rel + Gestes.ARME / g.dur) if q.arme0 else k) if q.fe_k <= 0.0 else Gestes.main_boucle(q.fe_k)
 				autre = Vector3(0.30, 1.30, -0.26).lerp(Vector3(0.50, 1.50, -0.20), smoothstep(-0.36, -0.16, tc)).lerp(Vector3(0.14, 1.10, -0.30), smoothstep(-0.13, 0.05, tc)); taux = 90.0
+				if q.fe_k > 0.0: # feinte franche : elle rejoint le ballon en bas, le quitte quand le bras se réarme
+					autre = Vector3(0.50, 1.50, -0.20).lerp(Vector3(0.26, 1.18, -0.28), smoothstep(0.2, 1.0, q.fe_k)).lerp(forte + Vector3(0.03, -0.02, -0.17), smoothstep(1.0, 1.9, q.fe_k)).lerp(Vector3(0.50, 1.50, -0.20), smoothstep(3.25, 3.95, q.fe_k))
 			else:
 				forte = Gestes.main_tir(g, k) if not q.arme0 or k > g.rel * 0.36 else Gestes.main_tir(g, g.rel * 0.45); autre = Vector3(0.32, 1.42, -0.3); taux = 60.0
 		elif q.act == Joueur.PASSE:
@@ -729,6 +732,12 @@ func main_ballon(q: Joueur) -> Vector3:
 	return m + (m - s).normalized() * 0.09
 
 # ---------- tirs et passes
+var fe_sept := 0 ## feintes prévues sur le jet de 7 m qui vient, 0 : pas encore tiré au sort
+var fe_plan := {} ## feintes prévues, par sorte et par tranche de quatre minutes (Feintes)
+var fe_alea := RandomNumberGenerator.new()
+## Le tireur laisse le jeu choisir son coin.
+func vise_seul(q: Joueur) -> bool:
+	return q.ctrl >= 0 and commandes[q.ctrl].aide and commandes[q.ctrl].vise_auto
 func lancer_tir(q: Joueur, type: int, ay: float, az: float, force: float) -> void:
 	var g := Gestes.TIRS[type]
 	var d: float = dir[q.team]
@@ -751,6 +760,7 @@ func lancer_tir(q: Joueur, type: int, ay: float, az: float, force: float) -> voi
 			var lim := 4.4 if _devant_libre(q) else 2.8
 			if sp > lim:
 				q.vx *= lim / sp; q.vz *= lim / sp
+	Feintes.prevoir(self, q)
 	evt("tir:" + g.cle, q.team, q.id)
 	var mord: float = {Gestes.CHABALA: 0.9, Gestes.LOB: 0.12, Gestes.ROUCOULETTE: 0.78}.get(type, 0.0)
 	if mord > 0.0: # la feinte de tir en force : le gardien s'engage avant le lâcher, en bas, ou vers le premier poteau face à l'ailier
@@ -870,7 +880,7 @@ func _lacher_tir(q: Joueur) -> void:
 	b.x = m.x; b.y = m.y; b.z = m.z
 	if q.ctrl < 0 and q.shot == Gestes.AILIER: # l'ailier choisit son coin en l'air, quand il voit où est le gardien
 		var v := viser(q, q.shot)
-		q.aim.y = v.x; q.aim.z = v.y
+		q.aim.y = v.x; q.aim.z = v.y if q.fe_cote == 0.0 else coin(q, q.fe_cote)
 	var gene := Chocs.gene(q)
 	if gene <= 0.0: gene = REGLAGE.disp_seul if tireur_seul(q) else 1.0
 	var sg: float = (REGLAGE.disp + REGLAGE.disp_d * maxf(0.0, d2(q.aim.x - b.x, q.aim.z - b.z) - 6.0) + 0.6 * maxf(0.0, q.power - 0.85)) * gene * (0.7 if q.shot == Gestes.ROUCOULETTE or q.shot == Gestes.CHABALA else 1.0) * _precision(q)
@@ -916,6 +926,7 @@ static var REGLAGE := {
 	ca = 0.28, ca_gardien = 0.55, ca_pivot = 0.6, ca_repli_min = 0.4, ca_repli_max = 1.1, # contre-attaque : part des récupérations où l'adversaire tarde à se replier (joueur de champ, gardien), part des départs par le pivot, retard du repli (s)
 	rythme = 0.36, rythme_min = 0.30, rythme_max = 0.65, # changement de rythme du porteur : envie à chaque prise de balle possible, retard du défenseur endormi (s)
 	engouffre = 0.9, duel = 0.26, duel_fort = 0.45, duel_aile = 0.35, gene = 1.5, aide = 0.7, bloc = 0.30, bloc_perso = 0.75, induction = 0.065, rentree = 0.033, mordu = 0.7, bloc_duel = 0.6, bloc_lu = 0.65, ceinture = 0.42, grosse = 4.4, zero = 0.25, # envie d'attaquer un intervalle ouvert, de jouer un contre un (jeu posé, temps fort, ailier isolé) ; gêné de plus près que « gene » (m), il décale ; aide : part des actions que le défenseur suivant lit à temps
+	mord_passe = 0.7, mord_aile = 0.35, mord_7m = 0.17, lu_feinte = 0.22, attente = 0.05, attente_7m = 0.16, # feintes : part des défenseurs, puis des gardiens, qui s'y laissent prendre ; temps pour comprendre (s) ; avance de celui qui n'a pas bougé (s)
 	disp = 0.30, disp_d = 0.075,     # dispersion du tir (m) : à 6 m, puis par mètre au-delà
 	disp_gene = 1.5,                 # facteur quand le tireur est au contact
 	disp_seul = 0.6,                 # facteur quand personne ne le gêne
@@ -959,6 +970,9 @@ func _gardien_reagit(k: Joueur, q: Joueur, g: Gestes.Geste) -> void:
 		k.lu = (REGLAGE.lu_rouc if rouc else REGLAGE.lu_chabala if q.shot == Gestes.CHABALA else REGLAGE.lu_lob) + REGLAGE.lu_a * rnd()
 		if not rouc: k.lu = minf(k.lu, maxf(0.05, 0.6 * d2(b.x - k.x, b.z - k.z) / maxf(1.0, d2(b.vx, b.vz)))) # de près, il voit le poignet se casser avant que le ballon ne soit passé
 		return
+	if k.bit and k.act == Joueur.PARADE and q.fe_nb > 0: # parti sur la feinte : il revient comme il peut
+		k.lu = REGLAGE.lu_feinte + REGLAGE.lu_a * rnd()
+		return
 	k.bit = false
 	# point le plus proche de lui sur la trajectoire, 30 cm devant : écart latéral lat le long de n, hauteur y, dans tv secondes
 	var x := b.x
@@ -985,6 +999,7 @@ func _gardien_reagit(k: Joueur, q: Joueur, g: Gestes.Geste) -> void:
 	var ax := Vector2(vx, vz).normalized()
 	var n := Vector2(-ax.y, ax.x)
 	var tr: float = REGLAGE.reac + REGLAGE.reac_a * rnd() + ((REGLAGE.reac_7m if q.shot == Gestes.SEPT_M else REGLAGE.reac_aile if q.shot == Gestes.AILIER else REGLAGE.reac_seul) if tireur_seul(q) else 0.0) + (REGLAGE.reac_hanche if q.shot == Gestes.HANCHE else 0.0)
+	if q.fe_nb > 0: tr = maxf(0.08, tr - (REGLAGE.attente_7m if q.shot == Gestes.SEPT_M else REGLAGE.attente)) # il n'a pas bougé sur la feinte : il est prêt
 	var sig: float = clampf(REGLAGE.lect - REGLAGE.lect_t * tv, REGLAGE.lect_min, REGLAGE.lect_max) * (1.5 if rouc else 1.0)
 	var ty := maxf(0.1, y + rnd_n() * sig * 2.0)
 	var lat := clampf(n.dot(Vector2(x - k.x, z - k.z)) + rnd_n() * sig * 2.0, -1.7, 1.7)
@@ -1027,7 +1042,7 @@ func lancer_passe(q: Joueur, r: Joueur) -> bool:
 	var dx := r.x - q.x
 	var dz := r.z - q.z
 	var d := maxf(0.01, d2(dx, dz))
-	q.act = Joueur.PASSE; q.at = 0.0; q.ad = duree_passe(d); q.pass_to = r.id; q.pdx = dx / d; q.pdz = dz / d; q.released = false; q.armed = false; q.drib = false
+	q.act = Joueur.PASSE; q.at = 0.0; q.ad = duree_passe(d); q.pass_to = r.id; q.pdx = dx / d; q.pdz = dz / d; q.released = false; q.armed = false; q.drib = false; Feintes.oublier(q)
 	q.face = atan2(dz, dx) - (-0.5 if q.lefty else 0.5); q.face_on = true
 	return true
 
@@ -1477,6 +1492,8 @@ func _reception(sp: float) -> void:
 			jet_franc(1 - b.last_team, b.x, b.z, "Ballon immobilisé")
 
 func _passe_lancee(_q: Joueur, _r: Joueur) -> Vector3: return Vector3.INF
+func coin(_q: Joueur, _cote: float) -> float:
+	return 0.0
 func viser(_q: Joueur, _type: int) -> Vector2:
 	return Vector2(1.0, 0.0)
 
@@ -1610,7 +1627,7 @@ func _deplacer(q: Joueur) -> void:
 	elif q.arbitre: q.ph = fposmod(q.ph + absf(rot) * PAS_PIVOT / 0.9, 1.0) # il se tourne sur place à petits pas
 	_compteurs(q)
 	if q.act != 0:
-		q.at += DT
+		Feintes.avancer(self, q)
 		match q.act:
 			Joueur.TIR:
 				if not q.released and q.at >= Gestes.TIRS[q.shot].rel * q.ad:

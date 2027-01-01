@@ -275,6 +275,16 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 	var post := int(g[o + I.POSTURE])
 	var duel := int(g[o + I.TIR]) if act == Joueur.DUEL else -1
 	var td := q * g[o + I.AD]
+	var k7 := -1.0 # jet de 7 m, feinté ou non : où en est le corps (Gestes.PENCHE)
+	if tir == Gestes.SEPT_M:
+		var k0 := f[o + I.FE_K]; var k1 := g[o + I.FE_K]
+		if k1 <= 0.0 and k0 > 0.0:
+			if k0 > 3.0: k1 = 4.0 # la boucle se referme, bras armé
+			else: k0 = 0.0; q = g[o + I.AT] / maxf(0.01, g[o + I.AD]) # la feinte qui partait devient le tir
+		k7 = lerpf(k0, k1, a) if k0 > 0.0 or k1 > 0.0 else -1.0
+	feinte_k = k7
+	if tir == Gestes.SEPT_M and k7 < 0.0: k7 = Gestes.k_sept(q)
+	var qj := q - _lire(f, g, o + I.FE_AV, a) / maxf(0.01, g[o + I.AD]) if tir >= 0 else q # feinte de tir : le bras et le buste seulement, les appuis ne bougent pas
 	var sm := g[o + I.DU_M]
 	var plat := [] # corps du pivot qui plonge puis se relève
 	if tir == Gestes.PLONGEANT:
@@ -301,7 +311,10 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 		if Gestes.classique(gt): # le buste tourne avant le bras
 			var tc := Gestes.temps_chaine(gt, q)
 			arme = smoothstep(-0.40, -0.20, tc) * (1.0 - smoothstep(-0.16, -0.02, tc)); suite = smoothstep(-0.12, 0.03, tc) * (1.0 - smoothstep(0.12, 0.26, tc) * 0.4)
-		if tir == Gestes.PLONGEANT: # le corps bascule en entier ; le buste ne fait que s'enrouler autour du lâcher, puis se cambrer
+		if k7 >= 0.0:
+			var co := Gestes.penche(k7)
+			vise = Vector3(co[0], co[1] * sg, 0.0)
+		elif tir == Gestes.PLONGEANT: # le corps bascule en entier ; le buste ne fait que s'enrouler autour du lâcher, puis se cambrer
 			vise = Vector3(0.10 * suite - 0.22 * smoothstep(0.45, 0.75, td), (-0.70 * (1.0 - smoothstep(0.12, 0.28, td)) + 0.45 * smoothstep(0.14, 0.30, td) * (1.0 - smoothstep(0.42, 0.6, td))) * sg, 0.0)
 		else:
 			vise = Vector3(-0.16 * arme + minf(gt.pitch, 0.55) * suite, (-0.75 * arme + 0.55 * suite) * sg, gt.roll * 0.45 * smoothstep(0.1, gt.rel, q) * sg)
@@ -342,7 +355,7 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 		_poser("", racine.basis.get_rotation_quaternion())
 	var pb := racine * Transform3D(Basis(_pose("Pelvis")), _base("Pelvis"))
 	var sp0 := pb * Transform3D(Basis(_pose("Spine")), _base("Spine"))
-	var jambes := _cibles_pieds(sp0, tir, q, g[o + I.VY], sg)
+	var jambes := _cibles_pieds(sp0, tir, qj, g[o + I.VY], sg)
 	if act == Joueur.CHUTE: Desequilibre.pieds(self, plat, jambes, Desequilibre.poids(td))
 	elif not plat.is_empty():
 		_pieds_plongeon(plat, jambes, smoothstep(0.0, 0.08, td) if act == Joueur.TIR else 1.0 - smoothstep(0.88, 1.0, q))
@@ -355,14 +368,23 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 			jambes[i][1] = (jambes[i][1] as Quaternion).slerp(cap * rep.basis.get_rotation_quaternion(), w_assis)
 	var fente: bool = tir >= 0 and Gestes.TIRS[tir].lunge
 	if fente:
-		_fente(q / Gestes.TIRS[tir].rel, Vector2(g[o + I.VX], g[o + I.VZ]), sg)
-		flex = 0.10 * smoothstep(0.1, 0.6, q)
+		_fente(qj / Gestes.TIRS[tir].rel, Vector2(g[o + I.VX], g[o + I.VZ]), sg, tir == Gestes.SEPT_M)
+		flex = 0.10 * smoothstep(0.1, 0.6, qj)
+		if tir == Gestes.SEPT_M: _sur_la_jambe_avant(maxf(0.0, k7), sg, dt)
 	tir_vu = tir
+	if tir != Gestes.SEPT_M: _finir_penche(dt)
+	if corps7[1] != 0.0 or corps7[0] != 0.0: # le poids passe sur la jambe avant, le bassin bascule avec le buste
+		racine = Transform3D(Basis(Vector3.RIGHT, corps7[0]) * racine.basis, racine.origin + Vector3(0.0, 0.0, corps7[1] / echelle))
+		_poser("", racine.basis.get_rotation_quaternion()); sk.set_bone_pose_position(0, racine.origin)
+		pb = racine * Transform3D(Basis(_pose("Pelvis")), _base("Pelvis")); sp0 = pb * Transform3D(Basis(_pose("Spine")), _base("Spine"))
+		flex += corps7[2]
 	var zt := _lire(f, g, o + I.ZERO, a) if g[o + I.ZERO] > f[o + I.ZERO] else g[o + I.ZERO]
 	if zt > 0.0 and duel < 0: # appui zéro : les genoux amortissent la réception
 		flex = 0.07 * smoothstep(0.12, 0.26, zt) * (1.0 - smoothstep(0.28, 0.46, zt))
 	_pieds_zero(zt if act == 0 else 0.0, sg)
 	_pieds_duel(duel, fente, td, Vector3(g[o + I.DU_X], g[o + I.DU_CAP], g[o + I.DU_Z]), sm, dt, jambes)
+	w_fente = 1.0 if fente else move_toward(w_fente, 0.0, dt * 6.0)
+	if w_fente > 0.0 and not air: flex = maxf(flex, _descendre(sp0, jambes, 0 if sg > 0.0 else 1) * w_fente) # tir en appui : le bassin descend assez pour que le pied avant touche le sol
 	w_dehors = move_toward(w_dehors, g[o + I.DEHORS], dt * 8.0)
 	if w_dehors > 0.0:
 		_pieds_dehors(jambes, w_dehors)
@@ -589,7 +611,7 @@ static func _doigts(av: Vector3, face: Vector3, pare: float) -> Vector3:
 
 ## Bras fort d'un tir classique : les angles de la chaîne sont appliqués tels quels, l'épaule suit le buste.
 func _bras_tir(c: String, cou0: Transform3D, cou1: Transform3D, cote: float, g: Gestes.Geste, q: float, w: float) -> void:
-	var l := Gestes.chaine(Gestes.temps_chaine(g, q))
+	var l := Gestes.boucle(feinte_k) if feinte_k > 0.0 else Gestes.chaine(Gestes.temps_chaine(g, q))
 	var m := Gestes.main_chaine(l)
 	var ici := func(v: Vector3) -> Vector3: return Vector3(cote * v.z, v.y, v.x) # du repère du geste à celui du personnage, en miroir pour un gaucher
 	var bras: Vector3 = ici.call(l[0])
@@ -637,16 +659,39 @@ func _vriller(c: String, angle: float) -> float:
 	vrille[c] = v
 	return vrille_vue[c]
 
+## De combien baisser le bassin pour que la jambe i atteigne son appui.
+var w_fente := 0.0
+func _descendre(sp: Transform3D, jambes: Array, i: int) -> float:
+	var c := "L " if i == 0 else "R "
+	var v: Vector3 = sp * _base(c + "Thigh") - (jambes[i][0] as Vector3); var l: float = (lon[c + "cuisse"] + lon[c + "jambe"]) * 0.92 # au-delà, _plier retient l'extension
+	return clampf(v.y - sqrt(maxf(0.01, l * l - v.x * v.x - v.z * v.z)), 0.0, 0.16)
+
+## Jet de 7 m : le pied avant ne bouge pas (règle 14.4), tout le poids passe dessus et la jambe arrière se lève derrière lui.
+var feinte_k := -1.0
+var corps7 := [0.0, 0.0, 0.0] ## bassin penché (rad), avancé, baissé (m)
+var w_corps7 := 0.0
+var appui_arriere := Vector3.ZERO
+func _sur_la_jambe_avant(k: float, sg: float, dt: float) -> void:
+	var i := 1 if sg > 0.0 else 0
+	if tir_vu < 0: appui_arriere = pas_vus[i].origin * Vector3(1, 0, 1); w_corps7 = 0.0
+	w_corps7 += (1.0 - w_corps7) * (1.0 - exp(-dt * 16.0))
+	var c := Gestes.penche(k)
+	corps7 = [c[2] * w_corps7, c[3] * w_corps7, c[4] * w_corps7]
+	pas_vus[i].origin = appui_arriere - global_transform.basis.z.normalized() * c[5] + Vector3(0.0, c[6], 0.0)
+## Le geste fini, il se redresse sans hâte.
+func _finir_penche(dt: float) -> void:
+	for j in 3: corps7[j] = 0.0 if absf(corps7[j]) < 0.002 else corps7[j] * exp(-dt * 9.0)
+
 ## Tir en appui : pied opposé au bras loin devant, l'autre pied derrière ; il pivote sur la pointe quand le bras part. k = 1 au lâcher.
-func _fente(k: float, v: Vector2, sg: float) -> void:
+func _fente(k: float, v: Vector2, sg: float, sept: bool) -> void:
 	for i in 2:
 		var cote := 1.0 if i == 0 else -1.0
 		var devant: bool = cote == sg
 		if tir_vu < 0:
-			var l := Vector3(cote * 0.15, 0.0, 0.46 if devant else -0.24)
+			var l := Vector3(cote * 0.15, 0.0, (0.34 if sept else 0.46) if devant else -0.24) # jet de 7 m : dressé sur la jambe avant
 			pas_vus[i] = Transform3D(global_transform.basis.orthonormalized(), to_global(l) * Vector3(1, 0, 1) + Vector3(v.x, 0, v.y) * 0.10)
 			w_pas[i] = 0.0
-		w_pas[i] = maxf(w_pas[i], smoothstep(0.05, 0.62 if devant else 0.35, k))
+		w_pas[i] = maxf(w_pas[i], smoothstep(0.05, (0.48 if sept else 0.62) if devant else 0.35, k))
 		if not devant:
 			pas_vus[i].origin.y = 0.07 * smoothstep(0.75, 1.15, k)
 

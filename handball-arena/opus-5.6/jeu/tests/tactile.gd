@@ -103,6 +103,16 @@ func _ready() -> void:
 	noter("glisser depuis PASSE choisit le receveur", bon == 2, " ; ".join(dit))
 	await attaque(); await geste("passe"); await attendre(0.3)
 	noter("PASSE sans glisser", s.ev.any(func(e): return e.c == "passe"))
+	# passe feintée : le doigt glisse vers un partenaire, puis revient
+	var gardes := 0; dit = []
+	for r in [Terrain.ARG, Terrain.ARD]:
+		var q := await attaque(); var m := t.centre("passe"); var v := Vector2(s.p[r].x - q.x, s.p[r].z - q.z).normalized()
+		doigt(1, m, true); await images(2); glisser(1, m + v * 60.0); await images(3); glisser(1, m + v * 10.0); await images(2)
+		doigt(1, m + v * 10.0, false); await attendre(0.3)
+		var feinte := s.ev.any(func(e): return e.c == "feinte-passe"); await attendre(0.15)
+		gardes += int(feinte and s.b.porteur == q.id and q.act != Joueur.DUEL and q.pass_to == r)
+		dit.append("feinte %s vers n° %d, ballon %s" % ["oui" if feinte else "non", s.p[maxi(0, q.pass_to)].num, "gardé" if s.b.porteur == q.id else "parti"])
+	noter("glisser depuis PASSE puis revenir : passe feintée", gardes == 2, " ; ".join(dit))
 	# duels : côté choisi par le glissement, roulette vers l'arrière
 	var vus := []
 	for v in [Vector2(0.3, -1), Vector2(0.3, 1), Vector2(-1, 0), Vector2.ZERO]:

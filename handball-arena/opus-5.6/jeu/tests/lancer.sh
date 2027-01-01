@@ -18,6 +18,8 @@ lancer contre_personne res://tests/contre.tscn -- personne
 lancer contre_ailier res://tests/contre.tscn -- ailier
 lancer chocs_corps res://tests/chocs.tscn -- corps
 lancer gardien_repos res://tests/gardien.tscn -- repos
+for g in 400 500; do lancer "feintes_$g" res://tests/feintes.tscn -- match "$g"; done
+for g in geste personne reussite; do lancer "feintes_$g" res://tests/feintes.tscn -- "$g"; done
 lancer semelles1 res://tests/semelles.tscn -- 5 2 1 110
 lancer semelles0 res://tests/semelles.tscn -- 1 1 0 110
 for g in dribble surface jets engagement ballon jeu relance corps rythme arbitres; do lancer "$g" --script res://tests/regles.gd -- "$g"; done
