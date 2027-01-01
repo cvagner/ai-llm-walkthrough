@@ -1547,3 +1547,13 @@ Entrée des équipes montrée en même temps, avec deux choix à faire : la gard
 > oui
 
 **Réponse :** choix A. Le mode féminin et les tenues sont commités par sujet et poussés sur `main`. L'entrée des équipes, décrite plus haut, n'est pas dans cette version : elle suivra après validation. Suite de tests sur la version publiée : 463 réussis sur 463. Essayé dans Chrome sur cet ordinateur, en profil ordinateur et téléphone. Non vérifié sur un vrai téléphone ; les voix des annonces n'ont pas été écoutées.
+
+> OK. Et montre-moi la vidéo de l'entrée corrigée dès qu'elle est prête.
+
+**Réponse :** les deux files laissent maintenant un couloir entre elles : les mains se tapent au milieu, sur le côté, puis chaque bras se replie avant l'adversaire suivant. Un nouveau test compare les bras, les mains, les têtes et les troncs de deux personnes à chaque image : au croisement, les bras s'enfonçaient de 12,7 cm au pire, 0 maintenant. Même correction entre coéquipiers, dans le rang et pendant le salut. Vidéos : `livraison/videos/entree-hommes.mp4` et `entree-femmes.mp4`.
+
+> oui, commite et pousse sur main quand les tests sont finis
+
+**Réponse :** l'entrée des équipes est commitée et poussée sur `main`. Suite de tests relancée sur la version publiée : 519 réussis sur 519. Entrée vue dans Chrome sur cet ordinateur, en profil ordinateur et téléphone, sans erreur. Non vérifié sur un vrai téléphone.
+
+Restent quelques détails : au début du croisement, une tête cache une partie des mains pendant une demi-seconde environ ; certaines mains s'arrêtent juste avant de se toucher (1,6 cm au pire) ; quelques coudes ont un léger à-coup.
