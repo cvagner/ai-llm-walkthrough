@@ -4,6 +4,8 @@ set -u
 ici="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; jeu="$(dirname "$ici")"
 godot="${GODOT:-$(dirname "$jeu")/outils/godot/godot}"
 tmp="$(mktemp -d)"; trap 'rm -rf -- "${tmp:?}"' EXIT
+# Godot lit les manettes même sans fenêtre : celle d'une personne qui joue à côté fausserait les tests. Seule une manette qui n'existe pas est acceptée
+export SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0001/0x0001
 # un test par fichier de sortie, quelques-uns à la fois : tous ensemble, ils se ralentissent jusqu'à dépasser leur délai
 max="${TESTS_MAX:-$(( $(nproc) * 3 / 4 ))}"; groupes=()
 lancer() { # lancer <nom> <arguments de Godot…>
