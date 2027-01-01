@@ -1,6 +1,6 @@
 extends Node
 ## Contacts appuyés et fautes à deux minutes : ralenti de la faute, joueur déséquilibré, chute, même match avec ou sans ralenti.
-## godot --headless tests/chocs.tscn
+## godot --headless tests/chocs.tscn [-- corps]
 ## Aucune graine ni aucun instant n'est attendu : les fautes sont cherchées dans des matchs automatiques, puis le même match est rejoué avec l'affichage.
 const I = preload("res://vue/instantane.gd")
 const DT := 1.0 / 60.0
@@ -20,11 +20,12 @@ func empreinte() -> int:
 
 func _ready() -> void:
 	jeu = load("res://jeu.tscn").instantiate(); add_child(jeu); jeu.set_process(false); jeu.prechauffe = 0
-	_force()
-	var f := _fautes()
-	_ralenti(f)
-	await _abreger(f[0])
-	_corps(f)
+	if "corps" in OS.get_cmdline_user_args(): _corps(_fautes(true))
+	else:
+		_force()
+		var f := _fautes(false)
+		_ralenti(f)
+		await _abreger(f[0])
 	get_tree().quit(1 if ko else 0)
 
 ## Un match automatique neuf : la même graine redonne le même match.
@@ -62,7 +63,7 @@ func _force() -> void:
 # ---------- chercher des fautes
 
 ## Joue des matchs sans rien afficher et relève tout ce que l'arbitre montre. Renvoie une liste par match : {graine, fin, proces, seules}.
-func _fautes() -> Array[Dictionary]:
+func _fautes(tous: bool) -> Array[Dictionary]:
 	var r: Array[Dictionary] = []
 	for graine in range(1, 9):
 		_match(graine)
@@ -81,7 +82,7 @@ func _fautes() -> Array[Dictionary]:
 					if l[1] != "jaune" and l.size() > 3: m.montre.append(l.duplicate())
 		m.fin = s.t; m.trace = empreinte()
 		if not m.montre.is_empty(): r.append(m)
-		if r.size() == 3 and r.any(func(x: Dictionary) -> bool: return x.montre.size() > 1): break
+		if not tous and r.size() == 3 and r.any(func(x: Dictionary) -> bool: return x.montre.size() > 1): break
 	return r
 
 # ---------- le ralenti

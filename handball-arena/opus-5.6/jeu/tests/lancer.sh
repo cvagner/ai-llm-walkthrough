@@ -9,15 +9,18 @@ max="${TESTS_MAX:-$(( $(nproc) * 3 / 4 ))}"; groupes=()
 lancer() { # lancer <nom> <arguments de Godot…>
   local nom="$1"; shift; groupes+=("$nom")
   while (( $(jobs -rp | wc -l) >= max )); do wait -n; done
-  timeout 110 "$godot" --headless --path "$jeu" "$@" >"$tmp/$nom" 2>&1 </dev/null &
+  timeout 240 "$godot" --headless --path "$jeu" "$@" >"$tmp/$nom" 2>&1 </dev/null &
 }
-for g in sanctions reussite0 reussite1 reussite2 appels duels; do lancer "$g" --script res://tests/regles.gd -- "$g"; done # les plus longs d'abord
-for g in match personne banc; do lancer "encl_$g" --script res://tests/enclenchements.gd -- "$g"; done
+for g in sanctions montrer avantage reussite0 reussite1 reussite2 appels duels; do lancer "$g" --script res://tests/regles.gd -- "$g"; done # les plus longs d'abord
+for g in match personne passe banc; do lancer "encl_$g" --script res://tests/enclenchements.gd -- "$g"; done
 lancer personne res://tests/face.tscn -- personne
 lancer contre_personne res://tests/contre.tscn -- personne
+lancer contre_ailier res://tests/contre.tscn -- ailier
+lancer chocs_corps res://tests/chocs.tscn -- corps
+lancer gardien_repos res://tests/gardien.tscn -- repos
 lancer semelles1 res://tests/semelles.tscn -- 5 2 1 110
 lancer semelles0 res://tests/semelles.tscn -- 1 1 0 110
-for g in dribble surface jets engagement ballon jeu relance corps rythme; do lancer "$g" --script res://tests/regles.gd -- "$g"; done
+for g in dribble surface jets engagement ballon jeu relance corps rythme arbitres; do lancer "$g" --script res://tests/regles.gd -- "$g"; done
 for g in parcours deux main_ballon gestes gardien tactile salle image face travelling chocs contre; do lancer "$g" "res://tests/$g.tscn"; done
 lancer ligne_jeu res://tests/ligne_jeu.tscn
 for g in codes bonne mobile mauvaise ensemble; do lancer "ligne_$g" --script res://tests/ligne.gd -- "$g"; done

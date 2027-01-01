@@ -15,9 +15,47 @@ func avancer() -> void:
 func _ready() -> void:
 	jeu = load("res://jeu.tscn").instantiate()
 	add_child(jeu); jeu.set_process(false)
+	if OS.get_cmdline_user_args().has("repos"): # le plus long, à part
+		_au_repos(); get_tree().quit(1 if ko else 0); return
 	for x in [["Lob", Gestes.LOB, 0.7], ["Chabala", Gestes.CHABALA, 0.8], ["Roucoulette", Gestes.ROUCOULETTE, 0.95]]: _trompe(x[0], x[1], x[2])
 	_varie(); _seul(); _colle()
 	get_tree().quit(1 if ko else 0)
+
+## En match : bras au repos après un but et quand son équipe attaque, en garde quand l'adversaire approche. Hauteur de la main la plus haute, puis de la plus basse.
+func _au_repos() -> void:
+	var s: Simulation = jeu.s
+	s.alea.seed = 15; jeu.jouer(true, 240.0, 15); s.auto = true
+	var apres: Array[float] = []; var attaque: Array[float] = []; var garde: Array[float] = []; var buts := 0; var total := 0; var calme := [0.0, 0.0]; var der := [0.0, 0.0]; var saut := 0.0
+	var but_t := -99.0; var loin := 0.0; var poses := 0; var coin := 0
+	while s.t < 65.0 and s.phase != Regles.Phase.FIN:
+		avancer()
+		if s.score[0] + s.score[1] > total: total = s.score[0] + s.score[1]; buts += 1; but_t = s.t
+		if s.t - but_t > 0.5 and s.t - but_t < 6.0: # les deux pieds du même côté du bassin : il serait assis en l'air
+			for i in 16:
+				var x: Joueur = s.p[i]
+				if x.off or x.act != 0 or x.y > 0.02 or x.ch_t > 0.0 or x.ge_t > 0.0 or i % 7 == 0 and i < 14: continue
+				var b := os(jeu.gens[i], "Pelvis"); var l := (os(jeu.gens[i], "L Foot") - b) * Vector3(1, 0, 1); var r := (os(jeu.gens[i], "R Foot") - b) * Vector3(1, 0, 1)
+				poses += 1; coin += int(x.arbitre and absf(x.x) < 20.0 and Terrain.zone_dist(Regles.DL - absf(x.x), x.z) < 6.0)
+				if l.dot(r) > 0.0: loin = maxf(loin, minf(l.length(), r.length()))
+		for i in 2:
+			var k: Joueur = s.p[i * 7]; var p: Personnage = jeu.gens[i * 7]
+			var g := os(p, "L Hand").y / k.h; var d := os(p, "R Hand").y / k.h; var haut := maxf(g, d)
+			if k.act == 0 and absf(haut - der[i]) < 1.0 and der[i] > 0.0: saut = maxf(saut, absf(haut - der[i]) * 60.0)
+			der[i] = haut
+			var occupe := k.act != 0 or k.recv or s.b.porteur == k.id and s.b.etat == Regles.B_TENU or k.pt > 0.0 or k.off
+			var h := s.porteur()
+			var quoi := 1 if s.phase == Regles.Phase.ARRET and s.rs.type == "eng" else 2 if s.phase == Regles.Phase.JEU and h != null and h.team == k.team else 3 if s.phase == Regles.Phase.JEU and h != null and h.team != k.team and Vector2(h.x - k.x, h.z - k.z).length() < 13.0 else 0
+			calme[i] = calme[i] + 1.0 / 60.0 if not occupe and quoi > 0 and quoi == int(p.get_meta("quoi", 0)) else 0.0
+			p.set_meta("quoi", quoi)
+			if calme[i] < 0.8: continue
+			if quoi == 1: apres.append(haut)
+			elif quoi == 2: attaque.append(haut)
+			else: garde.append(minf(g, d))
+	for l in [apres, attaque, garde]: l.sort()
+	var q := func(l: Array[float], part: float) -> float: return l[int((l.size() - 1) * part)] if l.size() else -1.0
+	noter("Gardien : il laisse retomber les bras après un but, et quand son équipe attaque", buts >= 2 and apres.size() > 200 and q.call(apres, 1.0) < 1.25 and q.call(attaque, 1.0) < 1.25, "%d buts ; main à %.2f m au plus après un but, %.2f m quand son équipe a le ballon" % [buts, q.call(apres, 1.0), q.call(attaque, 1.0)])
+	noter("Arbitres et joueurs : les pieds restent sous le corps après un but, même dans l'angle de la surface", poses > 3000 and coin > 20 and loin < 0.3, "%d poses, dont %d d'un arbitre dans la surface ; %.2f m au pire" % [poses, coin, loin])
+	noter("Gardien : en garde dès que l'adversaire approche", garde.size() > 200 and q.call(garde, 0.02) > 1.35 and saut < 8.0, "les deux mains au-dessus de %.2f m, 98 %% du temps ; main à %.1f m/s au plus" % [q.call(garde, 0.02), saut])
 
 ## Exercices de tir : du lâcher jusqu'au but, plus longue durée sans bouger, et distance entre sa main et le ballon.
 func _trompe(nom: String, type: int, pres: float) -> void:

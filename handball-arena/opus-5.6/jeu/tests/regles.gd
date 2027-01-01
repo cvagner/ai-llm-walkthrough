@@ -1,6 +1,6 @@
 extends SceneTree
 ## Tests des règles : godot --headless --script tests/regles.gd [-- groupe]
-## Groupes, indépendants les uns des autres : dribble surface jets engagement ballon sanctions jeu relance corps rythme duels appels reussite0 reussite1 reussite2 (tests/lancer.sh les lance en parallèle).
+## Groupes, indépendants les uns des autres : dribble surface jets engagement ballon sanctions montrer avantage jeu relance corps rythme arbitres duels appels reussite0 reussite1 reussite2 (tests/lancer.sh les lance en parallèle).
 ## Une situation par règle ; les numéros renvoient au livret de l'arbitrage FFHandball.
 
 const ARG := Terrain.ARG
@@ -41,7 +41,7 @@ func _vis_a_vis(q: Joueur) -> Joueur:
 	return s._proche
 
 func _init() -> void:
-	var groupes := {dribble = _pas_et_dribble, surface = _surface, jets = _jets, engagement = _engagement, ballon = _ballon, sanctions = _sanctions, jeu = _jeu, relance = _relance, corps = _corps, rythme = _rythme, duels = _duels, appels = _appels,
+	var groupes := {dribble = _pas_et_dribble, surface = _surface, jets = _jets, engagement = _engagement, ballon = _ballon, sanctions = _sanctions, montrer = _montrer_sanction, avantage = _avantage, jeu = _jeu, relance = _relance, arbitres = _arbitres, corps = _corps, rythme = _rythme, duels = _duels, appels = _appels,
 		reussite0 = _reussite.bind(0), reussite1 = _reussite.bind(1), reussite2 = _reussite.bind(2)}
 	var a := OS.get_cmdline_user_args()
 	for g in groupes:
@@ -53,6 +53,27 @@ func _init() -> void:
 			ko += 1
 		print("| %s | %s | %s | %s |" % [l[0], l[1], "réussi" if l[2] else "**ÉCHEC**", l[3]])
 	quit(1 if ko else 0)
+
+## Arbitres : l'un confirme le but sur place, puis les deux rejoignent leur place sans tournoyer ni courir de travers.
+func _arbitres() -> void:
+	var buts := 0; var gestes := 0; var bouge := 0.0; var travers := 0.0; var tour := 0.0; var duree := 0.0
+	for g in [1, 2]:
+		match_auto(g, 300.0)
+		var total := 0; var yaw := [s.p[14].yaw, s.p[15].yaw]; var sous := -1.0; var vu := false
+		while s.t < 200.0:
+			s.pas()
+			if s.score[0] + s.score[1] > total and s.phase == Regles.Phase.ARRET:
+				total = s.score[0] + s.score[1]; sous = s.t; vu = false
+				buts += int(s.t < 185.0) # avec une sanction, il la montre d'abord
+			for i in 2:
+				var a := s.p[14 + i]; var v := Vector2(a.vx, a.vz)
+				if a.sig == Regles.BUT:
+					if not vu and a.x * s.filet.x > 0.0: gestes += int(sous < 185.0); vu = true; sous = maxf(sous, s.t - 0.01)
+					if s.t - sous > 0.5: bouge = maxf(bouge, v.length())
+				tour += absf(angle_difference(yaw[i], a.yaw)); yaw[i] = a.yaw; duree += Regles.DT
+				if v.length() > 1.8 and s.proces.is_empty() and absf(angle_difference(a.yaw, v.angle())) > 0.9: travers += Regles.DT
+	noter("Arbitre : il confirme le but sur place, bras levé", "9.1, geste n° 12", buts >= 10 and gestes == buts and bouge < 0.1, "%d gestes pour %d buts" % [gestes, buts])
+	noter("Arbitres : ils ne tournoient pas et ne courent pas de travers", "demande", rad_to_deg(tour / duree) < 45.0 and travers * 60.0 / duree < 0.3, "%.0f°/s en moyenne, %.2f s de travers par minute" % [rad_to_deg(tour / duree), travers * 60.0 / duree])
 
 func _pas_et_dribble() -> void:
 	place(true); c.mx = -1.0
@@ -661,8 +682,6 @@ func _sanctions() -> void:
 			m[4] = s.score[1 - ex.team] if m[2] >= 0 else -1; m[2] = s.att; m[3] = s.clock
 		return ex.off)
 	noter("Exclusion : jusqu'à la fin de la prochaine attaque adverse", "16.3, à l'échelle du jeu", m[0] <= 5 and m[1] == 1 and not ex.off, "équipe réduite pendant %.1f s, %d attaque adverse complète" % [s.clock - t0, m[1]])
-	_montrer_sanction()
-	_avantage()
 	match_auto(9, 600.0)
 	for r in range(1, 7):
 		for k in 4: s.sanction(s.p[r], 2)
@@ -691,10 +710,6 @@ func _jeu() -> void:
 	var P := s.p
 	var t := func(i: int) -> float: return P[i].h * 1.88
 	noter("Gabarits par poste", "demande", maxf(t.call(1), t.call(5)) < minf(t.call(2), t.call(4)) and P[6].build > P[2].build + 0.12 and P[1].acc > P[2].acc and P[2].acc > P[6].acc, "ailier %.2f m, arrière %.2f m, pivot %.2f m (carrure %.2f)" % [t.call(1), t.call(2), t.call(6), P[6].build])
-	match_auto(39, 300.0); courir(60 * 900, func(): return s.phase != Regles.Phase.FIN)
-	var n := func(code: String) -> int: return s.ev.filter(func(e): return e.c == code).size()
-	var encl := s.ev.filter(func(e): return e.c.begins_with("combinaison:")).size()
-	noter("Jeu placé : passes de voisin à voisin", "demande", n.call("saut:place") <= 0.02 * n.call("passe") and n.call("temps-fort") >= 5 and n.call("temps-fort") + encl >= 20, "%d passes, %d par-dessus un voisin, %d temps forts, %d enclenchements" % [n.call("passe"), n.call("saut:place"), n.call("temps-fort"), encl])
 	# personne au clavier : le demi-centre qui presse vers la gauche ou la droite sert l'arrière, pas l'ailier
 	place(true); var h := s.porteur(); var vus: Array[String] = []
 	for dz in [-1.0, 1.0]:

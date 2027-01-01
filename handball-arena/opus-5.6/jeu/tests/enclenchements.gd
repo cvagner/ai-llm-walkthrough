@@ -13,6 +13,7 @@ func _initialize() -> void:
 		"banc": _banc()
 		"match": _match()
 		"personne": _personne()
+		"passe": _passe()
 	quit()
 
 ## À l'entraînement : 6 essais par variante et par côté, contre les trois défenses.
@@ -87,6 +88,9 @@ func _personne() -> void:
 	for n in duels: tot += n
 	noter("Duel au tir : un à trois par match de 4 minutes", duels.max() <= 3 and duels.count(0) == 0 and tot >= 18, "%s sur %d matchs, soit %.1f en moyenne" % [duels, duels.size(), tot / float(duels.size())])
 	noter("Les coéquipiers d'une personne enclenchent aussi", encl >= att * 0.2 and vus.size() == Combinaisons.LISTE.filter(func(c): return c.has("cri")).size(), "%d enclenchements pour %d attaques : %s" % [encl, att, vus])
+
+## Une personne fait une passe pendant un enclenchement.
+func _passe() -> void:
 	# sa passe : au partenaire prévu sans direction ou en courant au but, à un autre en poussant franchement du côté opposé
 	var bonnes := 0; var autres := 0; var essais := 0
 	for ci in Combinaisons.LISTE.size():
