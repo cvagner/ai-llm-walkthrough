@@ -183,7 +183,7 @@ La simulation n'accède ni à l'écran, ni au clavier, ni au réseau : elle lit 
 | `jeu/ligne/` | Match à deux appareils : échange des commandes pas par pas (`partie.gd`), codes d'invitation (`code_partie.gd`), connexion WebRTC (`liaison.gd`), fenêtre des codes (`salon.gd`), connexion dégradée pour les essais (`fil_lent.gd`, avec `?retard=30,25,2` dans l'adresse : ms, irrégularité, % de pertes). |
 | `jeu/export/`, `jeu/attente.gd` | Écran de chargement du navigateur : page, images, et annonce de chaque étape par le jeu pendant son démarrage. |
 | `jeu/tests/` | Tests des règles, de l'interface et du jeu en ligne ; scènes de capture et de mesure ; images de l'écran de chargement (`affiches.gd`). |
-| `outils/fabrique/` | Fabrication à partir des sources ci-dessous : personnages, tenues et allures (étapes 0 à 6), public et bancs (7 et 8), sons (9), annonces criées (10). |
+| `outils/fabrique/` | Fabrication à partir des sources ci-dessous : personnages, tenues et allures (étapes 0 à 6, dont 5b pour les épaules), public et bancs (7 et 8), sons (9), annonces criées (10). |
 
 ## Sources
 

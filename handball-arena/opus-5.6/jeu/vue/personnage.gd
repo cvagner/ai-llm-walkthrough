@@ -90,7 +90,7 @@ func construire(q: Joueur, tenue: String, encre: Color, tete: int) -> void:
 	for n in ["", "Pelvis", "Spine", "Spine1", "Spine2", "Neck", "Head"]:
 		b[n] = _os_i(n)
 	for c in ["L ", "R "]:
-		for n in ["Clavicle", "UpperArm", "Forearm", "Hand", "Thigh", "Calf", "Foot", "Toe0", "Finger2"]:
+		for n in ["Clavicle", "UpperArm", "Epaule", "MiBras", "Forearm", "Hand", "Thigh", "Calf", "Foot", "Toe0", "Finger2"]:
 			b[c + n] = _os_i(c + n)
 		_plier_doigts(c)
 		lon[c + "bras"] = sk.get_bone_rest(b[c + "Forearm"]).origin.length(); lon[c + "avant"] = sk.get_bone_rest(b[c + "Hand"]).origin.length()
@@ -266,8 +266,22 @@ func maj(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt: flo
 	arbre.set("parameters/caler/seek_request", fposmod(lerpf(ph, ph2, a), 1.0))
 	arbre.advance(dt)
 	_ajuster(f, g, o, a, dt, ballon, act, tir, q, vole)
+	_epaules()
 	visage.maj(self, f, g, o, a)
 	if arbitre: _montrer_carton(int(g[o + I.SIGNE]))
+
+## Répartit la torsion du bras de l'épaule au coude : d'un bloc, elle écrasait la manche à l'armé du tir. L'épaule suit la direction du bras sans tourner.
+## La torsion est suivie d'une image à l'autre : au-delà d'un demi-tour, le milieu du bras ne passe pas d'un coup de l'autre côté.
+var torsion := {"L ": 0.0, "R ": 0.0}
+func _epaules() -> void:
+	for c: String in ["L ", "R "]:
+		var q := _pose(c + "UpperArm")
+		var s := _viser(sk.get_bone_rest(b[c + "UpperArm"]).basis.get_rotation_quaternion(), q * Vector3.RIGHT)
+		var d := s.inverse() * q
+		var t: float = torsion[c] + wrapf(2.0 * atan2(d.x, d.w) - torsion[c], -PI, PI)
+		if absf(t) > 4.2: t -= TAU * signf(t)
+		torsion[c] = t
+		_poser(c + "Epaule", s); _poser(c + "MiBras", s * Quaternion(Vector3.RIGHT, t * 0.5))
 
 func _montrer_carton(sig: int) -> void:
 	var jaune := sig == Regles.JAUNE

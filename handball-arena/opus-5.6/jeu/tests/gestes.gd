@@ -19,7 +19,7 @@ func avancer() -> void:
 func _ready() -> void:
 	jeu = load("res://jeu.tscn").instantiate()
 	add_child(jeu); jeu.set_process(false)
-	_duels(); _plongeon(); _poignet(); _arme(); _fouette(); _sept_metres(); _coudes()
+	_duels(); _plongeon(); _poignet(); _arme(); _fouette(); _sept_metres(); _coudes(); _manches()
 	get_tree().quit(1 if ko else 0)
 
 ## Un pied posé ne bouge plus ; le ballon tenu reste dans la main.
@@ -200,3 +200,27 @@ func _coudes() -> void:
 					pire[qui] = maxf(pire[qui], rad_to_deg(absf(Vector2(v.y, v.z).angle_to(Vector2(-0.995, 0.105 if c == "L " else -0.105)))))
 				if q.act != Joueur.TIR and q.act != Joueur.RELEVE and q.act != Joueur.CHUTE: arriere[qui] = minf(arriere[qui], (buste.inverse() * av).z)
 	noter("Coudes : pliés dans leur axe, avant-bras jamais vers l'arrière hors tir", "demande", n > 1000 and parades > 60 and pire.gardiens < 5.0 and pire.joueurs < 5.0 and arriere.gardiens > -0.05 and arriere.joueurs > -0.05, "%d bras contrôlés ; écart à l'axe : gardiens %.1f°, joueurs %.1f° ; avant-bras vers l'arrière au pire : gardiens %.2f, joueurs %.2f" % [n, pire.gardiens, pire.joueurs, arriere.gardiens, arriere.joueurs])
+
+## Le bras tourne sur lui-même à l'armé : la manche garde son épaisseur. Mesurée sur le maillage déformé, autour de l'axe du bras.
+func _manches() -> void:
+	var p: Personnage = jeu.gens[3]; var peau: Skin = load("res://assets/personnages/corps_peau.res")
+	var a: Array = (load("res://assets/personnages/corps.res") as Mesh).surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var ob: PackedInt32Array = a[Mesh.ARRAY_BONES]; var ow: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var pire := INF; var ou := 0
+	for c: String in ["L ", "R "]:
+		var bras: int = p.b[c + "UpperArm"]; var repos := p.sk.get_bone_rest(bras).basis.get_rotation_quaternion()
+		var ref := 0.0
+		for tour in [0, 60, 90, 120, -60, -90, -120]:
+			p.sk.set_bone_pose_rotation(bras, repos * Quaternion(Vector3.RIGHT, deg_to_rad(tour))); p.torsion[c] = 0.0; p._epaules()
+			var mat: Array[Transform3D] = []
+			for i in peau.get_bind_count(): mat.append(p.sk.get_bone_global_pose(p.sk.find_bone(peau.get_bind_name(i))) * peau.get_bind_pose(i))
+			var inv := p.sk.get_bone_global_pose(bras).affine_inverse(); var rayon := 0.0; var nb := 0
+			for i in v.size(): # rayon moyen de la manche, entre le quart et la moitié du bras
+				var q := Vector3.ZERO
+				for j in 4: q += mat[ob[i * 4 + j]] * v[i] * ow[i * 4 + j]
+				q = inv * q; var t: float = q.x / p.lon[c + "bras"]
+				if t > 0.15 and t < 0.5 and Vector2(q.y, q.z).length() < 0.12: rayon += Vector2(q.y, q.z).length(); nb += 1
+			rayon /= maxi(1, nb)
+			if tour == 0: ref = rayon
+			elif rayon / ref < pire: pire = rayon / ref; ou = tour
+	noter("Manche à l'armé du tir", "demande : l'épaule ne paraît pas coupée", pire > 0.85, "bras tourné de 60 à 120° : la manche garde au moins %d %% de son épaisseur (à %d°)" % [roundi(pire * 100.0), ou])
