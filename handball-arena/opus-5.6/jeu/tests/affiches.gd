@@ -4,12 +4,13 @@ extends Node
 ##   sans autre argument : toutes les images de PRISES, en WebP ; avec nom seul : celle-là ; avec code : essais, un PNG par angle (en degrés, séparés par des virgules)
 ##   code : événement cherché dans Simulation.ev, ou son début s'il finit par « : » ; rang : quantième ; avance : secondes avant lui ; v : système de défense
 ##   angles : 0 face au regard du joueur ; haut, vers : hauteur de la caméra et du point visé ; cote : décalage du point visé ; px…bz : caméra posée dans la salle
+##   foule : secondes d'avance du public, pour choisir où en sont les drapeaux
 const PRISES := [
 	{nom = "duel", code = "duel:debordement-bras", graine = 2, v = 2, rang = 0, avance = -0.4, angles = "15", dist = 3.1, haut = 1.1, vers = 1.05, cote = -0.25, champ = 36.0},
 	{nom = "tir", code = "tir:kungfu", graine = 4, v = 1, rang = 0, avance = -0.1, angles = "-45", dist = 3.5, haut = 0.8, vers = 1.25, cote = 0.15, champ = 40.0},
 	{nom = "arret", code = "arret", graine = 1, v = 1, rang = 7, avance = 0.0, angles = "0", dist = 3.2, haut = 0.7, vers = 0.85, cote = 0.15, champ = 36.0},
 	{nom = "deux-minutes", code = "sanction-montree", graine = 2, v = 2, rang = 2, avance = -2.4, arbitre = 1.0, angles = "24", dist = 3.2, haut = 0.9, vers = 1.5, cote = -0.45, champ = 38.0},
-	{nom = "public", code = "but", equipe = 0, graine = 7, rang = 1, avance = -1.8, px = -19.0, py = 3.4, pz = -7.0, bx = -28.0, by = 3.8, bz = -1.0, champ = 42.0},
+	{nom = "public", code = "but", equipe = 0, graine = 1, v = 1, rang = 1, avance = -2.0, foule = 1.7, px = -22.3, py = 2.7, pz = -3.6, bx = -28.0, by = 4.05, bz = -1.5, champ = 42.0},
 ]
 const DT := 1.0 / 60.0
 var jeu: Node3D
@@ -51,6 +52,8 @@ func _prendre(o: Dictionary) -> void:
 	var s: Simulation = jeu.s; var but: float = e.t - float(o.get("avance", 0.0)); var angles := str(o.get("angles", "0")).split(",")
 	while s.t < but - 1.3: s.pas()
 	s.sons.clear(); jeu.apres = Instantane.prendre(s); jeu.avant = jeu.apres
+	var f := float(o.get("foule", 0.0)); jeu.salle.public.temps += f
+	for k in 2: jeu.salle.public.vagues[k] += f * 1.5
 	while s.t < but: # la caméra est déjà en place : les expressions des visages ne sont calculées que de près
 		_cadrer(o, qui, float(angles[0])); jeu._avancer(DT); jeu.rejeu = {}; jeu.but_a = -1; jeu._afficher(DT)
 	print("%s à %.2f s : joueur %d" % [quoi, s.t, qui])
