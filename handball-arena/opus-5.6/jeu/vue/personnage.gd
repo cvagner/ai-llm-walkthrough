@@ -58,6 +58,7 @@ var lon := {}                 ## longueurs des segments
 var creux := {"L ": Vector3.ZERO, "R ": Vector3.ZERO} ## centre d'un ballon tenu dans chaque main, repère du squelette
 var droit := {}               ## orientation du cou et de la tête quand le regard est horizontal, droit devant
 var repos := {}               ## position au repos de chaque os dans son parent
+var visage := Visage.new()
 var sens := {"L ": 1.0, "R ": 1.0} ## côté de la paume sur l'axe y de la main
 
 static func charger() -> void:
@@ -114,6 +115,7 @@ func construire(q: Joueur, tenue: String, encre: Color, tete: int) -> void:
 		mc.shader = load("res://vue/meches.gdshader")
 		mc.set_shader_parameter("couleur", load(DOS + "cheveux_%s.webp" % m))
 		_mailler("cheveux_" + m, mc)
+	visage.construire(sk, _noms, q.id, q.role)
 	_animer()
 
 ## Tenue, teinte de peau et numéro ; sert aussi aux remplaçants.
@@ -264,6 +266,7 @@ func maj(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt: flo
 	arbre.set("parameters/caler/seek_request", fposmod(lerpf(ph, ph2, a), 1.0))
 	arbre.advance(dt)
 	_ajuster(f, g, o, a, dt, ballon, act, tir, q, vole)
+	visage.maj(self, f, g, o, a)
 	if arbitre: _montrer_carton(int(g[o + I.SIGNE]))
 
 func _montrer_carton(sig: int) -> void:

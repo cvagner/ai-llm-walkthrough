@@ -13,7 +13,20 @@ const BALLON := N * JOUEURS       ## x, y, z, quaternion (4), état, porteur
 ## suite : position du ballon s'il était dans la main du porteur (3), part du trajet main-sol pendant un dribble
 const MAIN := BALLON + 9
 const TRAJET := BALLON + 12
-const TAILLE := BALLON + 13
+## ce qui anime les visages (Visage) : heure, dernier fait marquant (nature, âge, camp qui s'en réjouit, tireur, gardien ou contreur, graine), puis âge du dernier coup de sifflet, -1 : aucun (il reste à 0,2 s pendant plusieurs coups de suite)
+const TEMPS := BALLON + 13
+const FAIT := BALLON + 14
+const FAIT_T := BALLON + 15
+const FAIT_E := BALLON + 16
+const FAIT_J := BALLON + 17
+const FAIT_G := BALLON + 18
+const FAIT_S := BALLON + 19
+const SIFFLE := BALLON + 20
+const SIFFLEUR := BALLON + 21 ## arbitre qui a sifflé, -1 : le plus proche du ballon
+const TAILLE := BALLON + 22
+enum { AUCUN_FAIT, UN_BUT, UN_ARRET, UN_CONTRE, MANQUE }
+const MEMOIRE := 8.0 ## s : au-delà, un fait est oublié
+const CRI := 1.3     ## s : durée d'une annonce (Joueur.crie)
 
 static func prendre(s: Regles) -> PackedFloat32Array:
 	var a := PackedFloat32Array()
@@ -52,4 +65,25 @@ static func prendre(s: Regles) -> PackedFloat32Array:
 		var m := s.main_ballon(h)
 		a[MAIN] = m.x; a[MAIN + 1] = m.y; a[MAIN + 2] = m.z
 		a[TRAJET] = s.b.trajet
+	_faits(s, a)
 	return a
+
+## Relit les derniers événements du match, du plus récent au plus ancien.
+static func _faits(s: Regles, a: PackedFloat32Array) -> void:
+	a[TEMPS] = s.t; a[FAIT_J] = -1.0; a[FAIT_G] = -1.0; a[SIFFLE] = -1.0
+	for i in range(s.ev.size() - 1, -1, -1):
+		var e: Dictionary = s.ev[i]; var age: float = s.t - e.t
+		if age > MEMOIRE or age < 0.0: return
+		var c: String = e.c
+		if a[SIFFLE] < 0.0 and c in ["sifflet", "but", "arret-temps", "reprise:jf", "reprise:7m", "reprise:touche"]:
+			var x := maxf(0.0, age - 0.30) if c == "but" else age; var tient := 0.32 if c == "but" else 0.60 if c == "arret-temps" else 0.0 # mêmes coups que Son : deux pour un but, trois pour arrêter le temps, sans quitter le sifflet
+			a[SIFFLE] = minf(x, 0.2) if x < 0.2 + tient else x - tient
+			a[SIFFLEUR] = float(s.proces.arb) if c == "arret-temps" and not s.proces.is_empty() else 14.0 if s.p[14].sig > 0 else 15.0 if s.p[15].sig > 0 else -1.0
+		if c.begins_with("tir:"): # l'auteur du tir ; un renvoi bien plus tard n'a rien à voir avec lui
+			if a[FAIT] == MANQUE and age - a[FAIT_T] > 3.0: a[FAIT] = 0.0
+			a[FAIT_J] = e.a; return
+		if a[FAIT] == 0.0 or a[FAIT] == MANQUE: # tir arrêté puis sorti : c'est l'arrêt qui compte
+			var n := UN_BUT if c == "but" else UN_ARRET if c == "arret" else UN_CONTRE if c == "contre" else MANQUE if c == "poteau" or c == "reprise:renvoi" else AUCUN_FAIT
+			if n == AUCUN_FAIT: continue
+			a[FAIT] = n; a[FAIT_T] = age; a[FAIT_E] = 1 - e.team if c == "poteau" else e.team; a[FAIT_S] = fposmod(float(e.t) * 0.618, 1.0)
+			a[FAIT_G] = (1 - int(e.team)) * 7 if n == UN_BUT else int(e.a) if n != MANQUE else -1

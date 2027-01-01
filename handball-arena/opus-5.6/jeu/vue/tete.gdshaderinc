@@ -12,5 +12,8 @@ void fragment() {
 	ROUGHNESS = mix(0.50, 0.72, som);
 	SPECULAR = mix(0.42, 0.25, som);
 	RIM = 0.2;
+	if (UV.y > 0.62 && UV.x < (UV.y > 0.8 ? 0.2 : 0.14)) { // dents, langue et palais, à la même place sur les dix têtes : la bouche ouverte reste dans l'ombre
+		ALBEDO *= 0.7; SPECULAR = 0.08; RIM = 0.0;
+	}
 	RIM_TINT = 0.5;
 }

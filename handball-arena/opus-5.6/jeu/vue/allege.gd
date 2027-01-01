@@ -17,7 +17,7 @@ var _fins := {}                                ## public : objet vers son niveau
 ## Peut être rappelé quand la salle s'est garnie : ne touche qu'aux nouveaux venus.
 func appliquer(salle: Salle, gens: Array, oui: bool) -> void:
 	if not oui: _rendre()
-	Appuis.permis = not oui
+	Visage.permis = not oui; Appuis.permis = not oui
 	for g in gens: for m: MeshInstance3D in g.sk.get_children(): _echanger(m.material_override, oui)
 	for m: GeometryInstance3D in salle.find_children("*", "GeometryInstance3D", true, false):
 		if not _series.has(m): _echanger(m.material_override, oui)
