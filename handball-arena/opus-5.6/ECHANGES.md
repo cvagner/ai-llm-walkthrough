@@ -1557,3 +1557,20 @@ Entrée des équipes montrée en même temps, avec deux choix à faire : la gard
 **Réponse :** l'entrée des équipes est commitée et poussée sur `main`. Suite de tests relancée sur la version publiée : 519 réussis sur 519. Entrée vue dans Chrome sur cet ordinateur, en profil ordinateur et téléphone, sans erreur. Non vérifié sur un vrai téléphone.
 
 Restent quelques détails : au début du croisement, une tête cache une partie des mains pendant une demi-seconde environ ; certaines mains s'arrêtent juste avant de se toucher (1,6 cm au pire) ; quelques coudes ont un léger à-coup.
+
+> Pour les images de chargement, propose 4 images féminines, je choisirai lesquelles remplaceront 2 des 4 actuelles.
+
+**Réponse :** quatre images féminines prises dans le jeu, à côté des quatre actuelles : `livraison/images/chargement-6-femmes.png`. A, tir en plongeant de la pivot ; B, arrêt en grand écart ; C, face à face ; D, check avant le match. La cinquième image, celle du public, n'est pas concernée. Rien n'est remplacé avant le choix.
+
+> B à la place de 3, D à la place de 1
+
+**Réponse :** le check avant le match remplace le face à face, l'arrêt de la gardienne remplace celui du gardien. Le kung-fu, les deux minutes et le public ne changent pas. Cadrage réglé aussi pour le téléphone debout : `livraison/images/chargement-7-en-place.png`.
+
+- **Pour les refaire** : `jeu/tests/affiches.gd` sait maintenant photographier un match féminin et l'entrée des équipes. Les règles ayant changé depuis, il ne retrouve plus le moment du kung-fu ni celui des deux minutes : les deux images validées sont gardées telles quelles.
+- **Publication** : le contrôle avant mise en ligne exigeait l'ancienne image du face à face ; il vérifie maintenant toutes les images citées par la page.
+
+Vérifié dans Chrome sur cet ordinateur : écran de chargement en quatre formats, puis lancement d'un match, sans erreur. Seules les images et la page de chargement changent : la suite de tests n'a pas été relancée.
+
+> oui, commite et pousse sur main
+
+**Réponse :** commité et poussé sur `main`.
