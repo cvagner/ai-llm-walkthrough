@@ -5,12 +5,14 @@ extends SceneTree
 ## Puis dix têtes féminines, mises à la taille de ce squelette et raccordées au col, avec deux os pour la queue de cheval.
 ## Usage : godot --headless --path atelier --script res://11_joueuses.gd -- <jeu/assets/personnages> <dossier des textures de tête>
 const R0 := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0)) ## du repère des maillages (z en haut) à celui du squelette (y en haut, z devant)
-const EPAULE := 0.895          ## écart entre les épaules, par rapport aux hommes, à taille égale
+const EPAULE := 0.82             ## écart entre les épaules, par rapport aux hommes, à taille égale : 0,95 en moyenne (ANSUR II, 4 082 hommes et 1 986 femmes), resserré à l'œil
 const MAIN := Vector3(0.97, 0.92, 0.93)
 const DOSE := 0.85             ## part de l'écart mesuré : le modèle est mince, une joueuse de handball est plus musclée
 ## tête : [modèle, queue de cheval : racine et bout (hauteur, recul ; en mètres sur le modèle)]
 const TETES := {f001 = ["Female_Adult_01", [1.650, -0.175, 1.37, -0.205]], f012 = ["Female_Adult_12", [1.60, -0.165, 1.30, -0.19]], f153 = ["Medical_Female_02", [1.625, -0.165, 1.42, -0.17]],
 	f013 = ["Sports_Female_02", [1.515, -0.15, 1.31, -0.17]], f007 = ["Female_Adult_07", [1.66, -0.165, 1.50, -0.19]], f152 = ["Medical_Female_01"], f019 = ["Female_Adult_13"], f006 = ["Female_Adult_17"], f014 = ["Business_Female_01"], f021 = ["Sports_Female_01"]}
+## volume de la poitrine, de 0 à 3 : il va avec la carrure habituelle de chacune (f013 joue pivot, f006 garde le but)
+const POITRINES := {f007 = 0, f153 = 0, f021 = 0, f001 = 1, f019 = 1, f152 = 1, f006 = 2, f012 = 2, f014 = 2, f013 = 3}
 const NT := 36
 const NP := 48
 var vis := {}                  ## maillages nus, par groupe d'os
@@ -255,7 +257,7 @@ static func _sur_col(c: Dictionary, an: float) -> Vector3:
 	return (a[1] as Vector3).lerp(b[1], fposmod(x - a[0], TAU) / maxf(e, 0.001))
 
 func _tete(t: String, col: Dictionary, noms: Array, g: Array[Transform3D], ech: float, ref: Vector3) -> Dictionary:
-	var r := surface(TETES[t][0]); var fem: Skeleton3D = r[1]; var tf := fem.get_bone_global_rest(fem.find_bone("Bip01 Head")).origin; var ou := g[noms.find("Bip01 Head")].origin; var info := {cheveux = false}
+	var r := surface(TETES[t][0]); var fem: Skeleton3D = r[1]; var tf := fem.get_bone_global_rest(fem.find_bone("Bip01 Head")).origin; var ou := g[noms.find("Bip01 Head")].origin; var info := {cheveux = false, poitrine = POITRINES[t]}
 	var q: Array = TETES[t][1] if TETES[t].size() > 1 else []; var rac := Vector3.ZERO; var bout := Vector3.ZERO; var gq := g.duplicate()
 	if not q.is_empty():
 		rac = ou + (Vector3(0, q[0], q[1]) - tf) * ech; bout = ou + (Vector3(0, q[2], q[3]) - tf) * ech

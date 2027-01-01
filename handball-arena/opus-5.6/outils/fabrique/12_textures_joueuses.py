@@ -1,4 +1,4 @@
-"""Étape 12 : textures des joueuses. Têtes et mèches depuis Rocketbox ; la peau du corps est celle des joueurs, sans les poils des avant-bras ; tenues, relief et numéros sont communs.
+"""Étape 12 : textures des joueuses. Têtes et mèches depuis Rocketbox ; la peau du corps et les tenues viennent de l'étape 15.
 Usage : python3 12_textures_joueuses.py <dossier des textures de tête> <assets/personnages>"""
 import json, os, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -46,18 +46,5 @@ def remplir(im, faces):
     return Image.fromarray((c * (1 - f) + flou * f).clip(0, 255).astype(np.uint8))
 
 
-def peau():
-    """Un poil est un trait fin et sombre : la couleur est lissée, et le détail fin n'est rendu que là où il éclaire ou aux mains."""
-    c = np.asarray(Image.open(f'{D}/corps_peau.webp').convert('RGB')).astype(float) / 255
-    plein = c.sum(2) > 0.12
-    i = nd.distance_transform_edt(~plein, return_distances=False, return_indices=True)
-    c = c[i[0], i[1]]  # la peau déborde des îlots : le flou n'y ramène pas de noir
-    doux = np.stack([nd.gaussian_filter(nd.median_filter(c[..., k], 15), 7) for k in range(3)], 2)
-    h = np.arange(c.shape[0])[:, None, None] / c.shape[0]
-    mains = np.clip((h - 0.83) / 0.05, 0, 1)
-    return np.where(h > 0.58, doux + (c - doux) * (0.06 + 0.94 * mains), c)
-
-
 with ThreadPoolExecutor(4) as ex:
     list(ex.map(convertir, [(m, n) for m in TETES for n in TAILLES]))
-Image.fromarray((np.clip(peau(), 0, 1) * 255).astype(np.uint8)).resize((1024, 1024), Image.LANCZOS).save(f'{D}/corps_f_peau.webp', quality=92, method=5)

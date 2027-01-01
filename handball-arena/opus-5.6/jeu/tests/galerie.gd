@@ -10,11 +10,9 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	out = a[0]; vue = a[1]
 	s.auto = true; s.debuter(int(a[2]) if a.size() > 2 else 3)
-	var ten := ["herons", "atlas"]
 	for q in s.p:
 		var g := Personnage.new(); add_child(g)
-		var nom: String = "arbitre" if q.arbitre else ("gardien_" if q.role == 0 else "") + ten[q.team]
-		g.construire(q, nom, Color("0a2a6e") if q.team == 0 and q.role else Color("f4c542") if q.team == 1 and q.role else Color("20242c"), [0, 1, 2, 3, 4, 5, 6, 7, 8, 2, 0, 5, 4, 1, 9, 3][q.id])
+		g.construire(q, Tenues.premieres(false), [0, 1, 2, 3, 4, 5, 6, 7, 8, 2, 0, 5, 4, 1, 9, 3][q.id])
 		gens.append(g)
 	var sol := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(46, 26); sol.mesh = pm
 	var m := StandardMaterial3D.new(); m.albedo_color = Color(0.10, 0.36, 0.50); m.roughness = 0.35; sol.material_override = m; add_child(sol)

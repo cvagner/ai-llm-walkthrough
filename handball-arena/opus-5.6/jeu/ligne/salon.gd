@@ -89,7 +89,8 @@ func _ouvrir(invitation: String) -> void:
 	else: _dire("Ce navigateur ne permet pas la connexion directe.", true)
 
 func _resume() -> String:
-	return "%s, 2 × %d min, équipes %s. Vous jouez les %s." % ["Même équipe, contre l'ordinateur" if reglages.ensemble else "Face à face", roundi(reglages.duree / 60.0), "féminines" if reglages.feminin else "masculines", "Atlas, en rouge" if _invite and not reglages.ensemble else "Hérons, en blanc et bleu"]
+	var e := 1 if _invite and not reglages.ensemble else 0 # les couleurs viennent de la graine : celles du match qui va suivre
+	return "%s, 2 × %d min, équipes %s. Vous jouez les %s, en %s." % ["Même équipe, contre l'ordinateur" if reglages.ensemble else "Face à face", roundi(reglages.duree / 60.0), "féminines" if reglages.feminin else "masculines", ["Hérons", "Atlas"][e], Tenues.tirer(reglages.graine, reglages.feminin)[e]]
 func _process(dt: float) -> void:
 	if liaison == null: return
 	match _etape:

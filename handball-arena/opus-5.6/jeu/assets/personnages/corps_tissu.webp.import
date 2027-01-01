@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ijkbuf05fsuj"
-path.s3tc="res://.godot/imported/corps_peau.webp-025dbe8bed31e2cea7381adbd74cbb48.s3tc.ctex"
-path.etc2="res://.godot/imported/corps_peau.webp-025dbe8bed31e2cea7381adbd74cbb48.etc2.ctex"
+uid="uid://c5rcpij3ssox7"
+path.s3tc="res://.godot/imported/corps_tissu.webp-35174bf0fb643c79af8e7f77ab64387e.s3tc.ctex"
+path.etc2="res://.godot/imported/corps_tissu.webp-35174bf0fb643c79af8e7f77ab64387e.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/personnages/corps_peau.webp"
-dest_files=["res://.godot/imported/corps_peau.webp-025dbe8bed31e2cea7381adbd74cbb48.s3tc.ctex", "res://.godot/imported/corps_peau.webp-025dbe8bed31e2cea7381adbd74cbb48.etc2.ctex"]
+source_file="res://assets/personnages/corps_tissu.webp"
+dest_files=["res://.godot/imported/corps_tissu.webp-35174bf0fb643c79af8e7f77ab64387e.s3tc.ctex", "res://.godot/imported/corps_tissu.webp-35174bf0fb643c79af8e7f77ab64387e.etc2.ctex"]
 
 [params]
 

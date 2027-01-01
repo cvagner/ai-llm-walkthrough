@@ -53,6 +53,8 @@ Sans validation, le ballon part au bout d'environ trois secondes. À deux face �
 
 **Hommes ou femmes** : le réglage « Équipes » (accueil ; page « Réglages » au doigt) propose « Au hasard », « Masculin » et « Féminin ». Au hasard, chaque match est tiré à pile ou face ; un choix forcé est gardé d'un lancement à l'autre. Au féminin, le ballon est celui de la règle 3.2 (taille 2, 54 à 56 cm), les tailles sont celles des joueuses de l'EHF EURO 2024, tirs, courses et sauts sont un peu moins rapides, et les textes et les annonces s'accordent. En ligne, la personne qui invite décide pour les deux.
 
+**Tenues** : la coupe diffère entre les femmes (col en V, manches courtes, short court) et les hommes (col rond, manches longues, short ample). Chaque équipe a trois jeux de couleurs au masculin et trois au féminin, tirés à chaque match : toujours des bleus et turquoises pour les Hérons, des rouges pour les Atlas. En ligne, les deux appareils montrent les mêmes.
+
 **Courses au sol** : à l'annonce, les courses prévues de son équipe se dessinent en jaune sur le terrain, avec une flèche au bout, puis s'effacent. Le réglage « Courses au sol » (accueil et pause ; « Courses annoncées » dans les Réglages au doigt) les coupe. Elles ne sont jamais montrées pour l'adversaire, ni à deux face à face sur le même écran.
 
 **Contre-attaque** : après une récupération, l'ailier opposé file dans son couloir et le pivot se place au centre en relais. PASSE sans direction lance l'ailier s'il est joignable, sinon le pivot.
@@ -181,13 +183,13 @@ La simulation n'accède ni à l'écran, ni au clavier, ni au réseau : elle lit 
 | Dossier | Contenu |
 |---|---|
 | `jeu/sim/` | Simulation : règles, ballon, tactique, gestes de tir (`gestes.gd`), duels décrits appui par appui (`duels.gd`), enclenchements (`combinaisons.gd`), jeu sans ballon (`appels.gd`), contre-attaques (`contre_attaque.gd`), changements de rythme (`rythme.gd`), feintes de tir et de passe (`feintes.gd`), contacts et chutes (`chocs.gd`), parades du gardien (`parades.gd`) et duel au tir (`duel_tir.gd`). Pas fixe de 1/60 s, sans lien avec l'affichage ; une même graine redonne le même match. |
-| `jeu/vue/` | Personnages, salle, public (`public.gd`), humeur de la salle (`ambiance.gd`), passages de la caméra sur le public (`realisation.gd`), ralenti des fautes (`ralenti_faute.gd`), joueur bousculé (`desequilibre.gd`), appuis au sol (`appuis.gd`), poids du corps (`posture.gd`), expressions (`visage.gd`), queues de cheval (`queue_cheval.gd`), courses dessinées au sol (`traces.gd`), sons (`son.gd`) et matériaux. Ceux de l'image « Très légère » sont dans `leger/`, mis en place par `allege.gd`. |
+| `jeu/vue/` | Personnages, salle, public (`public.gd`), humeur de la salle (`ambiance.gd`), passages de la caméra sur le public (`realisation.gd`), ralenti des fautes (`ralenti_faute.gd`), joueur bousculé (`desequilibre.gd`), appuis au sol (`appuis.gd`), poids du corps (`posture.gd`), expressions (`visage.gd`), queues de cheval (`queue_cheval.gd`), couleurs des tenues (`tenues.gd`), courses dessinées au sol (`traces.gd`), sons (`son.gd`) et matériaux. Ceux de l'image « Très légère » sont dans `leger/`, mis en place par `allege.gd`. |
 | `jeu/jeu.gd`, `affichage.gd`, `accord.gd`, `mire.gd`, `entrees.gd` | Boucle de jeu, caméras et ralentis ; score et menus ; textes accordés au féminin ; cercle de visée du duel au tir ; clavier, souris et manettes. |
 | `jeu/tactile.gd`, `menu_tactile.gd` | Commandes et menus pour les doigts. |
 | `jeu/ligne/` | Match à deux appareils : échange des commandes pas par pas (`partie.gd`), codes d'invitation (`code_partie.gd`), connexion WebRTC (`liaison.gd`), fenêtre des codes (`salon.gd`), connexion dégradée pour les essais (`fil_lent.gd`, avec `?retard=30,25,2` dans l'adresse : ms, irrégularité, % de pertes). |
 | `jeu/export/`, `jeu/attente.gd` | Écran de chargement du navigateur : page, images, et annonce de chaque étape par le jeu pendant son démarrage. |
 | `jeu/tests/` | Tests des règles, de l'interface et du jeu en ligne ; scènes de capture et de mesure ; images de l'écran de chargement (`affiches.gd`). |
-| `outils/fabrique/` | Fabrication à partir des sources ci-dessous : personnages, tenues et allures (étapes 0 à 6, dont 5b pour les épaules), public et bancs (7 et 8), sons (9), annonces criées (10), joueuses et remplaçantes (11 à 13). |
+| `outils/fabrique/` | Fabrication à partir des sources ci-dessous : personnages, tenues et allures (étapes 0 à 6, dont 5b pour les épaules), public et bancs (7 et 8), sons (9), annonces criées (10), joueuses et remplaçants (11 à 13), coupes et dessins des tenues (14 et 15). Changer une coupe : 14, 15, 6, puis 13. |
 
 ## Sources
 

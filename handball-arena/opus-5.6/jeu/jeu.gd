@@ -2,8 +2,6 @@ extends Node3D
 ## Boucle de jeu : fait avancer la simulation à pas fixe, affiche une image interpolée entre deux pas, gère caméras, ralentis et menus.
 
 const I = preload("res://vue/instantane.gd")
-const TENUES := ["herons", "atlas"]
-const ENCRES := [Color("0a2a6e"), Color("f4c542"), Color("20242c"), Color("15181d")]
 const TETES := [0, 1, 2, 3, 4, 5, 6, 7, 8, 2, 0, 5, 4, 1, 9, 3]
 const MEMOIRE := 1200 ## instantanés gardés pour le ralenti (20 s) : une faute n'est parfois sanctionnée qu'à la fin d'une longue action
 
@@ -75,7 +73,8 @@ var immersif := false
 var _retard := PackedFloat32Array() ## temps écoulé depuis la dernière pose calculée de chaque joueur
 var gros_plan := false     ## la caméra montre l'arbitre qui sanctionne
 
-var _maillots := PackedColorArray()
+var tenues := []             ## palettes du match (voir Tenues)
+var _maillots := PackedColorArray() ## pour les reflets dans le sol
 var _shorts := PackedColorArray()
 
 # ---------- construction, étape par étape : dans un navigateur, la page de chargement annonce chacune
@@ -108,7 +107,8 @@ func _monter_salle() -> void:
 	s.creer_joueurs(); s.placer_equipes()
 	add_child(cam)
 	cam.near = 0.15; cam.far = 120.0; cam.position = Vector3(0, 9, 13); cam.fov = 100.0; cam.look_at(Vector3(0, 1, -4), Vector3.UP) # pendant le chargement, tout est dans le champ
-	salle = Salle.new(); salle.feminin = s.feminin
+	tenues = Tenues.premieres(s.feminin)
+	salle = Salle.new(); salle.feminin = s.feminin; salle.tenues = tenues
 	add_child(salle)
 	_regler_qualite(qualite_de_depart(Tactile.telephone())) # avant la première image : elle change les ombres, donc les matériaux à compiler
 
@@ -116,10 +116,17 @@ func _entrer() -> void:
 	for q in s.p:
 		var g := Personnage.new()
 		add_child(g)
-		g.construire(q, "arbitre" if q.arbitre else ("gardien_" if q.role == 0 else "") + TENUES[q.team], ENCRES[2] if q.arbitre else ENCRES[q.team + (2 if q.role == 0 else 0)], TETES[q.id])
+		g.construire(q, tenues, TETES[q.id])
 		gens.append(g)
-		_maillots.append(Color(0.85, 0.75, 0.12) if q.arbitre else [Color(0.92, 0.50, 0.06), Color(0.12, 0.62, 0.12)][q.team] if q.role == 0 else [Color(0.80, 0.87, 0.92), Color(0.78, 0.08, 0.06)][q.team])
-		_shorts.append(Color(0.04, 0.13, 0.48) if not q.arbitre and q.role > 0 and q.team == 0 else Color(0.03, 0.03, 0.04))
+	_refleter_tenues()
+func _refleter_tenues() -> void:
+	_maillots.clear(); _shorts.clear()
+	for q in s.p: var c := Tenues.palette(tenues, Tenues.rang(q), s.feminin); _maillots.append(c[Tenues.BASE]); _shorts.append(c[Tenues.SHORT])
+## Couleurs du match : rien n'est reconstruit, les matériaux reçoivent une autre palette.
+func teindre(noms: Array) -> void:
+	if noms == tenues: return
+	tenues = noms; salle.public.teindre(noms, s.feminin); _refleter_tenues()
+	for i in gens.size(): gens[i].corps.set_shader_parameter("couleurs", Tenues.palette(noms, Tenues.rang(s.p[i]), s.feminin))
 
 func _finir() -> void:
 	ballon = MeshInstance3D.new()
@@ -174,13 +181,14 @@ func _finir() -> void:
 	Input.joy_connection_changed.connect(_manette_changee)
 
 # ---------- lancement, appelé par les menus et les scripts de contrôle
-## Une graine imposée rejoue un match connu : il est masculin, sauf demande contraire.
-func jouer(auto: bool, duree: float, graine := -1, femmes := false) -> void:
+## Une graine imposée rejoue un match connu : il est masculin et dans les premières couleurs, sauf demande contraire.
+func jouer(auto: bool, duree: float, graine := -1, femmes := false, noms := []) -> void:
 	equiper(tirer() if graine < 0 else femmes)
 	s.auto = auto; _asseoir(auto)
 	if auto: # exhibition : même défense des deux côtés
 		s.def_sys = [s.def_sys[1], s.def_sys[1]]
 	var g := graine if graine >= 0 else int(Time.get_ticks_usec()) & 0xffffff
+	teindre(noms if not noms.is_empty() else Tenues.tirer(g, s.feminin) if graine < 0 else Tenues.premieres(s.feminin))
 	s.debuter(g, duree); s.preparer_duels(duels and not auto, g)
 	_lancer(0); real.lancer(graine)
 ## Hommes ou femmes au prochain match. Le tirage a son propre hasard : celui de la simulation n'y perd rien.
@@ -193,8 +201,8 @@ func equiper(femmes: bool) -> void:
 	if s.feminin != femmes or s.p.is_empty(): s.feminin = femmes; s.creer_joueurs(); s.placer_equipes()
 	if gens[0].femme == femmes: return
 	for g in gens: g.free()
-	gens.clear(); _maillots.clear(); _shorts.clear(); _entrer(); _retard.fill(0.0)
-	salle.feminin = femmes; salle.public.remplacants(-8.4, 0, Salle.ENCRES, femmes); salle.public.remplacants(8.4, 1, Salle.ENCRES, femmes)
+	gens.clear(); tenues = Tenues.premieres(femmes); _entrer(); _retard.fill(0.0)
+	salle.feminin = femmes; salle.public.remplacants(-8.4, 0, tenues, femmes); salle.public.remplacants(8.4, 1, tenues, femmes)
 	son.annonceurs(femmes)
 	ballon.mesh.radius = s.br; ballon.mesh.height = s.br * 2.0
 	if qualite == TRES_LEGERE: allege.appliquer(salle, gens, true)
@@ -231,7 +239,7 @@ func commencer_ligne(p: PartieEnLigne) -> void:
 	var aide := cmd.aide
 	ligne = p; a_deux = SEUL; _fige = 0.0
 	s = Simulation.new(); cmd = Commande.new(); cmd2 = Commande.new()
-	equiper(p.reglages.get("feminin", false))
+	equiper(p.reglages.get("feminin", false)); teindre(Tenues.tirer(p.graine(), s.feminin)) # même graine, donc mêmes couleurs sur les deux appareils
 	s.commandes.assign([cmd, cmd2] if p.moi == 0 else [cmd2, cmd])
 	s.commandes[1].team = 0 if p.reglages.ensemble else 1
 	s.def_sys = [0, p.reglages.defense]

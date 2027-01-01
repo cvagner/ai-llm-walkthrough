@@ -19,6 +19,7 @@ var arbre: AnimationTree
 var lefty := false
 var gardien := false
 var arbitre := false
+var corps: ShaderMaterial        ## seules ses couleurs changent d'un match à l'autre
 var femme := false
 var queue: QueueCheval         ## nulle : cheveux courts ou relevés
 var echelle := 1.0
@@ -81,7 +82,7 @@ static func charger() -> void:
 func _os_i(n: String) -> int:
 	return _noms["Bip01" + ("" if n == "" else " " + n)]
 
-func construire(q: Joueur, tenue: String, encre: Color, tete: int) -> void:
+func construire(q: Joueur, noms: Array, tete: int) -> void:
 	charger()
 	lefty = q.lefty; gardien = q.role == 0 and not q.arbitre; arbitre = q.arbitre; femme = q.femme
 	echelle = q.h * 1.88 / TAILLE_REPOS
@@ -111,11 +112,11 @@ func construire(q: Joueur, tenue: String, encre: Color, tete: int) -> void:
 	var l := TETES_F if femme else TETES
 	var m: String = l[tete % l.size()]
 	var t: Dictionary = _infos.tetes[m]
-	var corps := ShaderMaterial.new()
+	corps = ShaderMaterial.new()
 	corps.shader = load("res://vue/tenue.gdshader")
 	posture = Posture.new(q.num * 7 + (3 if q.arbitre else q.team))
-	habiller(corps, tenue, q.num, encre, t)
-	_mailler("corps_f" if femme else "corps", corps)
+	habiller(corps, noms, Tenues.rang(q), q.num, t)
+	_mailler("corps_f_gardienne" if femme and gardien else "corps_f" if femme else "corps", corps)
 	var mt := ShaderMaterial.new()
 	mt.shader = load("res://vue/tete.gdshader")
 	mt.set_shader_parameter("couleur", load(DOS + "tete_%s.webp" % m)); mt.set_shader_parameter("relief", load(DOS + "tete_%s_relief.webp" % m))
@@ -129,13 +130,14 @@ func construire(q: Joueur, tenue: String, encre: Color, tete: int) -> void:
 	visage.construire(sk, _noms, q.id, q.role)
 	_animer()
 
-## Tenue, teinte de peau et numéro ; sert aussi aux remplaçants.
-static func habiller(corps: ShaderMaterial, tenue: String, num: int, encre: Color, t: Dictionary) -> void:
-	corps.set_shader_parameter("tenue", load(DOS + "tenue_%s.webp" % tenue))
-	corps.set_shader_parameter("peau", load(DOS + ("corps_f_peau.webp" if t.has("femme") else "corps_peau.webp"))); corps.set_shader_parameter("relief", load(DOS + "corps_relief.webp"))
+## Tenue, teinte de peau et numéro ; sert aussi aux remplaçants. noms : palettes du match ; qui : voir Tenues.palette.
+static func habiller(corps: ShaderMaterial, noms: Array, qui: int, num: int, t: Dictionary) -> void:
+	var f := t.has("femme")
+	corps.set_shader_parameter("motif", load(DOS + Tenues.motif(qui, f) + ".webp")); corps.set_shader_parameter("longue", qui in [2, 3]); corps.set_shader_parameter("couleurs", Tenues.palette(noms, qui, f))
+	corps.set_shader_parameter("tissu", load(DOS + ("corps_f_tissu.webp" if f else "corps_tissu.webp"))); corps.set_shader_parameter("relief", load(DOS + "corps_relief.webp")); corps.set_shader_parameter("doux", 0.6 if f else 0.0); corps.set_shader_parameter("buste", t.get("poitrine", 0) / 3.0)
 	corps.set_shader_parameter("chiffres", load(DOS + "chiffres.webp"))
 	corps.set_shader_parameter("teinte", Vector3(t.teinte[0], t.teinte[1], t.teinte[2]))
-	corps.set_shader_parameter("numero", num); corps.set_shader_parameter("encre", encre)
+	corps.set_shader_parameter("numero", num)
 	for n in ["dos", "torse"]:
 		for k in 2:
 			var l: Array = _infos.numeros[n][k]
@@ -143,7 +145,7 @@ static func habiller(corps: ShaderMaterial, tenue: String, num: int, encre: Colo
 
 func _mailler(f: String, mat: Material) -> void:
 	var mi := MeshInstance3D.new()
-	mi.mesh = load(DOS + f + ".res"); mi.skin = load(DOS + f + "_peau.res"); mi.material_override = mat
+	mi.mesh = load(DOS + f + ".res"); mi.skin = load(DOS + f.trim_suffix("_gardienne") + "_peau.res"); mi.material_override = mat
 	sk.add_child(mi)
 	mi.skeleton = mi.get_path_to(sk)
 	mi.custom_aabb = AABB(Vector3(-1.6, -0.6, -1.6), Vector3(3.2, 3.2, 3.2))

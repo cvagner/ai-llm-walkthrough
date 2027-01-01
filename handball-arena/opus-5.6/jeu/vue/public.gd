@@ -85,18 +85,19 @@ func drapeaux(ou: Array) -> void: # [Transform3D, camp]
 	_montrer(mm, _matiere("drapeau"))
 
 ## Banc d'une équipe : huit remplaçants, un adjoint assis, l'entraîneur debout devant.
-func banc(x: float, equipe: int, encres: Array, feminin: bool) -> void:
-	remplacants(x, equipe, encres, feminin)
+func banc(x: float, equipe: int, noms: Array, feminin: bool) -> void:
+	remplacants(x, equipe, noms, feminin)
 	var cx := signf(x) * -1.0 # l'entraîneur se tient du côté de la table
 	encadrement("m008" if equipe == 0 else "m025", Transform3D(Basis(Vector3.UP, 0.25 * cx), Vector3(x + cx * 5.0, 0.0, -11.35)), Color(0.31, 0.5, equipe, 1.0))
 	encadrement("m025" if equipe == 0 else "m008", Transform3D(Basis(), Vector3(x + 3.55, 0.02, -11.9)), Color(0.77, 0.7, equipe, 0.0))
 
 var _assis := [null, null] ## remplaçants de chaque équipe
+var _tenues := [[], []]    ## et leurs tenues
 ## Peut être rappelé : hommes et femmes se remplacent, l'encadrement reste.
-func remplacants(x: float, equipe: int, encres: Array, feminin: bool) -> void:
-	var tenues := ["herons", "atlas"]; var assis := Node3D.new()
+func remplacants(x: float, equipe: int, noms: Array, feminin: bool) -> void:
+	var assis := Node3D.new()
 	if _assis[equipe] != null: _assis[equipe].free()
-	_assis[equipe] = assis; add_child(assis)
+	_assis[equipe] = assis; _tenues[equipe].clear(); add_child(assis)
 	Personnage.charger()
 	for i in 8:
 		var tete: String = (TETES_BANC_F if feminin else TETES_BANC)[equipe][i]
@@ -110,10 +111,10 @@ func remplacants(x: float, equipe: int, encres: Array, feminin: bool) -> void:
 		var perso := Vector4(h(i * 4.7 + equipe), fposmod(i * 0.618 + equipe * 0.31, 1.0), equipe, 0.0) # seuils bien répartis : ils ne réagissent pas tous, ni ensemble
 		var t: Dictionary = Personnage._infos.tetes[tete]
 		var corps := _matiere("tenue_banc")
-		Personnage.habiller(corps, ("gardien_" if gardien else "") + tenues[equipe], REMPLACANTS[equipe][i], encres[2 + equipe] if gardien else encres[equipe], t)
+		Personnage.habiller(corps, noms, equipe + (2 if gardien else 0), REMPLACANTS[equipe][i], t); _tenues[equipe].append(corps)
 		var tt := _matiere("tete_banc")
 		tt.set_shader_parameter("couleur", load(DOS + "tete_%s.webp" % tete)); tt.set_shader_parameter("relief", load(DOS + "tete_%s_relief.webp" % tete))
-		var parts := [["corps_f_%d" % (ASSISES.find(tete) % 3) if feminin else "corps_%d" % (liste.find(tete) % 3), corps], ["tete_" + tete, tt]]
+		var parts := [[("corps_f_gardienne_%d" if gardien else "corps_f_%d") % (ASSISES.find(tete) % 3) if feminin else "corps_%d" % (liste.find(tete) % 3), corps], ["tete_" + tete, tt]]
 		if t.cheveux:
 			var mc := _matiere("meches_banc")
 			mc.set_shader_parameter("couleur", load(DOS + "cheveux_%s.webp" % tete)); parts.append(["cheveux_" + tete, mc])
@@ -121,6 +122,10 @@ func remplacants(x: float, equipe: int, encres: Array, feminin: bool) -> void:
 			var mi := MeshInstance3D.new()
 			mi.mesh = load(DOS + "banc_%s.res" % p[0]); mi.material_override = p[1]; p[1].set_shader_parameter("perso", perso)
 			n.add_child(mi)
+
+func teindre(noms: Array, feminin: bool) -> void:
+	for e in 2:
+		for i in _tenues[e].size(): _tenues[e][i].set_shader_parameter("couleurs", Tenues.palette(noms, e + (2 if i == 0 else 0), feminin))
 
 func encadrement(qui: String, ou: Transform3D, perso: Color) -> void:
 	var mm := MultiMesh.new()

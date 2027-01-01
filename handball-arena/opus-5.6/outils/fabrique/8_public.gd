@@ -2,7 +2,7 @@ extends SceneTree
 ## Étape 8, dans l'atelier : chaque spectateur allégé et enregistré dans cinq poses, que le nuanceur mélange (vue/foule.gdshaderinc).
 ## Sommet = assis ; CUSTOM0 et 1 = assis, mains écartées puis jointes ; CUSTOM2 et 3 = debout, bras levés puis à mi-hauteur. La normale de chaque pose est rangée dans la 4e composante.
 ## UV2 : hauteur dans le corps (0 à 1), puis part du haut du vêtement à teinter, divisée par sa clarté moyenne.
-## Les remplaçants des bancs sont faits de la même façon avec le corps, les têtes et les mèches des joueurs.
+## Les remplaçants des bancs sont faits de la même façon avec les têtes et les mèches des joueurs ; leurs corps viennent de l'étape 13.
 ## Usage : godot --headless --path atelier --script res://8_public.gd -- <assets/salle> <dossier des .tga> <assets/personnages>
 const ASSIS := [["m_sit_chair_breathe_01", 1.0], ["m_sit_chair_idle_nervous_01", 9.47], ["m_sit_chair_idle_neutral_01", 5.8]]
 const HAUT := ["Spine", "Clavicle", "UpperArm", "Forearm", "Neck", "Head", "Hand", "Finger", "Ponytail"]
@@ -144,6 +144,7 @@ func _bancs(dos: String) -> void:
 			parts.append({a = a, skin = load("%s/%s_peau.res" % [dos, n]), ix = a[Mesh.ARRAY_INDEX]})
 		var poses := _cinq(sk, parts, ASSIS[v])
 		for x in parts.size():
+			if noms[x] == "corps": continue # il pose les pieds au sol ; sa tenue vient de l'étape 13
 			var a: Array = parts[x].a; var o := []; o.resize(Mesh.ARRAY_MAX); var u2 := PackedVector2Array(); var pose0: Array = poses[0][x]
 			for i in a[Mesh.ARRAY_VERTEX].size(): u2.append(Vector2(clampf(poses[3][x][0][i].y / 1.8, 0.0, 1.0), 0.0))
 			o[Mesh.ARRAY_VERTEX] = pose0[0]; o[Mesh.ARRAY_NORMAL] = pose0[1]; o[Mesh.ARRAY_TEX_UV] = a[Mesh.ARRAY_TEX_UV]; o[Mesh.ARRAY_TEX_UV2] = u2; o[Mesh.ARRAY_INDEX] = a[Mesh.ARRAY_INDEX]
@@ -153,7 +154,7 @@ func _bancs(dos: String) -> void:
 					var p3: Vector3 = poses[k + 1][x][0][i]; c.append_array([p3.x, p3.y, p3.z, tasser(poses[k + 1][x][1][i])])
 				o[Mesh.ARRAY_CUSTOM0 + k] = c
 			var st := SurfaceTool.new(); st.create_from_arrays(o); st.generate_tangents(); o[Mesh.ARRAY_TANGENT] = st.commit_to_arrays()[Mesh.ARRAY_TANGENT]
-			var nom: String = noms[x] if noms[x] != "corps" else "corps_%d" % v
+			var nom: String = noms[x]
 			var l := _ecrire(o, "%s/banc_%s.res" % [dos, nom])
 			print("banc_", nom, " : ", u2.size(), " sommets, niveaux ", l)
 	FileAccess.open(dos + "/bancs.json", FileAccess.WRITE).store_string(JSON.stringify(tetes)); sc.free()

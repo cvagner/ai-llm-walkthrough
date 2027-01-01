@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dgvpeh2py7u83"
-path.s3tc="res://.godot/imported/tenue_herons.webp-96a12651f35e595a47bc64797de6ebb9.s3tc.ctex"
-path.etc2="res://.godot/imported/tenue_herons.webp-96a12651f35e595a47bc64797de6ebb9.etc2.ctex"
+uid="uid://dgys5flxvt85q"
+path.s3tc="res://.godot/imported/motif_herons.webp-38af15de73c857aa6f9a8ace3dd623c7.s3tc.ctex"
+path.etc2="res://.godot/imported/motif_herons.webp-38af15de73c857aa6f9a8ace3dd623c7.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/personnages/tenue_herons.webp"
-dest_files=["res://.godot/imported/tenue_herons.webp-96a12651f35e595a47bc64797de6ebb9.s3tc.ctex", "res://.godot/imported/tenue_herons.webp-96a12651f35e595a47bc64797de6ebb9.etc2.ctex"]
+source_file="res://assets/personnages/motif_herons.webp"
+dest_files=["res://.godot/imported/motif_herons.webp-38af15de73c857aa6f9a8ace3dd623c7.s3tc.ctex", "res://.godot/imported/motif_herons.webp-38af15de73c857aa6f9a8ace3dd623c7.etc2.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

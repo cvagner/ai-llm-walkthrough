@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dflmot38kq8x1"
-path.s3tc="res://.godot/imported/tenue_gardien_herons.webp-276e580844f5f92502f4b125bec3fa86.s3tc.ctex"
-path.etc2="res://.godot/imported/tenue_gardien_herons.webp-276e580844f5f92502f4b125bec3fa86.etc2.ctex"
+uid="uid://deung0ptwbkv2"
+path.s3tc="res://.godot/imported/corps_f_tissu.webp-ec441690b0b922dda81476b43863269d.s3tc.ctex"
+path.etc2="res://.godot/imported/corps_f_tissu.webp-ec441690b0b922dda81476b43863269d.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/personnages/tenue_gardien_herons.webp"
-dest_files=["res://.godot/imported/tenue_gardien_herons.webp-276e580844f5f92502f4b125bec3fa86.s3tc.ctex", "res://.godot/imported/tenue_gardien_herons.webp-276e580844f5f92502f4b125bec3fa86.etc2.ctex"]
+source_file="res://assets/personnages/corps_f_tissu.webp"
+dest_files=["res://.godot/imported/corps_f_tissu.webp-ec441690b0b922dda81476b43863269d.s3tc.ctex", "res://.godot/imported/corps_f_tissu.webp-ec441690b0b922dda81476b43863269d.etc2.ctex"]
 
 [params]
 

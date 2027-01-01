@@ -8,6 +8,6 @@ importer() { timeout 100 "$godot" --headless --path "$racine/jeu" --import 2>&1 
 importer >/dev/null
 for f in "$racine"/jeu/assets/*/*.webp.import; do
   sed -i 's|^compress/mode=.*|compress/mode=2|; s|^mipmaps/generate=.*|mipmaps/generate=true|; s|^detect_3d/compress_to=.*|detect_3d/compress_to=0|' "$f"
-  case "$f" in *relief*) sed -i 's|^compress/normal_map=.*|compress/normal_map=1|' "$f";; esac
+  case "$f" in *relief*|*motif_*) sed -i 's|^compress/normal_map=.*|compress/normal_map=1|' "$f";; esac
 done
 importer
