@@ -1504,6 +1504,8 @@ func _rotation(q: Joueur, cap: float) -> float:
 	if absf(dy) < 1.4 or q.arbitre:
 		return dy
 	var autre := dy - TAU * signf(dy)
+	if absf(q.vire + autre) > 4.4 and absf(q.vire + dy) < absf(q.vire + autre): # il vient de faire un demi-tour : il revient, il ne finit pas le tour
+		return dy
 	var lim := 4.4 if absf(dy) > 1.6 else 5.4
 	if absf(q.tour + dy) > lim and absf(q.tour + autre) < absf(q.tour + dy): # il a déjà beaucoup tourné dans ce sens
 		return autre
@@ -1595,7 +1597,7 @@ func _deplacer(q: Joueur) -> void:
 	var m := (10.0 if q.act != 0 else 7.5 if phase == Phase.JEU else 4.5) * DT
 	if q.arbitre: m = 4.2 * DT
 	var rot := clampf(_rotation(q, ty), -m, m) if not couche else 0.0
-	q.yaw = wrapf(q.yaw + rot, -PI, PI); q.tour = q.tour * (0.996 if q.role == Terrain.PVT else 0.991) + rot
+	q.yaw = wrapf(q.yaw + rot, -PI, PI); q.tour = q.tour * (0.996 if q.role == Terrain.PVT else 0.991) + rot; q.vire = q.vire * 0.97 + rot
 	if q.y <= 0.02 and sp > 0.05 and not couche: # foulée et compte des appuis
 		var av := (q.vx * cos(q.yaw) + q.vz * sin(q.yaw)) / sp
 		var ph0 := q.ph

@@ -19,6 +19,7 @@ var vy := 0.0
 var vz := 0.0
 var yaw := 0.0
 var tour := 0.0     ## rotation récente cumulée, en radians
+var vire := 0.0     ## la même, sur la dernière demi-seconde
 var tx := 0.0       ## point visé
 var tz := 0.0
 var tsp := 0.0      ## allure voulue (0 : allure maximale)
