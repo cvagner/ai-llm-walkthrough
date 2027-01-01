@@ -1,6 +1,6 @@
 # Sons : origine et licences
 
-Trois origines, à ne pas confondre : leurs conditions de réutilisation diffèrent.
+Quatre origines, à ne pas confondre : leurs conditions de réutilisation diffèrent.
 
 ## Calculés par `outils/fabrique/9_sons.py`
 
@@ -24,3 +24,7 @@ Auteur : Beeld en Geluid, par Wikimedia Commons. Licence : [Creative Commons Att
 | `pression`, `gronde`, `oh_*` | [Wielerstadion Amsterdam, afkeurende reacties bij een wielerwedstrijd](https://commons.wikimedia.org/wiki/File:Wielerstadion_Amsterdam,_afkeurende_reacties_bij_een_wielerwedstrijd_-_SoundCloud_-_Beeld_en_Geluid.ogg) |
 | `murmure` | [Concertgebouw Amsterdam, applaus en geroezemoes](https://commons.wikimedia.org/wiki/File:Concertgebouw_Amsterdam,_applaus_en_geroezemoes_-_SoundCloud_-_Beeld_en_Geluid.ogg) |
 | `bravo` | [Applaus en juichen in de Kleine Doelenzaal](https://commons.wikimedia.org/wiki/File:Applaus_en_juichen_in_de_Kleine_Doelenzaal_-_SoundCloud_-_Beeld_en_Geluid.ogg) |
+
+## Voix de synthèse CC BY-SA 4.0
+
+`cri_*` : annonces des enclenchements, dites par la voix de synthèse [Piper `fr_FR-upmc-medium`](https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/upmc/medium), locuteur Pierre, puis transformées par `outils/fabrique/10_cris.py` (voix montée, serrée, écho de salle). Corpus : [UPMC Pierre](https://github.com/marytts/upmc-pierre-data), enregistré en 2013 par Pierre Chauvin à l'ISIR, Université Pierre et Marie Curie. Licence : [Creative Commons Attribution - Partage dans les mêmes conditions 4.0](https://creativecommons.org/licenses/by-sa/4.0). **Ces fichiers restent sous CC BY-SA 4.0**, aux mêmes conditions que ci-dessus. Le modèle part lui-même d'une voix anglaise apprise sur [Hi-Fi TTS](https://www.openslr.org/109/) (CC BY 4.0).

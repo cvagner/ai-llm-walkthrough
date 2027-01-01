@@ -112,7 +112,7 @@ func _percer(q: Joueur, d: float, zd: float) -> bool:
 			if zd < 8.8 and adversaire_proche(q) > 0.9:
 				ia_tirer(q, -1)
 				return true
-			if tm[q.team].st == PLACE:
+			if tm[q.team].st == PLACE and tm[q.team].combo.is_empty(): # en plein enclenchement, chacun a changé de place : il le poursuit
 				_decaler(q)
 				return true
 		return false
@@ -246,7 +246,7 @@ func _decaler(q: Joueur) -> void:
 
 # ---------- duels
 ## Un contre un : sur sa prise de balle, face à un défenseur isolé, surtout quand l'intervalle voisin est ouvert : il sort vers lui,
-## attire le défenseur suivant et décale. La roulette est rare, le schwenker plafonné à deux par match.
+## attire le défenseur suivant et décale. La roulette est rare, le schwenker plafonné à quatre par match.
 func _tenter_duel(q: Joueur, e: Equipe, d: float, zd: float) -> bool:
 	var cherche := q.ai_mode == CHERCHE
 	if passif or q.y > 0.02 or est_pivot(q) or not cherche and (q.essai or q.steps > 1 or q.drib or q.dribbled):
@@ -289,11 +289,11 @@ func _tenter_duel(q: Joueur, e: Equipe, d: float, zd: float) -> bool:
 		_decaler(q)
 		return true
 	var r := rnd()
-	if oppose and nd > 1.8 and nb_schwenker < 2 and r < 0.035:
+	if oppose and nd > 1.8 and nb_schwenker < 4 and r < 0.115:
 		nb_schwenker += 1
 		_duel_contre(q, o, Duels.SCHWENKER, axe, m, rnd() < 0.8)
 		return true
-	if oppose and nb_roulettes[q.team] < 2 and r < 0.07:
+	if oppose and nb_roulettes[q.team] < 2 and r < 0.165:
 		nb_roulettes[q.team] += 1
 		_duel_contre(q, o, Duels.ROULETTE, axe, m, rnd() < 0.6)
 		return true
@@ -576,14 +576,45 @@ func intervalle_proche(team: int, t0: float) -> float:
 	return clampf(best, -0.9, 0.9)
 
 # ---------- combinaisons
-func lancer_combinaison(team: int, ci: int, vi: int) -> void:
+func lancer_combinaison(team: int, ci: int, vi: int, inverse := false) -> void:
 	var e := tm[team]
-	var c: Dictionary = Combinaisons.LISTE[ci]
+	var c := Combinaisons.prendre(ci, inverse)
 	e.combo = c; e.ci = ci; e.vi = vi if vi >= 0 else int(rnd() * c.v.size())
 	e.etape = -1; e.etape_t = 0.0; e.st = PLACE
-	if team == 0:
-		annonce = "%s : %s" % [c.n, c.v[e.vi].n]; annonce_n += 1
+	cri = {n = c.cri, detail = c.v[e.vi].n, k = c.k, team = team}; cri_n += 1
+	var dc := coeq(team, Terrain.DC) # c'est le demi-centre qui annonce ; exclu, le porteur s'en charge
+	if dc == null: dc = coeq(team, c.start)
+	if dc != null: cri.j = dc.id; dc.crie = 1.3
 	evt("combinaison:" + c.k, team, e.vi)
+
+## Le poste r peut-il lancer un enclenchement ? Jamais le même deux fois de suite, ni s'il manque un de ceux qui touchent le ballon.
+## perso : une personne a le ballon ; elle sert peu ses ailiers, la rentrée d'ailier part donc aussi de l'arrière voisin.
+func _enclencher(team: int, r: int, perso := false) -> bool:
+	var e := tm[team]
+	var l := Combinaisons.depuis(r, perso).filter(func(x: Array) -> bool: return x[0] != e.ci)
+	if l.is_empty(): return false
+	var x: Array = l[int(rnd() * l.size())]
+	var c := Combinaisons.prendre(x[0], x[1])
+	var vi := int(rnd() * c.v.size())
+	for s: Dictionary in c.v[vi].s:
+		if coeq(team, s.by) == null: return false
+	if est_ailier(r) and not couloir_libre(coeq(team, r), coeq(team, c.v[vi].s[0].to), 0.8): return false # de l'aile, la première passe est la plus exposée
+	e.passes = 0
+	lancer_combinaison(team, x[0], vi, x[1])
+	if x.size() > 2: e.etape = x[2]
+	return true
+
+## Une personne a le ballon : de temps en temps, après quelques passes, son demi-centre annonce un enclenchement et ses partenaires partent.
+## Elle reste libre : si elle joue autre chose, il s'arrête.
+func _annoncer_pour(team: int, e: Equipe, h: Joueur) -> void:
+	if h == null or h.team != team or h.ctrl < 0:
+		e.encl_vu = -1
+		return
+	if e.encl_vu == h.id: return
+	if Appels.bloc_proche(self, e): return # son pivot bloque pour elle, ou arrive : on ne lui retire pas ce bloc
+	e.encl_vu = h.id
+	if e.st == PLACE and e.combo.is_empty() and not coup_jete and not passif and entr.is_empty() and vs.is_empty() and e.passes >= 2 and Terrain.zone_dist(u_de(h.x, dir[team]), h.z) < 13.0 and rnd() < (REGLAGE.encl_perso_al if est_ailier(h.role) else REGLAGE.encl_perso):
+		_enclencher(team, h.role, true)
 
 func _suivre_combinaison(team: int, e: Equipe, h: Joueur) -> void:
 	var s: Array = e.combo.v[e.vi].s
@@ -707,6 +738,8 @@ func ia_porteur(q: Joueur, e: Equipe, team: int) -> void:
 				return
 			if q.ai_mode == 0: # il reçoit lancé et fixe son vis-à-vis vers l'intérieur avant de redonner
 				q.ai_mode = 3
+				if not passif and e.passes >= e.fort_a and rnd() < REGLAGE.encl_al and _enclencher(team, q.role):
+					return
 				var a := Terrain.arc_point(Terrain.arc_t(u, w, 7.6) * 0.80, 7.5)
 				q.ai_tx = d * (DL - a.x); q.ai_tz = d * a.y
 			if nd < 1.15: # serré de près : il se dégage d'un appui et redonne aussitôt
@@ -729,12 +762,9 @@ func ia_porteur(q: Joueur, e: Equipe, team: int) -> void:
 				var a := coeq(team, Terrain.ALG if q.role == Terrain.ARG else Terrain.ALD)
 				if a != null and u_de(a.x, d) < 3.2 and adversaire_proche(a) > 1.4 and passe_kungfu(q, a):
 					return
-			if passif or e.passes >= e.fort_a:
-				if not passif and q.role == Terrain.DC and r < 0.4:
-					e.passes = 0; lancer_combinaison(team, 0 if rnd() < 0.5 else 1, -1)
-					return
-				if not passif and q.role == Terrain.ARD and r < 0.18:
-					e.passes = 0; lancer_combinaison(team, 2, -1)
+			var patience: bool = not passif and q.role != Terrain.DC and e.passes <= e.fort_a + 1 and r > 1.0 - REGLAGE.encl_attend # il redonne : le demi-centre annoncera
+			if passif or e.passes >= e.fort_a and not patience:
+				if not passif and r < (REGLAGE.encl_dc if q.role == Terrain.DC else REGLAGE.encl_ar) and _enclencher(team, q.role):
 					return
 				e.tempo = 1; e.tempo_n = 0; q.ai_mode = 0; evt("temps-fort", team, q.id)
 			else: # il attaque l'intervalle à côté de son vis-à-vis, sur ses trois pas
@@ -907,7 +937,11 @@ func _porteur_combinaison(q: Joueur, e: Equipe, team: int, zd: float, d: float) 
 		if r == null:
 			e.combo = {}; e.etape = -1
 		elif d2(r.x - q.x, r.z - q.z) > 1.4 or e.etape_t > st.t + 0.7 or presse:
-			lancer_passe(q, r)
+			if not e.combo.has("fixe") and d2(r.x - q.x, r.z - q.z) > 4.0 and not couloir_libre(q, r, 0.62): # longue passe coupée : il attend qu'elle s'ouvre, puis renonce et le jeu reprend
+				if e.etape_t > st.t + 0.55:
+					e.combo = {}; e.etape = -1; evt("enclenchement-coupe", team, q.id)
+				return
+			if lancer_passe(q, r): Appels.au_pivot(self, q, r)
 
 func _porteur_entrainement(q: Joueur, team: int, zd: float, w: float, d: float) -> void:
 	var g: int = entr.shot
@@ -941,6 +975,7 @@ func ia_attaque(team: int, h: Joueur) -> void:
 		e.st = PLACE
 	if e.st == MONTEE or coup_jete:
 		e.tempo = 0
+	_annoncer_pour(team, e, h)
 	if not e.combo.is_empty():
 		_suivre_combinaison(team, e, h)
 	else:
@@ -1012,7 +1047,7 @@ func ia_attaque(team: int, h: Joueur) -> void:
 		if mvs.has(r):
 			var mv: Vector2 = mvs[r]
 			u = mv.x; w = mv.y; sp = 6.4; combi = true
-			if (r == Terrain.PVT or r == e.combo.start) and adversaire_proche(q) < 1.2: # écran : le défenseur pris dans le bloc est retenu un instant
+			if (r == Terrain.PVT or r == e.combo.start or e.combo.has("ecran") and e.etape > 0 and r == e.combo.v[e.vi].s[e.etape - 1].by) and adversaire_proche(q) < 1.2: # écran : le défenseur pris dans le bloc est retenu un instant
 				_proche.ai_cd = maxf(_proche.ai_cd, 0.6)
 		q.tx = d * (DL - u); q.tz = d * w; q.tsp = sp
 		if q.recv and b.kind == K_PASSE and b.cible == q.id and not combi:
@@ -1029,6 +1064,8 @@ func ia_attaque(team: int, h: Joueur) -> void:
 				q.face = au_but + clampf(angle_difference(au_but, q.face), -1.0, 1.0)
 		if e.mvt != 0 and e.mvt_j == q.id:
 			Appels.mener(self, e, q)
+		elif combi and r == Terrain.PVT and q.act == 0 and q.vitesse() < Appels.IMMOBILE and adversaire_proche(q) < 1.15:
+			Appels.ecran(e, q, _proche)
 	if h != null and h.team == team and h.ctrl < 0:
 		ia_porteur(h, e, team)
 
@@ -1584,7 +1621,9 @@ func _diriger(c: Commande) -> void:
 	if c.passe and q.act == 0:
 		c.arme = false
 		var e := tm[c.team]
-		var r: Joueur = coeq(c.team, e.suivant) if not e.combo.is_empty() and e.suivant >= 0 and c.vers().length() < 0.2 else null
+		# pendant un enclenchement, sa passe va au partenaire prévu, même lancé vers le but ; elle vise un autre en glissant le pouce ou en poussant franchement de côté
+		var libre_de := c.vers_x != 0.0 or c.vers_z != 0.0 or c.vers().length() >= 0.2 and c.mx * d < 0.35 * c.vers().length()
+		var r: Joueur = coeq(c.team, e.suivant) if not e.combo.is_empty() and e.suivant >= 0 and not libre_de else null
 		if r == null:
 			r = receveur_vise(q, c.vers().x, c.vers().y)
 		if r != null:
@@ -1604,11 +1643,8 @@ func _diriger(c: Commande) -> void:
 				bd = e; best = m
 		if best != null:
 			arreter_dribble(q); passe_kungfu(q, best)
-	if c.combi and not coup_jete: # une combinaison qui part du porteur, sinon n'importe laquelle
-		var choix := range(Combinaisons.LISTE.size()).filter(func(k): return Combinaisons.LISTE[k].start == q.role)
-		if choix.is_empty():
-			choix = range(Combinaisons.LISTE.size())
-		c.combinaison = choix[int(rnd() * choix.size())]
+	if c.combi and not coup_jete and not _enclencher(c.team, q.role): # un enclenchement qui part du porteur, sinon n'importe lequel
+		c.combinaison = int(rnd() * Combinaisons.LISTE.size())
 	if c.combinaison >= 0 and c.combinaison < Combinaisons.LISTE.size() and not coup_jete:
 		lancer_combinaison(c.team, c.combinaison, -1)
 
@@ -1707,7 +1743,7 @@ func preparer_entrainement() -> void:
 	var qui := Terrain.DC
 	var g: int = entr.shot
 	if entr.kind == "combo":
-		qui = Combinaisons.LISTE[entr.ci].start
+		qui = Combinaisons.prendre(entr.ci, entr.get("inverse", false)).start
 	elif entr.kind == "appel":
 		qui = Terrain.ARG if entr.ci == Appels.INDUCTION else Terrain.DC
 	elif entr.kind == "face": # lancé seul vers le gardien, chaque fois d'un autre endroit
@@ -1761,7 +1797,7 @@ func preparer_entrainement() -> void:
 	var m := main_ballon(p[qui])
 	b.x = m.x; b.y = m.y; b.z = m.z; b.pris = true
 	if entr.kind == "combo":
-		lancer_combinaison(0, entr.ci, entr.vi)
+		lancer_combinaison(0, entr.ci, entr.vi, entr.get("inverse", false))
 
 func _ecarter(o: Joueur, r: int) -> void:
 	o.off = true; o.x = 2.0 + r; o.z = -10.6
@@ -1769,10 +1805,11 @@ func _ecarter(o: Joueur, r: int) -> void:
 # ---------- duel au tir
 var vs := {} ## duel en cours entre un tireur et le gardien ; vide : aucun
 var vs_actif := false ## duels pendant le match
-var vs_plan := {}     ## par tranche de deux minutes : instant à partir duquel le prochain tir à 6 m devient un duel, INF s'il n'y en a pas (ou plus)
+var vs_plan := {}     ## par tranche de quatre minutes : instants à partir desquels le prochain tir à 6 m devient un duel
+var vs_fin := -99.0   ## temps de jeu du dernier duel
 var vs_alea := RandomNumberGenerator.new() ## tirage à part : le déroulement du match ne dépend pas de ce réglage
 func preparer_duels(actif: bool, graine: int) -> void:
-	vs = {}; vs_plan = {}; vs_actif = actif; vs_alea.seed = graine
+	vs = {}; vs_plan = {}; vs_fin = -99.0; vs_actif = actif; vs_alea.seed = graine
 func pas() -> void:
 	if not vs.is_empty(): DuelTir.suivre(self)
 	super()

@@ -446,7 +446,7 @@ func _appels() -> void:
 	noter("Exclusions : rares mais présentes", "16.3", par.call("2min") >= 1.5 and par.call("2min") <= 8.0, "%.1f par match" % par.call("2min"))
 
 func _reussite(sys: int) -> void:
-	var tirs := {pres = 0, loin = 0, autre = 0}; var buts := {pres = 0, loin = 0, autre = 0}; var n := {passe = 0, place = 0, saut = 0, contre = 0}; var lointains := 0
+	var tirs := {pres = 0, loin = 0, autre = 0}; var buts := {pres = 0, loin = 0, autre = 0}; var n := {passe = 0, place = 0, saut = 0, encl = 0, contre = 0}; var lointains := 0
 	for graine in [31, 32, 33, 34]:
 		neuf(graine); s.auto = true; s.creer_joueurs(); s.def_sys = [sys, sys]; s.debuter(graine, 300.0)
 		var der := ""
@@ -460,6 +460,7 @@ func _reussite(sys: int) -> void:
 					tirs[der] += 1
 					if zd > 10.5: lointains += 1
 				elif x == "but": buts[der] += 1
+				elif x == "saut:combinaison": n.encl += 1 # écrite dans l'enclenchement annoncé : un renversement
 				elif x.begins_with("saut:"): n.saut += 1; n.place += 1 if x == "saut:place" else 0
 				elif n.has(x): n[x] += 1
 	var nom: String = Terrain.NOMS_DEF[sys]
@@ -468,7 +469,7 @@ func _reussite(sys: int) -> void:
 	noter("Contre une %s : on marque plus à 6 m qu'à 9 m" % nom, "demande", a > b + 5.0 and absf(b - 43.0) < 125.0 / sqrt(maxf(1.0, tirs.loin)), "%.0f %% de %d tirs de près, %.0f %% de %d tirs de loin, %d contrés" % [a, tirs.pres, b, tirs.loin, n.contre])
 	noter("Contre une %s : pas de tir de très loin" % nom, "demande", lointains <= 3, "%d tirs au-delà de 10,5 m en 4 matchs" % lointains)
 	noter("Contre une %s : réussite d'ensemble" % nom, "demande", t > 43.0 and t < 74.0, "%.0f %% (62 %% à l'EURO 2024) ; à 4 points près, sur quatre matchs" % t) # la 0-6 est à 51 % sur 18 matchs
-	noter("Contre une %s : passes par-dessus un poste rares" % nom, "demande", n.saut < 0.035 * n.passe and n.place < 0.01 * n.passe, "%.1f %% des %d passes, dont %.1f %% en attaque placée" % [100.0 * n.saut / n.passe, n.passe, 100.0 * n.place / n.passe])
+	noter("Contre une %s : passes par-dessus un poste rares" % nom, "demande", n.saut < 0.035 * n.passe and n.place < 0.01 * n.passe, "%.1f %% des %d passes, dont %.1f %% en attaque placée ; en plus, %.1f %% de renversements prévus par un enclenchement" % [100.0 * n.saut / n.passe, n.passe, 100.0 * n.place / n.passe, 100.0 * n.encl / n.passe])
 
 ## Duels : appuis, issue et fréquence ; tir du pivot ; commandes.
 func _duels() -> void:
@@ -511,7 +512,7 @@ func _duels() -> void:
 		peu = mini(peu, m.get("duel:debordement", 0) + m.get("duel:debordement-bras", 0))
 		pire = maxi(pire, m.get("duel:schwenker", 0)); roul = maxi(roul, m.get("duel:roulette", 0))
 	var deb: int = n.get("duel:debordement", 0) + n.get("duel:debordement-bras", 0)
-	noter("Schwenker : deux par match au plus", "demande", pire <= 2, "%d au plus sur %d matchs" % [pire, matchs])
+	noter("Schwenker : quatre par match au plus", "demande", pire <= 4, "%d au plus sur %d matchs" % [pire, matchs])
 	noter("Un contre un présents, roulette plus rare", "demande", deb >= matchs * 4 and n.get("duel:roulette", 0) * 2 <= deb and roul <= 4 and marcher == 0, "sur %d matchs : %d débordements, %d roulettes, %d marcher sifflé" % [matchs, deb, n.get("duel:roulette", 0), marcher])
 	noter("Un contre un fréquents contre chaque défense", "demande", peu >= 15, "%d débordements au moins par match de 2 x 5 min" % peu)
 	noter("Intervalle ouvert : le porteur s'y engouffre", "demande", n.get("engouffre", 0) >= matchs * 10, "%.0f fois par match" % (n.get("engouffre", 0) / float(matchs)))
@@ -692,7 +693,8 @@ func _jeu() -> void:
 	noter("Gabarits par poste", "demande", maxf(t.call(1), t.call(5)) < minf(t.call(2), t.call(4)) and P[6].build > P[2].build + 0.12 and P[1].acc > P[2].acc and P[2].acc > P[6].acc, "ailier %.2f m, arrière %.2f m, pivot %.2f m (carrure %.2f)" % [t.call(1), t.call(2), t.call(6), P[6].build])
 	match_auto(39, 300.0); courir(60 * 900, func(): return s.phase != Regles.Phase.FIN)
 	var n := func(code: String) -> int: return s.ev.filter(func(e): return e.c == code).size()
-	noter("Jeu placé : passes de voisin à voisin", "demande", n.call("saut:place") <= 0.02 * n.call("passe") and n.call("temps-fort") >= 10, "%d passes, %d par-dessus un voisin, %d temps forts" % [n.call("passe"), n.call("saut:place"), n.call("temps-fort")])
+	var encl := s.ev.filter(func(e): return e.c.begins_with("combinaison:")).size()
+	noter("Jeu placé : passes de voisin à voisin", "demande", n.call("saut:place") <= 0.02 * n.call("passe") and n.call("temps-fort") >= 5 and n.call("temps-fort") + encl >= 20, "%d passes, %d par-dessus un voisin, %d temps forts, %d enclenchements" % [n.call("passe"), n.call("saut:place"), n.call("temps-fort"), encl])
 	# personne au clavier : le demi-centre qui presse vers la gauche ou la droite sert l'arrière, pas l'ailier
 	place(true); var h := s.porteur(); var vus: Array[String] = []
 	for dz in [-1.0, 1.0]:

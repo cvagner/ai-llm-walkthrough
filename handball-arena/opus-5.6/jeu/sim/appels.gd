@@ -40,6 +40,10 @@ static func _vis_a_vis(l: Array, t: float) -> int:
 static func finir(s: Simulation, e: Regles.Equipe) -> void:
 	e.mvt = RIEN; e.mvt_e = 0; e.mvt_j = -1; e.mvt_fin = s.t
 
+## Le pivot bloque, ou il est presque en place.
+static func bloc_proche(s: Simulation, e: Regles.Equipe) -> bool:
+	return e.mvt == BLOC and (e.mvt_e == 1 or e.mvt_e == 0 and Vector2(s.p[e.mvt_j].x, s.p[e.mvt_j].z).distance_to(e.mvt_p) < 1.6)
+
 static func _lancer(e: Regles.Equipe, type: int, j: Joueur, o: Joueur, c: Joueur, cote: float) -> void:
 	e.mvt = type; e.mvt_e = 0; e.mvt_pas = false; e.mvt_d = false; e.mvt_choc = false; e.mvt_t = 0.0; e.mvt_j = j.id; e.mvt_o = o.id if o != null else -1; e.mvt_c = c.id if c != null else -1; e.mvt_s = cote
 
@@ -404,6 +408,11 @@ static func _induction(s: Simulation, team: int, e: Regles.Equipe, m: Joueur, h:
 			finir(s, e)
 	elif e.mvt_t > 0.45:
 		finir(s, e)
+
+## Pendant un enclenchement, le pivot en place barre la route au défenseur le plus proche : dos contre lui, face au ballon.
+static func ecran(e: Regles.Equipe, q: Joueur, o: Joueur) -> void:
+	q.stance = 3; q.face_on = true; q.face = atan2(q.z - o.z, q.x - o.x)
+	e.dos_j = q.id; e.dos_o = o.id; e.dos_r = Regles.DOS
 
 ## Course du joueur en mouvement, à la place de son placement habituel.
 static func mener(s: Simulation, e: Regles.Equipe, q: Joueur) -> void:

@@ -94,6 +94,7 @@ class Equipe:
 	var mvt_re := 0.0      ## une personne garde le ballon : instant où un nouvel appel peut lui être proposé
 	var mvt_vu := -1       ## prise de balle déjà examinée
 	var mvt_fin := -9.0
+	var encl_vu := -1      ## personne au ballon pour qui un enclenchement a déjà été envisagé
 	var jit := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 
 class Reprise:
@@ -141,6 +142,9 @@ var ev_n := 0                   ## événements publiés depuis le début : la v
 var sons: Array[String] = []    ## événements depuis la dernière lecture par la vue
 var annonce := ""
 var annonce_n := 0
+## Enclenchement que le demi-centre vient de lancer à voix haute : n, son nom ; detail, la variante ; team ; j, celui qui crie.
+var cri := {}
+var cri_n := 0
 var jaunes := [0, 0]
 var tmo_total := [0, 0]
 var tmo_mt := [0, 0]
@@ -220,7 +224,7 @@ func decaler_postes(e: Equipe) -> void:
 		var c := 0.0 if r == Terrain.PVT else -signf(Terrain.BASE_ATT[r].y) * absf(rnd_n()) * 1.2 if ailier else rnd_n() * 1.1
 		e.jit[r] = Vector2(a, c)
 
-## Gestes rares déjà tentés dans le match : schwenkers (deux au plus, en tout), roulettes par équipe.
+## Gestes rares déjà tentés dans le match : schwenkers (quatre au plus, en tout), roulettes par équipe.
 var nb_schwenker := 0
 var nb_roulettes := [0, 0]
 
@@ -236,7 +240,7 @@ func debuter(graine: int, duree_mt := 300.0) -> void:
 	for c in commandes:
 		c.vider(); c.choisi = -1; c.joueur = -1; c.arme = false; c.charge = 0.0; c.meneur = false; c.vu = -1
 	for q in p:
-		q.exclu = 0; q.attend = false; q.assis = false; q.dedans = false; q.retenu = 0.0; q.bute = 0.0; q.off = false; q.jaune = false; q.deux_min = 0; q.disq = false; q.act = 0; q.leurre_t = 0.0; q.saut_t = 0.0; q.drib = false; q.ctrl = -1; q.stance = 0; q.sig = 0; q.foul_cd = 0.0; q.contact = 0.0; q.zero_t = 0.0; q.ai_cd = 0.0; q.pt = 0.0; q.pj = 0.0; q.lu = 0.0; q.gc = 1.0; q.bit = false
+		q.exclu = 0; q.attend = false; q.assis = false; q.dedans = false; q.retenu = 0.0; q.bute = 0.0; q.off = false; q.jaune = false; q.deux_min = 0; q.disq = false; q.act = 0; q.leurre_t = 0.0; q.saut_t = 0.0; q.drib = false; q.ctrl = -1; q.stance = 0; q.sig = 0; q.foul_cd = 0.0; q.contact = 0.0; q.crie = 0.0; q.zero_t = 0.0; q.ai_cd = 0.0; q.pt = 0.0; q.pj = 0.0; q.lu = 0.0; q.gc = 1.0; q.bit = false
 	placer_equipes(); poser_au_centre()
 	poss = 1
 	reprise("eng", 0, 0.0, 0.0)
@@ -892,6 +896,7 @@ static var REGLAGE := {
 	vs_juste = 0.50, vs_faux = 0.30,  # duel au tir : le gardien part du côté visé, ou de l'autre ; sinon il attend
 	vs_fin = 0.6, # parti du bon côté, part des fois où il finit son geste sur le ballon
 	contre = 0.35,                   # de combien les bras du contreur suivent le ballon (m)
+	encl_dc = 0.85, encl_ar = 0.20, encl_al = 0.95, encl_attend = 0.60, encl_perso = 0.42, encl_perso_al = 0.9, # le ballon a assez tourné : part des fois où part un enclenchement, selon le poste ; où un arrière laisse le demi-centre le faire ; puis quand une personne a le ballon
 }
 
 ## Aucun défenseur à moins de 2,2 m entre le tireur et le but, ou ailier en l'air dans la surface : il a le temps d'ajuster et de cacher son tir.
@@ -1580,6 +1585,7 @@ func _compteurs(q: Joueur) -> void:
 		q.contact -= DT
 	if q.foul_cd > 0.0:
 		q.foul_cd -= DT
+	q.crie = maxf(0.0, q.crie - DT)
 	if q.zero_t > 0.0:
 		q.zero_t = q.zero_t + DT if q.zero_t < 0.6 and q.act == 0 else 0.0
 	if q.sig_t > 0.0:

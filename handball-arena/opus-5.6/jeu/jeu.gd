@@ -19,7 +19,7 @@ var salle: Salle
 var cam := Camera3D.new()
 var ballon: MeshInstance3D
 var anneaux: Array[MeshInstance3D] = []
-var cible: MeshInstance3D    ## anneau jaune sous le coéquipier que désigne le pouce posé sur PASSE
+var cible: MeshInstance3D    ## anneau jaune sous le coéquipier que désigne le pouce posé sur PASSE, ou que l'enclenchement attend
 var repere: MeshInstance3D   ## anneau blanc sous le porteur, quand ce n'est pas le joueur dirigé
 var ombres := MultiMeshInstance3D.new() ## ombre de contact sous chaque pied
 var ui: Affichage
@@ -241,6 +241,13 @@ func _lancer(v: int) -> void:
 	_camera(0.0, true)
 	ui.fermer_menu()
 
+## Pendant un enclenchement, à qui la personne qui a le ballon doit le donner ; -1 : personne.
+func _suite_enclenchement() -> int:
+	var h := s.porteur()
+	if h == null or h.ctrl < 0 or ligne != null and s.commandes[h.ctrl] != cmd: return -1
+	var e := s.tm[h.team]
+	return h.team * 7 + e.suivant if not e.combo.is_empty() and e.suivant >= 0 else -1
+
 func _process(dt: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	_image(minf(dt, 0.1))
@@ -430,8 +437,9 @@ func _afficher(dt: float) -> void:
 	elif en_jeu and tactile.actif and cmd.arme and not cmd.vise_auto and cmd.joueur >= 0: # au doigt, le coin choisi se voit aussi dans le vrai but
 		var w := tactile.point_vise()
 		viseur.visible = true; viseur.position = Vector3(s.dir[cmd.team] * (Regles.DL - 0.06), w.x, w.y)
-	cible.visible = en_jeu and tactile.actif and tactile.receveur >= 0
-	if cible.visible: cible.position = Vector3(gens[tactile.receveur].position.x, 0.012, gens[tactile.receveur].position.z)
+	var vers := tactile.receveur if tactile.actif and tactile.receveur >= 0 else _suite_enclenchement()
+	cible.visible = en_jeu and vers >= 0
+	if cible.visible: cible.position = Vector3(gens[vers].position.x, 0.012, gens[vers].position.z)
 	if prechauffe > 0: # dessinés une fois derrière le menu : leur compilation ne fera pas d'à-coup en jeu
 		prechauffe -= 1; repere.visible = true; viseur.visible = true; cible.visible = true
 		for an in anneaux: an.visible = true

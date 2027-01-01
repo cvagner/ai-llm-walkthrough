@@ -33,6 +33,11 @@ var l_attente: Label
 var p_attente: PanelContainer ## match en ligne : pourquoi l'image est arrêtée
 var info_t := 0.0
 var annonce_n := 0
+var bulle: PanelContainer      ## au-dessus de la tête du demi-centre : le nom de l'enclenchement qu'il annonce
+var l_bulle: Label
+var pointe: Polygon2D
+var bulle_t := 0.0
+var cri_n := 0
 var duree := 300.0
 
 func _boite(c: Color, rayon := 6, marge := Vector2(14, 6)) -> StyleBoxFlat:
@@ -111,6 +116,11 @@ func brancher(j: Node3D) -> void:
 	si.border_width_left = 5; si.border_color = TURQ
 	p_info = _panneau(si, l_info); p_info.modulate.a = 0.0
 	_ancrer(p_info, false, -72)
+	l_bulle = _texte("", 27, gras, FOND)
+	var sb := _boite(CLAIR, 8, Vector2(16, 2)); sb.border_width_bottom = 4
+	bulle = _panneau(sb, l_bulle); bulle.visible = false; bulle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pointe = Polygon2D.new(); pointe.polygon = PackedVector2Array([Vector2(-9, 0), Vector2(9, 0), Vector2(0, 13)])
+	bulle.add_child(pointe); hud.add_child(bulle)
 	var z := HBoxContainer.new() # tableaux de bord : un au centre, ou un de chaque côté à deux
 	z.alignment = BoxContainer.ALIGNMENT_CENTER; z.mouse_filter = Control.MOUSE_FILTER_IGNORE; z.add_theme_constant_override("separation", 60)
 	for i in 2:
@@ -154,6 +164,25 @@ func _bord(teinte: Color) -> Dictionary:
 func annoncer(t: String) -> void:
 	l_info.text = t; info_t = 4.0
 
+## Un demi-centre annonce un enclenchement : son nom dans une bulle, et la consigne en bas pour l'équipe de la personne (pour les deux en exhibition).
+func _crier(s: Simulation) -> void:
+	if s.cri.is_empty() or not s.cri.has("j"): return
+	_ecrire(l_bulle, s.cri.n + " !"); bulle_t = 1.9; bulle.reset_size()
+	var teinte := Color("59d6ff") if s.cri.team == 0 else Color("ff5a63")
+	(bulle.get_theme_stylebox("panel") as StyleBoxFlat).border_color = teinte; pointe.color = teinte
+	var miens: bool = s.auto or (jeu.cmd.team == s.cri.team if jeu.ligne != null else s.commandes.any(func(c: Commande) -> bool: return c.team == s.cri.team))
+	if miens: annoncer(("%s — " % s.nom_equipe(s.cri.team) if s.auto and s.entr.is_empty() else "") + s.cri.n + " : " + s.cri.detail)
+
+func _placer_bulle(s: Simulation, dt: float) -> void:
+	bulle_t = maxf(0.0, bulle_t - dt)
+	bulle.visible = bulle_t > 0.0 and jeu.rejeu.is_empty() and not jeu.immersif and s.phase == Regles.Phase.JEU and s.cri.has("j") and not jeu.cam.is_position_behind(jeu.gens[s.cri.j].position)
+	if not bulle.visible: return
+	var o: Vector2 = jeu.cam.unproject_position(jeu.gens[s.cri.j].tete() + Vector3(0, 0.62, 0)) # au-dessus de la main levée
+	var e := hud.size; var l := bulle.size
+	bulle.position = Vector2(clampf(o.x - l.x * 0.5, 8.0, maxf(8.0, e.x - l.x - 8.0)), clampf(o.y - l.y - 15.0, 100.0, maxf(100.0, e.y - l.y - 120.0)))
+	pointe.position = Vector2(clampf(o.x - bulle.position.x, 18.0, l.x - 18.0), l.y)
+	bulle.modulate.a = minf(1.0, bulle_t / 0.25)
+
 func attendre(t: String) -> void:
 	p_attente.visible = t != ""
 	if t != "": _ecrire(l_attente, t)
@@ -178,6 +207,9 @@ func maj(dt: float) -> void:
 	p_msg.modulate.a += ((1.0 if s.msg_t > 0.0 and jeu.rejeu.is_empty() else 0.0) - p_msg.modulate.a) * k
 	if s.annonce_n != annonce_n:
 		annonce_n = s.annonce_n; annoncer(s.annonce.replace("avec les directions", "en glissant le pouce") if jeu.tactile.actif else s.annonce)
+	if s.cri_n != cri_n:
+		cri_n = s.cri_n; _crier(s)
+	_placer_bulle(s, dt)
 	info_t = maxf(0.0, info_t - dt)
 	p_info.modulate.a += ((1.0 if info_t > 0.0 else 0.0) - p_info.modulate.a) * k
 	l_passif.visible = s.passif

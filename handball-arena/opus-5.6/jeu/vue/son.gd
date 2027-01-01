@@ -28,6 +28,9 @@ func _ready() -> void:
 	for n in VARIANTES:
 		for i in VARIANTES[n]:
 			_flux["%s_%d" % [n, i]] = load(DOS % ("%s_%d" % [n, i]))
+	for c in Combinaisons.LISTE:
+		if not c.has("cri"): continue
+		for i in 2: _flux["cri_%s_%d" % [c.k, i]] = load(DOS % ("cri_%s_%d" % [c.k, i]))
 	for n in ["murmure", "pression", "applaudissements", "gronde", "tambours"]:
 		var st: AudioStreamOggVorbis = load(DOS % n)
 		st.loop = true
@@ -91,6 +94,9 @@ func _evenement(e: Dictionary, s: Regles) -> void:
 	var c: String = e.c
 	var p := Vector3(s.b.x, s.b.y, s.b.z)
 	if c in ["reprise:jf", "reprise:7m", "reprise:touche"]: siffler()
+	if c.begins_with("combinaison:") and s.cri.has("j"): # le demi-centre annonce, chaque équipe a sa voix
+		var j: Joueur = s.p[s.cri.j]
+		jouer("cri_%s_%d" % [s.cri.k, s.cri.team], 0.62, Vector3(j.x, 1.7, j.z))
 	match c:
 		"sifflet": siffler()
 		"passe", "passe-kung-fu": jouer("main", 0.10, p, 1.25)

@@ -52,6 +52,7 @@ var du_vise := Vector2.INF ## tir déjà visé par la personne aux commandes : (
 var dedans := false ## ailier rentré : il joue deuxième pivot
 var retenu := 0.0   ## défenseur contre qui un bloc est posé : temps restant
 var bute := 0.0     ## défenseur qui bute dans le dos du bloqueur : temps restant avant de retrouver son allure
+var crie := 0.0     ## il annonce un enclenchement, un bras levé : temps restant
 var essai := false  ## un duel a déjà été envisagé sur cette prise de balle
 # défenseur trompé : endroit où la feinte l'emmène, durée, délai avant de sauter au contre
 var leurre := Vector2.ZERO

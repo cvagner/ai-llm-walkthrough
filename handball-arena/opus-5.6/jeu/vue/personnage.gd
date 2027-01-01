@@ -22,6 +22,7 @@ var w_bras := 0.0
 var w_air := 0.0
 var w_garde := 0.0
 var w_assis := 0.0
+var w_crie := 0.0
 var carton: MeshInstance3D    ## dans la main droite d'un arbitre
 var vrille := {"L ": 0.0, "R ": 0.0} ## rotation de chaque avant-bras autour de lui-même : suivie d'une image à l'autre, sans saut d'un demi-tour
 var chaine := {"L ": false, "R ": false} ## bras conduit par la chaîne du tir classique
@@ -399,6 +400,7 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 	var mg := Vector3(-_lire(f, g, o + I.G_Z, a) * ex, _lire(f, g, o + I.G_Y, a) * ey, _lire(f, g, o + I.G_X, a) * ex)
 	var md := Vector3(-_lire(f, g, o + I.D_Z, a) * ex, _lire(f, g, o + I.D_Y, a) * ey, _lire(f, g, o + I.D_X, a) * ex)
 	var w := w_bras
+	w_crie += ((1.0 if g[o + I.CRIE] > 0.0 and act == 0 else 0.0) - w_crie) * (1.0 - exp(-dt * 11.0))
 	if sig > 0: # gestes de l'arbitre
 		w = 1.0
 		mg = Vector3(0.28, 0.95, 0.1)
@@ -410,6 +412,10 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 			_: # bras levé : deux doigts ou un carton ; l'autre main désigne le joueur
 				md = Vector3(-0.24, 2.30, 0.06)
 				if sig in [Regles.DEUX_JOUEUR, Regles.ROUGE_JOUEUR, Regles.JAUNE]: mg = Vector3(0.26, 1.36, 0.62)
+	elif w_crie > 0.01: # il annonce l'enclenchement : la main libre bien haute, l'autre garde le ballon
+		w = maxf(w, w_crie)
+		if sg > 0.0: mg = mg.lerp(Vector3(0.26, 2.22, 0.12), w_crie)
+		else: md = md.lerp(Vector3(-0.26, 2.22, 0.12), w_crie)
 	elif w_assis > 0.02: # assis : les mains sur les cuisses
 		w = maxf(w, w_assis)
 		mg = mg.lerp(Vector3(0.17, 0.68, 0.40), w_assis); md = md.lerp(Vector3(-0.17, 0.68, 0.40), w_assis)

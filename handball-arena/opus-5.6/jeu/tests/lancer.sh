@@ -4,29 +4,23 @@ set -u
 ici="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; jeu="$(dirname "$ici")"
 godot="${GODOT:-$(dirname "$jeu")/outils/godot/godot}"
 tmp="$(mktemp -d)"; trap 'rm -rf -- "${tmp:?}"' EXIT
-groupes=(dribble surface jets engagement ballon sanctions jeu relance corps rythme duels appels reussite0 reussite1 reussite2)
-for g in "${groupes[@]}"; do
-  timeout 110 "$godot" --headless --path "$jeu" --script res://tests/regles.gd -- "$g" >"$tmp/$g" 2>&1 </dev/null &
-done
-lignes=(codes bonne mobile mauvaise ensemble)
-for g in "${lignes[@]}"; do
-  timeout 110 "$godot" --headless --path "$jeu" --script res://tests/ligne.gd -- "$g" >"$tmp/ligne_$g" 2>&1 </dev/null &
-done
-timeout 110 "$godot" --headless --path "$jeu" res://tests/ligne_jeu.tscn >"$tmp/ligne_jeu" 2>&1 </dev/null &
-timeout 110 "$godot" --headless --path "$jeu" res://tests/parcours.tscn >"$tmp/interface" 2>&1 </dev/null &
-timeout 110 "$godot" --headless --path "$jeu" res://tests/deux.tscn >"$tmp/deux" 2>&1 </dev/null &
-timeout 110 "$godot" --headless --path "$jeu" res://tests/main_ballon.tscn >"$tmp/affichage" 2>&1 </dev/null &
-timeout 110 "$godot" --headless --path "$jeu" res://tests/gestes.tscn >"$tmp/gestes" 2>&1 </dev/null &
-timeout 110 "$godot" --headless --path "$jeu" res://tests/gardien.tscn >"$tmp/gardien" 2>&1 </dev/null &
-timeout 110 "$godot" --headless --path "$jeu" res://tests/tactile.tscn >"$tmp/tactile" 2>&1 </dev/null &
-timeout 110 "$godot" --headless --path "$jeu" res://tests/salle.tscn >"$tmp/salle" 2>&1 </dev/null &
-timeout 110 "$godot" --headless --path "$jeu" res://tests/image.tscn >"$tmp/image" 2>&1 </dev/null &
-timeout 110 "$godot" --headless --path "$jeu" res://tests/face.tscn >"$tmp/face" 2>&1 </dev/null &
-timeout 110 "$godot" --headless --path "$jeu" res://tests/face.tscn -- personne >"$tmp/personne" 2>&1 </dev/null &
-timeout 110 "$godot" --headless --path "$jeu" res://tests/semelles.tscn -- 5 2 1 110 >"$tmp/semelles1" 2>&1 </dev/null &
-timeout 110 "$godot" --headless --path "$jeu" res://tests/semelles.tscn -- 1 1 0 110 >"$tmp/semelles0" 2>&1 </dev/null &
+# un test par fichier de sortie, quelques-uns à la fois : tous ensemble, ils se ralentissent jusqu'à dépasser leur délai
+max="${TESTS_MAX:-$(( $(nproc) * 3 / 4 ))}"; groupes=()
+lancer() { # lancer <nom> <arguments de Godot…>
+  local nom="$1"; shift; groupes+=("$nom")
+  while (( $(jobs -rp | wc -l) >= max )); do wait -n; done
+  timeout 110 "$godot" --headless --path "$jeu" "$@" >"$tmp/$nom" 2>&1 </dev/null &
+}
+for g in sanctions reussite0 reussite1 reussite2 appels duels; do lancer "$g" --script res://tests/regles.gd -- "$g"; done # les plus longs d'abord
+for g in match personne banc; do lancer "encl_$g" --script res://tests/enclenchements.gd -- "$g"; done
+lancer personne res://tests/face.tscn -- personne
+lancer semelles1 res://tests/semelles.tscn -- 5 2 1 110
+lancer semelles0 res://tests/semelles.tscn -- 1 1 0 110
+for g in dribble surface jets engagement ballon jeu relance corps rythme; do lancer "$g" --script res://tests/regles.gd -- "$g"; done
+for g in parcours deux main_ballon gestes gardien tactile salle image face; do lancer "$g" "res://tests/$g.tscn"; done
+lancer ligne_jeu res://tests/ligne_jeu.tscn
+for g in codes bonne mobile mauvaise ensemble; do lancer "ligne_$g" --script res://tests/ligne.gd -- "$g"; done
 wait
-groupes+=(interface tactile deux affichage gestes gardien salle image face personne semelles1 semelles0 ligne_jeu "${lignes[@]/#/ligne_}")
 rapport="$tmp/rapport"
 { printf '# Tests des règles\n\n| Test | Règle | Résultat | Détail |\n|---|---|---|---|\n'
   for g in "${groupes[@]}"; do

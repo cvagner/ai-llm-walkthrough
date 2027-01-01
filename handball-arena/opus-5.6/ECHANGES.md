@@ -1091,3 +1091,40 @@ Sources : [T. Popowicz, Goalkeeping, the first steps](https://www.olympichandbal
 > oui
 
 **Réponse : mode « Très légère » et parades des gardiens commités séparément, puis poussés sur `main`.**
+
+> quelle est la fréquence pour les duels à 6m avec le tir ralenti ?
+
+**Réponse : environ 3 par match de 2 × 5 min, et jamais plus d'un par tranche de deux minutes.** Mesuré sur 24 matchs joués par une personne simulée : 3,0 en moyenne, de 1 à 5.
+
+- **Tirage** : chaque tranche a 75 % de chances de contenir un duel, à partir d'un instant pris au hasard dans sa première minute.
+- **Déclenchement** : le premier tir qui convient ensuite. Il est demandé par une personne, en geste automatique ou en suspension, à moins de 8 m, face au but, sans défenseur devant et avec un gardien en place.
+
+> On peut augmenter la fréquence : entre 1 et 3 par match de 4 minutes. Pour le schenker : doubler. J'aimerais aurri voir plus d'enlenchements croisés simples, doubles croisés (arrières), yago, rentrée d'ailier ou d'arrière, etc. Avec une annonce ça serait top.
+
+**Réponse : les duels, les schwenkers et les enclenchements sont plus fréquents, et chaque enclenchement est annoncé.**
+
+| | Avant | Après |
+|---|---|---|
+| Duels au tir, par match de 4 min | 1,1 en moyenne, aucun dans 7 matchs sur 30 | 1,8 en moyenne, toujours entre 1 et 3 |
+| Schwenkers, par match automatique de 2 × 5 min | 0,8 | 1,6 |
+| Enclenchements, par match automatique de 2 × 5 min | 6,9 | 18,2 |
+| Enclenchements de l'équipe d'une personne, par match de 4 min | 0 | 4,7 |
+
+**Quatre familles de plus**, soit sept en tout et 19 variantes : croisé simple, double croisé des arrières, rentrée d'ailier, rentrée d'arrière. Presque toutes partent des deux côtés, et une équipe ne joue jamais deux fois de suite la même.
+
+**L'annonce** :
+
+- le demi-centre lève le bras, son appel s'entend et s'affiche au-dessus de lui ;
+- la consigne s'affiche en bas de l'écran pour l'équipe de la personne ;
+- un anneau jaune montre à qui donner le ballon, et PASSE l'envoie à ce joueur. En poussant franchement vers un autre partenaire, on joue autre chose et l'enclenchement s'arrête.
+
+Une personne simulée qui suit l'anneau mène 375 enclenchements sur 456 jusqu'au tir, et 154 finissent au but.
+
+Ce qu'il faut savoir :
+
+- **Voix** : voix de synthèse française libre (Piper, CC BY-SA 4.0), une hauteur par équipe. Je ne peux pas l'écouter. Une reconnaissance vocale comprend les sept annonces, à condition de répéter les deux plus courtes : « Yago, yago ! » et « Croisé, croisé ! ».
+- **Sources** : vos fiches pour six familles. Le double croisé des trois arrières n'en a pas : il enchaîne deux croisés simples. Le bras levé n'a pas de source non plus.
+- **Blocs du pivot** : un peu moins nombreux quand une personne joue (7,8 puis 5,3 par match de 4 min), car un enclenchement prend la place du jeu placé. En échange, le pivot fait maintenant un vrai bloc, de dos, pendant les enclenchements.
+- **Équilibre** : on tire plus souvent à 9 m (27 % des tirs, contre 18 %), ce qui est le but d'un croisé. Mesures d'ensemble plus bas.
+- **Tests adaptés** : le plafond de schwenkers passe de deux à quatre par match. Les longues passes prévues par un enclenchement ne comptent plus comme des passes « par-dessus un poste ».
+- **Vidéo** : `livraison/videos/enclenchements.mp4`, avec le son, jouée avec les vraies touches.

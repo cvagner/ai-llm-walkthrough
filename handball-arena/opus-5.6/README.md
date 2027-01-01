@@ -2,7 +2,7 @@
 
 ![Handball Arena](handball-arena.gif)
 
-Un match de handball à 7 en 3D, fait avec [Godot 4.8](https://godotengine.org). Suite de la [version Fable 5.2](../fable-5.2) : mêmes règles et mêmes combinaisons, avec des personnages détaillés, des déplacements issus de captures de mouvement et une version native.
+Un match de handball à 7 en 3D, fait avec [Godot 4.8](https://godotengine.org). Suite de la [version Fable 5.2](../fable-5.2) : mêmes règles, les mêmes combinaisons et quelques autres, avec des personnages détaillés, des déplacements issus de captures de mouvement et une version native.
 
 **On peut y jouer en ligne à deux**, chacun sur son ordinateur ou son téléphone : [comment faire](#jouer-en-ligne-à-deux).
 
@@ -34,6 +34,8 @@ On joue seul, ou à deux sur le même écran (face à face ou dans la même équ
 **Duel au tir** : de temps en temps, sur un tir à 6 m, la vue passe dans les yeux du tireur, au ralenti. Tenir une direction, ou une diagonale pour un coin. À deux face à face, le second joueur tient la direction où le gardien plonge. Se règle à l'accueil et se travaille dans le menu Entraînement.
 
 **Bloc du pivot** : garder le ballon et avancer vers le défenseur, le pivot vient se coller à lui. Partir alors du côté du pivot : le défenseur bute dans son dos. Si un autre défenseur ferme, passer au pivot.
+
+**Enclenchements** : de temps en temps, le demi-centre lève le bras et annonce « Croisé », « Double croisé », « Yago », « Espagnole », « Croisé ailier », « Ailier, rentre » ou « Arrière, rentre ». Les partenaires partent. L'anneau jaune montre à qui donner le ballon : PASSE l'envoie à ce joueur. Pour jouer autre chose, pousser franchement vers un autre partenaire, ou tirer. On peut aussi en demander un avec la touche de combinaison (M, Y à la manette, COMBI au doigt). Ils se travaillent un par un dans le menu Entraînement.
 
 ### Jouer en ligne à deux
 
@@ -154,14 +156,14 @@ La simulation n'accède ni à l'écran, ni au clavier, ni au réseau : elle lit 
 
 | Dossier | Contenu |
 |---|---|
-| `jeu/sim/` | Simulation : règles, ballon, tactique, gestes de tir (`gestes.gd`), duels décrits appui par appui (`duels.gd`), jeu sans ballon (`appels.gd`), parades du gardien (`parades.gd`) et duel au tir (`duel_tir.gd`). Pas fixe de 1/60 s, sans lien avec l'affichage ; une même graine redonne le même match. |
+| `jeu/sim/` | Simulation : règles, ballon, tactique, gestes de tir (`gestes.gd`), duels décrits appui par appui (`duels.gd`), enclenchements (`combinaisons.gd`), jeu sans ballon (`appels.gd`), parades du gardien (`parades.gd`) et duel au tir (`duel_tir.gd`). Pas fixe de 1/60 s, sans lien avec l'affichage ; une même graine redonne le même match. |
 | `jeu/vue/` | Personnages, salle, public (`public.gd`), humeur de la salle (`ambiance.gd`), sons (`son.gd`) et matériaux. Ceux de l'image « Très légère » sont dans `leger/`, mis en place par `allege.gd`. |
 | `jeu/jeu.gd`, `affichage.gd`, `entrees.gd` | Boucle de jeu, caméras et ralentis ; score et menus ; clavier, souris et manettes. |
 | `jeu/tactile.gd`, `menu_tactile.gd` | Commandes et menus pour les doigts. |
 | `jeu/ligne/` | Match à deux appareils : échange des commandes pas par pas (`partie.gd`), codes d'invitation (`code_partie.gd`), connexion WebRTC (`liaison.gd`), fenêtre des codes (`salon.gd`), connexion dégradée pour les essais (`fil_lent.gd`, avec `?retard=30,25,2` dans l'adresse : ms, irrégularité, % de pertes). |
 | `jeu/export/`, `jeu/attente.gd` | Écran de chargement du navigateur : page, images, et annonce de chaque étape par le jeu pendant son démarrage. |
 | `jeu/tests/` | Tests des règles, de l'interface et du jeu en ligne ; scènes de capture et de mesure ; images de l'écran de chargement (`affiches.gd`). |
-| `outils/fabrique/` | Fabrication à partir des sources ci-dessous : personnages, tenues et allures (étapes 0 à 6), public et bancs (7 et 8), sons (9). |
+| `outils/fabrique/` | Fabrication à partir des sources ci-dessous : personnages, tenues et allures (étapes 0 à 6), public et bancs (7 et 8), sons (9), annonces criées (10). |
 
 ## Sources
 
@@ -172,6 +174,7 @@ La simulation n'accède ni à l'écran, ni au clavier, ni au réseau : elle lit 
 | Déplacements arrière et latéraux | [The 100STYLE Dataset](https://zenodo.org/record/8127870), Ian Mason et al., adaptés au squelette de Rocketbox | CC BY 4.0 |
 | Sons du public | [Wikimedia Commons](https://commons.wikimedia.org), Beeld en Geluid et Amada44 | CC BY-SA 3.0 et CC0 (`jeu/assets/sons/LICENCES.md`) |
 | Sifflet | [Wikimedia Commons](https://commons.wikimedia.org), SpliceSound | CC0 |
+| Annonces des enclenchements | Voix de synthèse [Piper](https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/upmc/medium), d'après le corpus [UPMC Pierre](https://github.com/marytts/upmc-pierre-data) | CC BY-SA 4.0 (`jeu/assets/sons/LICENCES.md`) |
 | Autres sons | Calculés par `outils/fabrique/9_sons.py` | |
 | Police | [Barlow Condensed](https://github.com/jpt/barlow) | OFL 1.1 (`jeu/assets/polices/OFL.txt`) |
 | Règles | Livret de l'arbitrage FFHandball fourni avec le projet | |

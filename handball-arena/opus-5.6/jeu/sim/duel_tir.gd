@@ -8,37 +8,40 @@ const LECTURE := 0.20 ## le gardien s'engage ce temps avant le lâcher (s)
 const COIN := Vector2(1.22, 0.80) ## de combien le viseur s'écarte du centre du but : largeur, hauteur
 const CENTRE := 0.98
 
-const TRANCHE := 120.0 ## en match : un duel au plus par tranche de deux minutes
-const CHANCE := 0.75   ## part des tranches où il est prévu
+const TRANCHE := 240.0 ## en match : un à trois duels par tranche de quatre minutes, le nombre tiré au sort
+const REPOS := 30.0    ## entre deux duels, au moins
 
 ## Un tir demandé par une personne devient-il un duel ? À 6 m, face au but, seul devant le gardien, quand le tirage de la tranche le prévoit.
 static func propose(s: Simulation, q: Joueur, c: Commande) -> bool:
 	if not s.vs_actif or not s.vs.is_empty() or s.coup_jete or c.geste >= 0 and c.geste != Gestes.SUSPENSION:
 		return false
 	var n := int(s.clock / TRANCHE)
-	if not s.vs_plan.has(n):
-		var oui := s.vs_alea.randf() < CHANCE
-		var quand := s.vs_alea.randf() * TRANCHE * 0.5
-		s.vs_plan[n] = n * TRANCHE + quand if oui else INF
+	if not s.vs_plan.has(n): # instants à partir desquels un tir à 6 m devient un duel ; le premier vient tôt, pour qu'il y en ait au moins un
+		var nb := 1 + s.vs_alea.randi() % 3
+		var l := []
+		for i in nb: l.append(n * TRANCHE + TRANCHE * (minf(0.25, 0.75 / nb) * s.vs_alea.randf() if i == 0 else (i + s.vs_alea.randf()) / nb * 0.75))
+		s.vs_plan[n] = l
 	var k := s.p[(1 - q.team) * 7]
-	if s.clock < s.vs_plan[n] or not a_six_metres(s, q) or k.off or k.act != 0:
+	var prevus: Array = s.vs_plan[n]
+	if prevus.is_empty() or s.clock < prevus[0] or s.clock < s.vs_fin + REPOS or not a_six_metres(s, q, clampf((s.clock - prevus[0]) / 40.0, 0.0, 1.0), clampf((s.clock - prevus[0] - 40.0) / 50.0, 0.0, 1.0) if s.vs_fin < n * TRANCHE else 0.0) or k.off or k.act != 0:
 		return false
-	s.vs_plan[n] = INF
+	prevus.remove_at(0); s.vs_fin = s.clock
 	ouvrir(s, q, s.commandes.find(c))
 	s.annonce = "Duel ! Joueur %d : choisissez le coin. Joueur %d, au but : choisissez où plonger" % [s.vs.com + 1, s.vs.com2 + 1] if s.vs.com2 >= 0 else "Duel ! Choisissez votre coin avec les directions"
 	s.annonce_n += 1
 	return true
 
-## Au sol, à moins de 8 m et sans défenseur entre lui et le but.
-static func a_six_metres(s: Simulation, q: Joueur) -> bool:
+## Au sol, à moins de 8 m et sans défenseur entre lui et le but. attente : de 0 à 1, un duel qui tarde à venir se contente d'un peu moins de place, et de 8,6 m.
+## encore : de 0 à 1, toujours aucun duel depuis le début de la tranche ; 9 m et un défenseur tout proche suffisent alors, pour qu'il y en ait un.
+static func a_six_metres(s: Simulation, q: Joueur, attente := 0.0, encore := 0.0) -> bool:
 	var d: float = s.dir[q.team]
-	if q.y > 0.02 or absf(q.z) > 4.6 or Terrain.zone_dist(Regles.DL - d * q.x, q.z) > 8.0:
+	if q.y > 0.02 or absf(q.z) > 4.6 + 0.8 * encore or Terrain.zone_dist(Regles.DL - d * q.x, q.z) > 8.0 + 0.6 * attente + 0.4 * encore:
 		return false
 	var ici := Vector2(q.x, q.z)
 	for r in range(1, 7):
 		var o := s.p[(1 - q.team) * 7 + r]
 		var ou := Vector2(o.x, o.z)
-		if not o.off and Geometry2D.get_closest_point_to_segment(ou, ici, Vector2(d * Regles.DL, q.z * 0.2)).distance_to(ou) < 0.75:
+		if not o.off and Geometry2D.get_closest_point_to_segment(ou, ici, Vector2(d * Regles.DL, q.z * 0.2)).distance_to(ou) < 0.75 - 0.45 * attente - 0.15 * encore:
 			return false
 	return true
 

@@ -33,7 +33,7 @@ func pose(sim: Simulation, deux: bool, dist: float, z := 0.0, avec := true) -> v
 	sim.commandes = [Commande.new()]
 	if deux: sim.commandes.append(Commande.new()); sim.commandes[1].team = 1
 	for c in sim.commandes: c.aide = true
-	sim.auto = false; sim.creer_joueurs(); sim.debuter(sim.alea.seed, 300.0); sim.preparer_duels(avec, 1); sim.vs_plan = {0: 0.0}
+	sim.auto = false; sim.creer_joueurs(); sim.debuter(sim.alea.seed, 300.0); sim.preparer_duels(avec, 1); sim.vs_plan = {0: [0.0]}
 	sim.phase = Regles.Phase.JEU; sim.rs.type = ""; sim.coup_jete = false; sim.tm[0].st = Regles.PLACE
 	for r in range(1, 7): sim._ecarter(sim.p[7 + r], r); sim._ecarter(sim.p[r], r)
 	var q := sim.p[Terrain.DC]; q.off = false; q.x = 20.0 - dist; q.z = z; q.yaw = 0.0; q.act = 0
@@ -105,23 +105,27 @@ func _en_match() -> void:
 	for i in 30: jeu._image(DT)
 	noter("Duel en match : la vue change, laisse le temps de choisir, puis revient", dedans and tenu > 1.6 and tenu < 3.5 and not jeu.immersif and jeu.allure > 0.95, "%.1f s pour choisir" % tenu)
 
-## Deux matchs joués par une personne simulée : le pivot bloque pour elle, sa passe vers lui rebondit, les duels restent rares.
+## Quatre matchs joués par une personne simulée : le pivot bloque pour elle, sa passe vers lui rebondit, les duels restent rares.
 func _personne() -> void:
-	var b := 0; var servi := 0; var rebonds := 0; var att := 0; var plante := 0.0; var par := []; var trop := 0
-	for g in [1, 2]:
-		var sim := Simulation.new(); var c := Commande.new(); c.aide = true; sim.commandes = [c]; sim.auto = false; sim.creer_joueurs(); sim.def_sys = [2, g]; sim.debuter(60 + g, 300.0); sim.preparer_duels(true, 60 + g)
-		var qui := Personne.new(g); var k := 0; var pos := -1; var tr := {}; var en := false
+	var b := 0; var servi := 0; var rebonds := 0; var att := 0; var plante := 0.0; var par := []; var trop := 0; var ecrans := 0
+	for g in [1, 2, 3, 4]:
+		var sim := Simulation.new(); var c := Commande.new(); c.aide = true; sim.commandes = [c]; sim.auto = false; sim.creer_joueurs(); sim.def_sys = [2, g % 3]; sim.debuter(60 + g, 300.0); sim.preparer_duels(true, 60 + g)
+		var qui := Personne.new(g); var k := 0; var pos := -1; var tr := {}; var en := false; var ecran := 0.0
 		while sim.phase != Regles.Phase.FIN and sim.t < 1400.0:
 			qui.jouer(sim, c); sim.pas()
-			if sim.poss != pos: pos = sim.poss; att += int(pos == 0)
+			if sim.poss != pos: pos = sim.poss; att += int(pos == 0); ecran = 0.0
+			if pos == 0 and not sim.tm[0].combo.is_empty() and sim.p[Terrain.PVT].stance == 3: # pendant un enclenchement, son pivot fait écran lui aussi
+				if ecran < 0.3 and ecran + Regles.DT >= 0.3: ecrans += 1
+				ecran += Regles.DT
 			if sim.tm[0].mvt == Appels.BLOC and sim.tm[0].mvt_e == 1: plante += Regles.DT
 			if not sim.vs.is_empty() and not en:
-				var n := int(sim.clock / 120.0); trop += int(tr.has(n)); tr[n] = true
+				var n := int(sim.clock / DuelTir.TRANCHE); tr[n] = tr.get(n, 0) + 1; trop += int(tr[n] > 3)
 			en = not sim.vs.is_empty()
 			while k < sim.ev.size():
 				var e := sim.ev[k]; k += 1
 				if e.team == 0: b += int(e.c == "bloc"); servi += int(e.c == "bloc-pivot" and sim.porteur() != null and Vector2(sim.p[e.a].x - sim.porteur().x, sim.p[e.a].z - sim.porteur().z).length() < 6.5); rebonds += int(e.c == "passe-rebond")
-		par.append(tr.size())
-	noter("Bloc du pivot : aussi quand une personne joue", b > att * 0.4 and plante > 15.0, "%d blocs pour %d attaques en deux matchs, planté %.0f s" % [b, att, plante])
+		par.append(tr.values())
+		if tr.get(0, 0) == 0 or tr.get(1, 0) == 0: trop += 1
+	noter("Bloc du pivot : aussi quand une personne joue", b + ecrans > att * 0.5 and b > att * 0.3 and plante > 15.0, "%d blocs et %d écrans pendant un enclenchement pour %d attaques en quatre matchs, planté %.0f s" % [b, ecrans, att, plante])
 	noter("Bloc du pivot : la passe d'une personne vers lui rebondit", servi > 3 and rebonds >= servi - 1, "%d passes au pivot à moins de 6,5 m, %d à rebond" % [servi, rebonds])
-	noter("Duel en match : au plus un par tranche de deux minutes", trop == 0 and par.max() > 0 and par.max() <= 5, "%s en deux matchs de 2 × 5 min" % str(par))
+	noter("Duel en match : un à trois par tranche de quatre minutes", trop == 0, "%s en quatre matchs de 2 × 5 min" % str(par))
