@@ -119,7 +119,7 @@ jeu/tests/lancer.sh         # tests des règles, des gestes, des taux de réussi
 Les images de l'écran de chargement sont prises dans le jeu. Pour les refaire après un changement visible des joueurs ou de la salle :
 
 ```bash
-outils/godot/godot --path jeu --resolution 1600x900 res://tests/affiches.tscn -- "$PWD/jeu/export"
+outils/godot/godot --path jeu --windowed --resolution 320x180 res://tests/affiches.tscn -- "$PWD/jeu/export"
 ```
 
 ## Publier
