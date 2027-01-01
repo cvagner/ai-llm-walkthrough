@@ -1128,3 +1128,24 @@ Ce qu'il faut savoir :
 - **Équilibre** : on tire plus souvent à 9 m (27 % des tirs, contre 18 %), ce qui est le but d'un croisé. Mesures d'ensemble plus bas.
 - **Tests adaptés** : le plafond de schwenkers passe de deux à quatre par match. Les longues passes prévues par un enclenchement ne comptent plus comme des passes « par-dessus un poste ».
 - **Vidéo** : `livraison/videos/enclenchements.mp4`, avec le son, jouée avec les vraies touches.
+
+> Encore un autre agent pour améliorer la vue. Au lancement du jeu, parfois faire un traveling sur le public pour revenir sur le jeu ou en cours de match de manière ponctuelle.
+
+**Réponse : la caméra passe de temps en temps sur les tribunes, puis revient sur le terrain d'un seul mouvement.** Fait par un sous-agent, relu et fusionné.
+
+| Moment | Durée | Chance |
+|---|---|---|
+| Lancement du match | 6,6 s | un match sur trois environ, jamais deux de suite |
+| Après un but, à la fin du ralenti | 4,9 s | 40 % |
+| Mi-temps | 6,0 s | 70 % |
+| Temps mort | 6,4 s | 80 % |
+
+- **Fréquence** : au moins 90 s entre deux passages, soit environ deux par match de 4 min.
+- **On ne rate rien** : tout se passe pendant un arrêt de jeu, et la caméra est revenue avant le coup de sifflet. Une touche ou un doigt abrège aussitôt.
+- **Au lancement**, quand il y a un passage, le match commence à 7,0 s au lieu de 3,4 s.
+- **Ralenti de but abrégé** : pas de public ensuite, puisque la personne veut jouer.
+- **En ligne** : le match n'attend jamais. Chaque appareil a ses propres passages.
+- **Téléphone modeste** : si les images ralentissent pendant un passage, il n'y en a plus de la session.
+- **Défaut trouvé à la fusion, corrigé** : un but marqué juste avant la mi-temps coupait le passage par le ralenti du but. Le ralenti vient maintenant d'abord.
+- **Non vérifié** : un vrai téléphone.
+- **Vidéo** : `livraison/videos/travelling-public.mp4`, au lancement puis après un but.

@@ -44,7 +44,8 @@ func placer(places: Array[Dictionary]) -> void:
 			force = 0.95 if h(i * 7.9) < (0.92 if p.kop else 0.55) else 0.0
 		var c: Color = pal[int(h(i * 8.3) * pal.size()) % pal.size()] * (0.85 + 0.3 * h(i * 9.1))
 		c.a = force
-		tas[cle].append([ou, c, Color(h(i * 11.3), h(i * 12.7) * (0.7 if p.kop else 1.0), p.camp, 0.3 if p.kop and h(i * 14.9) < 0.35 else 0.0)])
+		# dans le désordre : sur une machine lente, les places qui se vident (alleger) sont éparpillées au lieu de former des rangs déserts
+		tas[cle].insert(int(h(i * 6.7) * (tas[cle].size() + 1)), [ou, c, Color(h(i * 11.3), h(i * 12.7) * (0.7 if p.kop else 1.0), p.camp, 0.3 if p.kop and h(i * 14.9) < 0.35 else 0.0)])
 	for cle in tas:
 		var l: Array = tas[cle]
 		var mm := MultiMesh.new()

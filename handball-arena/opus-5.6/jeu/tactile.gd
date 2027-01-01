@@ -43,8 +43,8 @@ func centre_pause() -> Vector2:
 
 func _en_jeu() -> bool:
 	return actif and not jeu.pause and jeu.s.phase != Regles.Phase.MENU
-func _dirige() -> bool: ## une personne joue : ni exhibition, ni ralenti, ni gros plan sur l'arbitre
-	return jeu.rejeu.is_empty() and not jeu.gros_plan and not (jeu.s.auto and jeu.s.entr.is_empty())
+func _dirige() -> bool: ## une personne joue : ni exhibition, ni ralenti, ni gros plan sur l'arbitre, ni passage sur le public
+	return jeu.rejeu.is_empty() and not jeu.gros_plan and not jeu.real.tourne() and not (jeu.s.auto and jeu.s.entr.is_empty())
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:

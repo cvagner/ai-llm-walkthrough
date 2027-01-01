@@ -26,6 +26,7 @@ var ui: Affichage
 var tactile := Tactile.new()
 var ambiance := Ambiance.new()
 var son := Son.new()
+var real := Realisation.new() ## passages de la caméra sur le public
 var avant: PackedFloat32Array
 var apres: PackedFloat32Array
 var acc := 0.0
@@ -152,7 +153,7 @@ func _finir() -> void:
 	add_child(son)
 	ui = Affichage.new()
 	add_child(ui)
-	ui.brancher(self)
+	ui.brancher(self); real.brancher(self)
 	_retard.resize(I.JOUEURS)
 	avant = I.prendre(s); apres = avant
 	_regler_qualite(qualite) # le public est arrivé depuis
@@ -169,7 +170,7 @@ func jouer(auto: bool, duree: float, graine := -1) -> void:
 		s.def_sys = [s.def_sys[1], s.def_sys[1]]
 	var g := graine if graine >= 0 else int(Time.get_ticks_usec()) & 0xffffff
 	s.debuter(g, duree); s.preparer_duels(duels and not auto, g)
-	_lancer(0)
+	_lancer(0); real.lancer(graine)
 ## Répartit les appareils et les équipes entre les personnes.
 func _asseoir(seul: bool) -> void:
 	var deux := a_deux != SEUL and not seul
@@ -201,7 +202,7 @@ func commencer_ligne(p: PartieEnLigne) -> void:
 	s.def_sys = [0, p.reglages.defense]
 	s.debuter(p.graine(), p.reglages.duree); s.preparer_duels(p.reglages.duels, p.graine())
 	p.commencer(s); p.saisie.aide = aide; cmd.aide = aide
-	_lancer(0)
+	_lancer(0); real.lancer(-1)
 func _suivre_ligne() -> void:
 	var fini := s.phase == Regles.Phase.FIN
 	if ligne.perdue() or ligne.ecart >= 0:
@@ -236,7 +237,7 @@ func entrainer(kind: String, a: int, vi := 0) -> void:
 	s.preparer_duels(false, 0); s.entrainer(kind, a, vi)
 	_lancer(2 if kind in ["combo", "appel"] else 1)
 func _lancer(v: int) -> void:
-	film.clear(); but_a = -1; rejeu = {}; acc = 0.0; vue = v; pause = false
+	film.clear(); but_a = -1; rejeu = {}; acc = 0.0; vue = v; pause = false; real.oublier()
 	avant = I.prendre(s); apres = avant
 	_camera(0.0, true)
 	ui.fermer_menu()
@@ -270,9 +271,10 @@ func _image(dt: float) -> void:
 			if ligne != null: ligne.abreger = true
 			else: s.abreger_sanction()
 		if rejeu.is_empty():
-			_avancer(dt)
+			if not real.retient(): _avancer(dt)
 		else:
 			_rejouer(dt)
+		real.suivre(dt)
 	if ligne != null: ligne.envoyer()
 	tactile.touche = false; tactile.maj()
 	_afficher(dt if not pause else 0.0)
@@ -339,7 +341,7 @@ func _avancer(dt: float) -> void:
 	var apres_but: bool = s.phase == Regles.Phase.ARRET and s.rs.type == "eng" and s.rs.t < 1.6 and s.b.etat == Regles.B_FILET and (s.proces.is_empty() or s.proces.t < 0.0)
 	duel_t = duel_t + dt if not s.vs.is_empty() and s.vs.e <= DuelTir.ARME else 0.0
 	allure += (_allure_duel() - allure) * (1.0 - exp(-dt * 16.0))
-	var train: float = allure if not s.vs.is_empty() or allure < 0.98 else 0.3 if ralenti and not s.entr.is_empty() else 0.45 if apres_but else 1.0
+	var train: float = allure if not s.vs.is_empty() or allure < 0.98 else 0.3 if ralenti and not s.entr.is_empty() else 0.45 if apres_but and not real.presse() else 1.0
 	if ligne != null: ligne.allure = train; train *= ligne.vitesse; _fige += dt
 	acc += dt * train
 	var n := 0
@@ -549,7 +551,7 @@ func _camera(dt: float, net: bool) -> bool:
 	c_pos += (pos - c_pos) * k; c_but += (but - c_but) * k; c_fov += (fov - c_fov) * k
 	cam.position = c_pos; cam.fov = c_fov
 	cam.look_at(c_but, Vector3.UP)
-	return k == 1.0
+	return real.filmer(cam, c_pos, c_but, c_fov) or k == 1.0
 
 ## Cadre la scène pour une capture de contrôle.
 func cadrer(pos: Vector3, but: Vector3, fov: float) -> void:

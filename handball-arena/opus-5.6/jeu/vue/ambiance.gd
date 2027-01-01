@@ -45,6 +45,10 @@ func _reagir(e: Dictionary) -> void:
 func _applaudir(k: int, part: float, duree: float) -> void:
 	_part[k] = maxf(part, _part[k] if _c[k] > 0.0 else 0.0); _c[k] = maxf(_c[k], duree)
 
+## La caméra passe sur ce camp (Realisation) : il reste debout et applaudit tant qu'elle le demande, puis se rassoit comme d'habitude.
+func tenir(k: int) -> void:
+	_d[k] = maxf(_d[k], 0.3); _applaudir(k, 0.75, 0.3)
+
 func maj(dt: float, s: Regles, vivant: bool) -> void:
 	neufs.clear()
 	if s.ev_n < _lu:
