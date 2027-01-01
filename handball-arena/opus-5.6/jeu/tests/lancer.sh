@@ -23,7 +23,7 @@ for g in geste personne reussite; do lancer "feintes_$g" res://tests/feintes.tsc
 lancer semelles1 res://tests/semelles.tscn -- 5 2 1 110
 lancer semelles0 res://tests/semelles.tscn -- 1 1 0 110
 for g in dribble surface jets engagement ballon jeu relance corps rythme arbitres; do lancer "$g" --script res://tests/regles.gd -- "$g"; done
-for g in parcours deux main_ballon gestes mouvements gardien tactile salle image face travelling chocs contre; do lancer "$g" "res://tests/$g.tscn"; done
+for g in parcours deux main_ballon gestes mouvements gardien tactile salle image face travelling chocs contre traces; do lancer "$g" "res://tests/$g.tscn"; done
 lancer ligne_jeu res://tests/ligne_jeu.tscn
 for g in codes bonne mobile mauvaise ensemble; do lancer "ligne_$g" --script res://tests/ligne.gd -- "$g"; done
 wait

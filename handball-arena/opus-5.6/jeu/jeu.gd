@@ -27,6 +27,7 @@ var tactile := Tactile.new()
 var ambiance := Ambiance.new()
 var son := Son.new()
 var real := Realisation.new() ## passages de la caméra sur le public
+var traces := Traces.new() ## courses prévues d'un enclenchement annoncé, au sol
 var avant: PackedFloat32Array
 var apres: PackedFloat32Array
 var acc := 0.0
@@ -151,6 +152,7 @@ func _finir() -> void:
 	om.shader = load("res://vue/contact.gdshader")
 	ombres.multimesh = mm; ombres.material_override = om; ombres.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; ombres.custom_aabb = AABB(Vector3(-25, -1, -15), Vector3(50, 3, 30))
 	add_child(ombres)
+	add_child(traces); traces.brancher(self)
 	add_child(son)
 	ui = Affichage.new()
 	add_child(ui)
@@ -238,7 +240,7 @@ func entrainer(kind: String, a: int, vi := 0) -> void:
 	s.preparer_duels(false, 0); s.entrainer(kind, a, vi)
 	_lancer(2 if kind in ["combo", "appel", "feinte"] else 1)
 func _lancer(v: int) -> void:
-	film.clear(); but_a = -1; faute_vue = -1.0; rejeu = {}; acc = 0.0; vue = v; pause = false; real.oublier()
+	film.clear(); but_a = -1; faute_vue = -1.0; rejeu = {}; acc = 0.0; vue = v; pause = false; real.oublier(); traces.effacer()
 	avant = I.prendre(s); apres = avant
 	_camera(0.0, true)
 	ui.fermer_menu()
@@ -474,6 +476,7 @@ func _afficher(dt: float) -> void:
 	ambiance.maj(dt, s, rejeu.is_empty()); son.maj(dt, s, ambiance, rejeu.is_empty())
 	salle.maj(dt if dt > 0.0 or s.phase != Regles.Phase.MENU else get_process_delta_time(), ambiance); salle.afficher_score(s)
 	if _camera(dt, false): _rattraper(f, g, a, bal)
+	traces.maj(dt)
 	ui.maj(dt)
 
 ## Le joueur est-il dans le cadre, à deux mètres près ? Son ombre peut y entrer avant lui.

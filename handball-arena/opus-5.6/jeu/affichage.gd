@@ -269,6 +269,19 @@ func _sons(type: String) -> Array:
 		l.append(_bouton(Son.NIVEAUX[i], func(): jeu.son.niveau = i; menu(type), false, jeu.son.niveau == i))
 	return l
 
+## Son et courses au sol, côte à côte : deux rangées de plus ne tiendraient pas dans l'écran.
+func _son_et_courses(v: VBoxContainer, type: String) -> void:
+	var sons := _sons(type); var courses := []
+	for oui in [true, false]: courses.append(_bouton("Avec" if oui else "Sans", func(): jeu.traces.actif = oui; menu(type), false, jeu.traces.actif == oui))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 30)
+	for x in [["Son", sons], ["Courses au sol — celles d'un enclenchement, en jaune, quand il est annoncé", courses]]:
+		var c := VBoxContainer.new()
+		c.add_theme_constant_override("separation", 9); c.custom_minimum_size.x = 220
+		_rang(c, x[0], x[1]); h.add_child(c)
+	sons[-1].focus_neighbor_right = sons[-1].get_path_to(courses[0]); courses[0].focus_neighbor_left = courses[0].get_path_to(sons[-1]) # sinon les flèches montent à une autre rangée
+	v.add_child(h)
+
 func menu(type: String) -> void:
 	fermer_menu()
 	voile.visible = true; page = type
@@ -311,7 +324,7 @@ func menu(type: String) -> void:
 		for i in 3:
 			defs.append(_bouton(Terrain.NOMS_DEF[i], func(): s.def_sys[1] = i; menu("accueil"), false, s.def_sys[1] == i))
 		_rang(v, "Défense adverse", defs)
-		_rang(v, "Son", _sons(type))
+		_son_et_courses(v, type)
 	elif type == "ligne":
 		premier = _bouton("Face à face", func(): creer_ligne(false), true)
 		v.add_child(_texte(AIDE_LIGNE, 20, moyen))
@@ -352,7 +365,7 @@ func menu(type: String) -> void:
 				v.add_child(_texte("Manette débranchée : rebranchez-la pour reprendre à deux.", 19, demi, Color("ffc53d")))
 			premier = _bouton("Reprendre", func(): jeu.pause = false; fermer_menu(), true)
 		_rang(v, "", [premier, _bouton("Menu principal", jeu.quitter)])
-		_rang(v, "Son", _sons(type))
+		_son_et_courses(v, type)
 	v.add_child(_commandes())
 	if type == "accueil":
 		var credits := _texte(CREDITS, 13, moyen, GRIS)

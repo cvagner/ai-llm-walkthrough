@@ -86,7 +86,7 @@ static func construire(ui: Affichage, type: String) -> Control:
 				v.add_child(_rangee(_choix(ui, ["2 × 2 min", "2 × 5 min", "2 × 10 min", "2 × 30 min"], durees.find(ui.duree), func(i): ui.duree = durees[i]), "Durée", ui))
 				v.add_child(_rangee(_choix(ui, Array(Terrain.NOMS_DEF), s.def_sys[1], func(i): s.def_sys[1] = i), "Défense adverse", ui))
 				v.add_child(_rangee(_choix(ui, ["Sans", "Avec"], int(jeu.duels), func(i): jeu.duels = i == 1), "Duels au tir", ui))
-			v.add_child(_rangee(_choix(ui, ["Match", "Rapprochée", "Tactique"], jeu.vue, func(i): jeu.vue = i), "Caméra", ui))
+			v.add_child(_rangee(_choix(ui, ["Match", "Rapprochée", "Tactique"], jeu.vue, func(i): jeu.vue = i) + [_gros(ui, "Courses annoncées : %s" % ("oui" if jeu.traces.actif else "non"), func(): jeu.traces.actif = not jeu.traces.actif; ui.menu("reglages"), false, jeu.traces.actif)], "Caméra", ui))
 			v.add_child(_rangee(_choix(ui, jeu.QUALITES, jeu.qualite, func(i): jeu.choisir_qualite(i)) + [_gros(ui, "Mesures", func(): ui.l_mesures.visible = not ui.l_mesures.visible; ui.menu("reglages"), false, ui.l_mesures.visible)], "Image", ui))
 			v.add_child(_rangee(_choix(ui, Array(Son.NIVEAUX), jeu.son.niveau, func(i): jeu.son.niveau = i), "Son", ui))
 		"aide":
