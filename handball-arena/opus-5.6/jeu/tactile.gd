@@ -120,7 +120,7 @@ func lire(c: Commande, lacet: float) -> void:
 	var v: Vector2 = (k.a - k.de) / STICK if k != null else Vector2.ZERO
 	v = Vector2.ZERO if v.length() < 0.2 else v.limit_length()
 	var r := v.rotated(-lacet)
-	c.mx = r.x; c.mz = r.y; c.dribble = false
+	c.mx = r.x; c.mz = r.y; c.dribble = false; c.validera = false
 	c.tir = _doigt("tir") != null or _frappe > 0
 	_frappe = maxi(0, _frappe - 1)
 	if c.arme:

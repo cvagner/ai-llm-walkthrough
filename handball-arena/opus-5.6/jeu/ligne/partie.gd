@@ -79,14 +79,15 @@ static func coder(c: Commande, gestes: bool, sanction: bool) -> PackedByteArray:
 	if gestes:
 		o.encode_s8(2, roundi(clampf(c.vers_x, -1.0, 1.0) * 127.0)); o.encode_s8(3, roundi(clampf(c.vers_z, -1.0, 1.0) * 127.0))
 		b |= int(c.passe) << 4 | int(c.feinte) << 5 | int(c.kungfu) << 6 | int(c.changer) << 7 | int(c.contre) << 8 | int(c.systeme) << 9 | int(c.temps_mort) << 10 | int(c.combi) << 11 | int(sanction) << 12
-	o.encode_u16(6, b)
+	o.encode_u16(6, b | int(c.validera) << 13 | int(gestes and c.valide) << 14)
 	o.encode_u8(8, clampi(c.geste + 1, 0, 15) | (clampi(c.combinaison + 1, 0, 15) if gestes else 0) << 4)
 	return o
 ## Pose une commande reçue ou préparée sur celle que lit la simulation. Vrai si elle demande d'abréger la sanction.
 static func poser(o: PackedByteArray, c: Commande) -> bool:
 	var b := o.decode_u16(6)
 	c.mx = o.decode_s8(0) / 127.0; c.mz = o.decode_s8(1) / 127.0
-	c.tir = b & 1; c.dribble = b & 2; c.aide = b & 8
+	c.tir = b & 1; c.dribble = b & 2; c.aide = b & 8; c.validera = b & 1 << 13
+	if b & 1 << 14: c.valide = true
 	if c.arme: # la direction ne sert à viser que pendant l'armé, comme dans Entrees.lire
 		c.vise_auto = b & 4; c.vise_h = o.decode_s8(4) / 127.0; c.vise_v = o.decode_u8(5) / 255.0
 	if b & 0x1f0: c.vers_x = o.decode_s8(2) / 127.0; c.vers_z = o.decode_s8(3) / 127.0

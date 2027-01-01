@@ -65,7 +65,7 @@ var c_fov := 28.6
 var duels := true          ## réglage : duels au tir pendant le match
 var duel_t := 0.0          ## temps réel écoulé depuis le début du duel en cours
 var allure := 1.0          ## vitesse de jeu affichée, lissée
-var viseur: MeshInstance3D ## anneau dans le but, là où le tir est visé
+var viseur: MeshInstance3D ## anneau dans le but, là où le tir est visé au doigt ; celui du duel au tir est une mire (Mire)
 var immersif := false
 var _retard := PackedFloat32Array() ## temps écoulé depuis la dernière pose calculée de chaque joueur
 var gros_plan := false     ## la caméra montre l'arbitre qui sanctionne
@@ -339,8 +339,9 @@ func _avancer(dt: float) -> void:
 		return
 	if ligne != null: ligne.suivre(cmd)
 	for c in s.commandes if ligne == null else [ligne.saisie]:
+		c.mire = _mire(c)
 		if tactile.actif: tactile.lire(c, _lacet())
-		else: Entrees.lire(c, _lacet())
+		else: Entrees.lire(c, _lacet(), dt)
 	var apres_but: bool = s.phase == Regles.Phase.ARRET and s.rs.type == "eng" and s.rs.t < 1.6 and s.b.etat == Regles.B_FILET and (s.proces.is_empty() or s.proces.t < 0.0)
 	duel_t = duel_t + dt if not s.vs.is_empty() and s.vs.e <= DuelTir.ARME else 0.0
 	allure += (_allure_duel() - allure) * (1.0 - exp(-dt * 16.0))
@@ -375,7 +376,15 @@ func _allure_duel() -> float:
 	if s.vs.is_empty() or s.vs.e == DuelTir.ELAN or s.vs.e == DuelTir.FINI:
 		return 1.0
 	var surprise := 1.0 if not s.entr.is_empty() else lerpf(0.12, 1.0, smoothstep(0.25, 0.8, duel_t)) # en match, la vue change d'un coup : presque arrêté, le temps de s'y retrouver
-	return lerpf(0.17, 1.0, smoothstep(0.70, 1.0, DuelTir.avancement(s))) * surprise # très lent tant qu'il faut choisir ; la frappe et le vol du ballon à vitesse réelle
+	return DuelTir.allure(s) * (1.0 if s.vs.valide else surprise) # très lent tant qu'il faut choisir ; la frappe et le vol du ballon à vitesse réelle
+## Ce que les directions de cette personne font pendant un duel au tir (Commande.mire).
+func _mire(c: Commande) -> int:
+	if s.vs.is_empty() or s.vs.e > DuelTir.ARME or s.vs.valide or s.vs.com < 0 or viseur_de() != c: return 0
+	return 3 if s.vs.com2 >= 0 and ligne == null else 1 if not s.entr.is_empty() else 2
+## Commande que remplit la personne qui tire : en ligne, la saisie de cet appareil, si c'est elle.
+func viseur_de() -> Commande:
+	var c: Commande = s.commandes[s.vs.com]
+	return ligne.saisie if ligne != null and c == cmd else c
 
 func _evenements() -> void:
 	for e in s.sons:
@@ -451,10 +460,8 @@ func _afficher(dt: float) -> void:
 		anneaux[i].visible = en_jeu and qui >= 0
 		if qui >= 0:
 			anneaux[i].position = Vector3(gens[qui].position.x, 0.012, gens[qui].position.z)
-	viseur.visible = not s.vs.is_empty() and s.vs.e <= DuelTir.VOL and s.vs.com >= 0 and (s.vs.com2 < 0 or ligne != null and s.commandes[s.vs.com] == cmd) and rejeu.is_empty() # à deux face à face, il trahirait le tireur
-	if viseur.visible:
-		viseur.position = Vector3(s.dir[s.p[s.vs.q].team] * (Regles.DL - 0.06), s.vs.y, s.vs.z)
-	elif en_jeu and tactile.actif and cmd.arme and not cmd.vise_auto and cmd.joueur >= 0: # au doigt, le coin choisi se voit aussi dans le vrai but
+	viseur.visible = false
+	if en_jeu and tactile.actif and s.vs.is_empty() and cmd.arme and not cmd.vise_auto and cmd.joueur >= 0: # au doigt, le coin choisi se voit aussi dans le vrai but
 		var w := tactile.point_vise()
 		viseur.visible = true; viseur.position = Vector3(s.dir[cmd.team] * (Regles.DL - 0.06), w.x, w.y)
 	var vers := tactile.receveur if tactile.actif and tactile.receveur >= 0 else _suite_enclenchement()
@@ -476,7 +483,7 @@ func _afficher(dt: float) -> void:
 	ambiance.maj(dt, s, rejeu.is_empty()); son.maj(dt, s, ambiance, rejeu.is_empty())
 	salle.maj(dt if dt > 0.0 or s.phase != Regles.Phase.MENU else get_process_delta_time(), ambiance); salle.afficher_score(s)
 	if _camera(dt, false): _rattraper(f, g, a, bal)
-	traces.maj(dt)
+	traces.maj(dt); ui.mire.maj(dt)
 	ui.maj(dt)
 
 ## Le joueur est-il dans le cadre, à deux mètres près ? Son ombre peut y entrer avant lui.

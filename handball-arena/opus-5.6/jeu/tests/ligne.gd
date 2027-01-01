@@ -113,10 +113,10 @@ func codes() -> void:
 	noter("codes abîmés refusés", pris <= 1, "%d acceptés sur 3000" % pris)
 	var mal := CodePartie.coder(true, sdp.replace("0cJ9", "0c J9"), cand, r)
 	noter("description suspecte refusée", mal == "" or CodePartie.lire(mal).is_empty(), "un espace dans l'identifiant")
-	var a := Commande.new(); a.mx = -1.0; a.mz = 0.5; a.vers_x = 0.25; a.vers_z = -1.0; a.tir = true; a.aide = true; a.vise_h = -1.0; a.vise_v = 1.0; a.passe = true; a.combi = true; a.geste = 8; a.combinaison = 2
+	var a := Commande.new(); a.mx = -1.0; a.mz = 0.5; a.vers_x = 0.25; a.vers_z = -1.0; a.tir = true; a.aide = true; a.vise_h = -1.0; a.vise_v = 1.0; a.passe = true; a.combi = true; a.validera = true; a.valide = true; a.geste = 8; a.combinaison = 2
 	var b := Commande.new(); b.arme = true
 	var saute := PartieEnLigne.poser(PartieEnLigne.coder(a, true, true), b)
-	noter("commande relue telle quelle", saute and b.mx == -1.0 and absf(b.mz - 0.5) < 0.005 and b.vers_z == -1.0 and b.tir and b.aide and not b.dribble and b.vise_h == -1.0 and b.vise_v == 1.0 and b.passe and b.combi and not b.feinte and b.geste == 8 and b.combinaison == 2, "%d octets" % PartieEnLigne.OCTETS)
+	noter("commande relue telle quelle", saute and b.mx == -1.0 and absf(b.mz - 0.5) < 0.005 and b.vers_z == -1.0 and b.tir and b.aide and not b.dribble and b.vise_h == -1.0 and b.vise_v == 1.0 and b.passe and b.combi and b.validera and b.valide and not b.feinte and b.geste == 8 and b.combinaison == 2, "%d octets" % PartieEnLigne.OCTETS)
 	var l := couple(R, 0.0, 0.0, 0.0)
 	derouler(l, 0.0, 2000.0)
 	var avant: int = l[0].p._fin_s

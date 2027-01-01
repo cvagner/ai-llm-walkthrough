@@ -17,6 +17,7 @@ var gras: Font = load("res://assets/polices/BarlowCondensed-Bold.ttf")
 var demi: Font = load("res://assets/polices/BarlowCondensed-SemiBold.ttf")
 var moyen: Font = load("res://assets/polices/BarlowCondensed-Medium.ttf")
 var hud := Control.new()
+var mire := Mire.new()     ## duel au tir
 var voile := ColorRect.new()
 var l_score: Array[Label] = []
 var l_temps: Label
@@ -128,6 +129,7 @@ func brancher(j: Node3D) -> void:
 	_ancrer(z, false, -18)
 	l_mesures = _texte("mesure…", 18, moyen, CLAIR); l_mesures.position = Vector2(16, 12); l_mesures.visible = false
 	add_child(l_mesures)
+	mire.jeu = jeu; add_child(mire)
 	add_child(jeu.tactile); jeu.tactile.jeu = jeu
 	voile.color = Color(NUIT, 0.55); voile.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(voile)
@@ -410,6 +412,7 @@ func _commandes() -> Control:
 		["DUEL : côté tenu, roulette sans direction,\nschwenker pendant l'armé", "L ou H", "B"], ["COMBINAISON selon le porteur", "M", "Y"],
 		["FEINTE DE TIR : maintenir au jet de 7 m ;\nà l'aile, appuyer de nouveau en l'air", "J", "X"], ["FEINTE DE PASSE : passe et duel ensemble", "K et L", "A et B"],
 		["En défense : monter au contact (maintenir)", "J", "X"], ["En défense : contrer", "K", "A"], ["En défense : changer de défenseur", "L ou F", "B"], ["En défense : changer de système", "M ou V", "Y ou croix en bas"],
+		["DUEL AU TIR : placer la mire, puis TIR", "flèches, puis J", "stick, puis X"],
 		["Viser pendant l'armé (sinon, coin ouvert)", "haut, bas ; droite : 2e poteau", "stick droit"], ["Dribbler soi-même (maintenir)", "Maj", "gâchette droite"], ["Kung-fu", "G", "clic du stick droit"],
 		["Choisir le geste de tir", "1 à 9 ; 0 : auto", "LB et RB"], ["Choisir la combinaison", "E espagnole, Y yago, R croisé", "croix : haut, droite, gauche"],
 		["Caméra ; pause", "C ; Échap ou P", "Select ; Start"], ["Temps mort ; son ; plein écran ; mesures", "B ; N ; F11 ; F3", ""]]

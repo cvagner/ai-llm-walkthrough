@@ -50,7 +50,7 @@ func _ready() -> void:
 	jeu = load("res://jeu.tscn").instantiate(); add_child(jeu); jeu.set_process(false); s = jeu.s
 	for i in 3: await get_tree().process_frame
 	var t := duel(3, ["gauche", "haut"])
-	noter("Ralenti progressif : lent pour choisir, puis la balle part à vitesse réelle", t.envol > 1.2 and t.envol < 2.0 and t.part > 0.5 and t.vol < 0.6, "%.1f s de l'envol au lâcher, dont %.1f s après le départ du gardien ; vol du ballon %.1f s" % [t.envol, t.part, t.vol])
+	noter("Ralenti progressif : lent pour choisir, puis la balle part à vitesse réelle", t.envol > 2.0 and t.envol < 3.2 and t.part > 0.5 and t.vol < 0.6, "%.1f s de l'envol au lâcher, dont %.1f s après le départ du gardien ; vol du ballon %.1f s" % [t.envol, t.part, t.vol])
 	var ok := true; var det := []
 	for c in [[["gauche", "haut"], Vector2(-1.22, 1.78)], [["droite", "haut"], Vector2(1.22, 1.78)], [["gauche", "bas"], Vector2(-1.22, 0.18)], [["droite", "bas"], Vector2(1.22, 0.18)], [["droite"], Vector2(1.22, 0.98)], [[], Vector2(0.0, 0.98)]]:
 		var r := duel(5, c[0]); ok = ok and (r.vise as Vector2).distance_to(c[1]) < 0.06; det.append("%s %.2f ; %.2f m" % ["+".join(c[0]) if c[0] else "rien", r.vise.x, r.vise.y])
@@ -58,9 +58,41 @@ func _ready() -> void:
 	duel(6, []); jeu._image(DT)
 	var tete: Vector3 = jeu.gens[s.vs.q].tete()
 	noter("Vue immersive : la caméra est dans les yeux du tireur", jeu.immersif and jeu.cam.position.distance_to(tete) < 0.5, "à %.0f cm de sa tête" % (jeu.cam.position.distance_to(tete) * 100.0))
+	await _mire()
 	await _choix()
 	_en_match()
 	get_tree().quit()
+
+## Une image, puis une vraie image du moteur : les touches pressées ne le restent pas.
+func image() -> void:
+	jeu._image(DT); await get_tree().process_frame
+## Duel en plein match, au clavier : la personne courait vers le but. gestes : [instant, touches tenues, TIR]. Point visé au lâcher, place de la mire, durée, direction encore tenue.
+func au_clavier(gestes: Array) -> Dictionary:
+	tenir(["droite"]); jeu.duels = true; jeu.jouer(false, 300.0, 7); pose(s, false, 6.8); s.commandes[0].aide = true
+	var r := {duree = 0.0, vise = Vector2.ZERO, mire = Vector2.ZERO, vue = 0.0, libre = 0.0, centre = 9.0, apres = 0.0, avant = 9.0}; var fait := 0
+	for i in 600:
+		await image()
+		if s.vs.is_empty() or s.vs.e > DuelTir.ARME: break
+		r.duree += DT; r.vise = Vector2(s.vs.z, s.vs.y); r.mire = jeu.ui.mire.ou; r.vue += DT * int(jeu.ui.mire.visible)
+		if fait == 0: r.centre = Vector2(s.vs.z, s.vs.y).distance_to(Vector2(0.0, DuelTir.CENTRE))
+		if r.avant > 8.0 and fait > 1: r.avant = jeu.ui.mire.ou.y
+		if fait == gestes.size(): r.apres += DT
+		if fait < gestes.size() and r.duree >= gestes[fait][0]:
+			tenir(gestes[fait][1])
+			if gestes[fait].size() > 2: Input.action_press("tir")
+			fait += 1
+	Input.action_release("tir"); tenir([])
+	for i in 3: await get_tree().process_frame
+	return r
+func _mire() -> void:
+	var t := await au_clavier([[0.8, ["haut"]], [1.1, []], [1.2, ["gauche"]], [1.5, []]])
+	noter("Clavier : les flèches placent la mire, qui reste où on la laisse", t.vise.distance_to(Vector2(-1.22, 1.78)) < 0.03 and t.mire.distance_to(t.vise) < 0.03 and t.vue > t.duree - 0.05, "haut, puis gauche : %.2f m de large, %.2f m de haut ; mire à %.0f cm du point visé, visible %.1f s sur %.1f" % [t.vise.x, t.vise.y, t.mire.distance_to(t.vise) * 100.0, t.vue, t.duree])
+	noter("Clavier : la flèche tenue pour courir ne déplace pas la mire", t.centre < 0.01, "à %.0f cm du centre tant que la même flèche est tenue" % (t.centre * 100.0))
+	noter("Clavier : sans validation, le ballon part tout seul", t.duree > 2.2 and t.duree < 3.6, "après %.1f s" % t.duree)
+	var v := await au_clavier([[0.6, ["bas"]], [0.9, []], [1.0, [], true]])
+	noter("Clavier : TIR valide la mire", v.duree < 1.6 and v.vise.distance_to(Vector2(0.0, 0.18)) < 0.03, "ballon parti %.2f s après la touche, à %.2f m de haut" % [v.duree - 1.0, v.vise.y])
+	var e := await au_clavier([[0.8, ["gauche"]], [0.86, []]])
+	noter("Clavier : une touche effleurée règle au plus près", absf(e.vise.x) > 0.05 and absf(e.vise.x) < 0.45, "mire déplacée de %.0f cm" % absf(e.vise.x * 100.0))
 
 ## Le choix décide : 0 à contre-pied, 1 coin tenu sans regarder, 2 au centre ; puis une personne au but : 3 même coin, 4 autre côté.
 func _choix() -> void:

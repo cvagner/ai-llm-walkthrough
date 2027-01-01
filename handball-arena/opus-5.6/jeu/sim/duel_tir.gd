@@ -27,7 +27,7 @@ static func propose(s: Simulation, q: Joueur, c: Commande) -> bool:
 		return false
 	prevus.remove_at(0); s.vs_fin = s.clock
 	ouvrir(s, q, s.commandes.find(c))
-	s.annonce = "Duel ! Joueur %d : choisissez le coin. Joueur %d, au but : choisissez où plonger" % [s.vs.com + 1, s.vs.com2 + 1] if s.vs.com2 >= 0 else "Duel ! Choisissez votre coin avec les directions"
+	s.annonce = "Duel ! Joueur %d : tenez une direction, puis tirez. Joueur %d, au but : choisissez où plonger" % [s.vs.com + 1, s.vs.com2 + 1] if s.vs.com2 >= 0 else "Duel au tir !" if c.validera else "Duel ! Choisissez votre coin avec les directions"
 	s.annonce_n += 1
 	return true
 
@@ -55,13 +55,24 @@ static func ouvrir(s: Simulation, q: Joueur, com: int) -> void:
 	for i in s.commandes.size():
 		if s.commandes[i].team != q.team and s.entr.is_empty(): com2 = i
 	if com2 >= 0: s.commandes[com2].vise_auto = true
-	s.vs = {q = q.id, k = (1 - q.team) * 7, com = com, com2 = com2, e = ELAN, t = 0.0, y = CENTRE, z = 0.0, ant = 0, lu = false, res = ""}
+	s.vs = {q = q.id, k = (1 - q.team) * 7, com = com, com2 = com2, e = ELAN, t = 0.0, y = CENTRE, z = 0.0, ant = 0, lu = false, valide = false, res = ""}
 	if com >= 0 and com < s.commandes.size(): s.commandes[com].vise_auto = true # rien n'est encore tenu
 
 ## Avant la fin de la course d'élan : 0 ; puis part de l'envol déjà passée, 1 au lâcher.
 static func avancement(s: Simulation) -> float:
 	var q := s.p[s.vs.q]
 	return 0.0 if s.vs.e == ELAN else 1.0 if s.vs.e > ARME else clampf(q.at / (Gestes.TIRS[q.shot].rel * q.ad), 0.0, 1.0)
+
+## Vitesse du jeu pendant l'envol. Au clavier et à la manette : presque arrêté le temps de viser, un peu moins lent une fois le gardien parti, puis normal dès que TIR est pressé.
+## Au doigt : la même lenteur jusqu'à la frappe.
+static func allure(s: Simulation) -> float:
+	var av := avancement(s)
+	if s.vs.valide: return 1.0
+	if not s.commandes[maxi(0, s.vs.com)].validera: return lerpf(0.17, 1.0, smoothstep(0.70, 1.0, av))
+	return lerpf(lerpf(LENT, MOINS_LENT, smoothstep(DEPART - 0.04, DEPART + 0.06, av)), 1.0, smoothstep(0.92, 1.0, av))
+const LENT := 0.07
+const MOINS_LENT := 0.28
+const DEPART := 0.5 ## part de l'envol passée quand le gardien s'engage
 
 static func suivre(s: Simulation) -> void:
 	var v := s.vs
@@ -135,18 +146,23 @@ static func _plonge_vers(s: Simulation, k: Joueur, q: Joueur, ou: Vector2) -> vo
 	s._parer(k, Vector3(plan, maxf(0.12, pt.y), clampf(pt.z, k.z - 1.7, k.z + 1.7)), 0.0, tv, false)
 	k.sv_d = maxf(tv * 0.95, 0.15); k.ad = k.sv_d + 0.55; k.bit = false
 
-## Le viseur suit la direction tenue, comme un manche : une direction vaut un bord du but, une diagonale un coin. Rien : il reste où il est.
+## La mire est là où la personne la place ; rien de tenu : elle reste où elle est. Une fois validée, elle ne bouge plus.
 static func _viser(s: Simulation, v: Dictionary, q: Joueur, c: Commande) -> void:
 	if c == null:
 		return
 	c.arme = true
-	if c.vise_auto:
+	if v.valide:
 		return
+	if not c.vise_auto:
+		var ou := point(s, c); v.z = ou.x; v.y = ou.y
+	if c.valide and v.e == ARME: v.valide = true
+
+## Point du but visé : largeur, hauteur. Au doigt, du cercle au carré : une direction vaut un bord du but, une diagonale un coin.
+static func point(s: Simulation, c: Commande) -> Vector2:
 	var w := Vector2(c.vise_h, c.vise_v * 2.0 - 1.0)
-	w *= w.length() / maxf(0.01, maxf(absf(w.x), absf(w.y))) # du cercle au carré
+	if not c.validera: w *= w.length() / maxf(0.01, maxf(absf(w.x), absf(w.y)))
 	w = w.clamp(-Vector2.ONE, Vector2.ONE)
-	var k := 1.0 - exp(-Regles.DT * 30.0)
-	v.z = lerpf(v.z, s.dir[q.team] * w.x * COIN.x, k); v.y = lerpf(v.y, CENTRE + w.y * COIN.y, k)
+	return Vector2(s.dir[c.team] * w.x * COIN.x, CENTRE + w.y * COIN.y)
 
 static func _anticiper(s: Simulation, v: Dictionary, q: Joueur) -> void:
 	v.lu = true
@@ -168,7 +184,7 @@ static func elan(s: Simulation, q: Joueur) -> void:
 	if s.vs.is_empty():
 		ouvrir(s, q, 0)
 		if not s.entr.has("vu"): # la consigne, une fois
-			s.entr.vu = true; s.annonce = "Choisissez votre coin avec les directions, et surveillez le gardien"; s.annonce_n += 1
+			s.entr.vu = true; s.annonce = "Placez la mire, surveillez le gardien, puis tirez" if s.commandes[0].validera else "Choisissez votre coin avec les directions, et surveillez le gardien"; s.annonce_n += 1
 	q.tx = d * (Regles.DL - 6.0); q.tz = q.z * 0.8; q.tsp = 5.6; q.face_on = false
 	if Terrain.zone_dist(Regles.DL - d * q.x, q.z) < 7.2 and q.y <= 0.02 and q.act == 0:
 		s.lancer_tir(q, Gestes.SUSPENSION, s.vs.y, s.vs.z, 0.9)

@@ -83,13 +83,18 @@ static func manette_de(source: String) -> int:
 	return manettes[i] if source != "c_" and i < manettes.size() else -1
 
 ## Remplit la commande d'une personne. lacet : rotation de la caméra autour de la verticale.
-static func lire(c: Commande, lacet: float) -> void:
+static func lire(c: Commande, lacet: float, dt := 1.0 / 60.0) -> void:
 	var s := c.source
 	var v := Input.get_vector(s + "gauche", s + "droite", s + "haut", s + "bas", 0.2) # repère de l'écran : x vers la droite, y vers le bas
 	var r := v.rotated(-lacet)
 	c.mx = r.x; c.mz = r.y
 	c.tir = Input.is_action_pressed(s + "tir"); c.dribble = Input.is_action_pressed(s + "dribble")
-	if c.arme: # pendant l'armé, la direction sert à viser
+	c.validera = true
+	if c.mire > 0:
+		_viser(c, s, dt)
+		if Input.is_action_just_pressed(s + "tir"): c.valide = true
+	else: c.mire_elan = -1.0
+	if c.arme and c.mire == 0: # pendant l'armé, la direction sert à viser
 		var m := manette_de(s)
 		var j := Vector2(Input.get_joy_axis(m, JOY_AXIS_RIGHT_X), Input.get_joy_axis(m, JOY_AXIS_RIGHT_Y)) if m >= 0 else Vector2.ZERO
 		var w := j if j.length() > 0.25 else v
@@ -106,3 +111,28 @@ static func lire(c: Commande, lacet: float) -> void:
 	var dg := int(Input.is_action_just_pressed(s + "geste_plus")) - int(Input.is_action_just_pressed(s + "geste_moins"))
 	if dg != 0:
 		c.geste = wrapi(c.geste + 1 + dg, 0, 10) - 1
+
+## Duel au tir. Les flèches déplacent la mire, qui reste où on la laisse ; le stick la pose directement, comme un manche. vise_h et vise_v vont alors d'un bord à l'autre du but.
+static func _viser(c: Commande, s: String, dt: float) -> void:
+	var k := Vector2(Input.get_action_strength(s + "droite") - Input.get_action_strength(s + "gauche"), Input.get_action_strength(s + "bas") - Input.get_action_strength(s + "haut"))
+	if c.mire_elan < 0.0:
+		c.mire_elan = 0.0; c.vise_h = 0.0; c.vise_v = 0.5; c.vise_auto = true; c.mire_de = k if c.mire == 2 else Vector2.ZERO
+	if c.mire_de != Vector2.ZERO:
+		if k.distance_to(c.mire_de) < 0.35: return
+		c.mire_de = Vector2.ZERO
+	var m := manette_de(s); var w := k if c.mire == 3 else Vector2.ZERO
+	if m >= 0:
+		for a: Array in [[JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y], [JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y]]:
+			var j := Vector2(Input.get_joy_axis(m, a[0]), Input.get_joy_axis(m, a[1]))
+			if j.length() > 0.25: w = j
+	if w.length() > 0.25: # du cercle au carré : une diagonale vaut un coin
+		w = (w * w.length() / maxf(absf(w.x), absf(w.y))).clamp(-Vector2.ONE, Vector2.ONE)
+		var f := 1.0 - exp(-dt * 20.0)
+		c.vise_h = lerpf(c.vise_h, w.x, f); c.vise_v = lerpf(c.vise_v, 0.5 - w.y * 0.5, f)
+	elif k != Vector2.ZERO and c.mire != 3:
+		c.mire_elan = minf(1.0, c.mire_elan + dt / 0.22)
+		var pas := lerpf(1.6, 5.0, c.mire_elan) * dt # une touche effleurée règle au plus près ; tenue, elle va au poteau en un quart de seconde
+		c.vise_h = clampf(c.vise_h + signf(k.x) * pas, -1.0, 1.0); c.vise_v = clampf(c.vise_v - signf(k.y) * pas * 0.5, 0.0, 1.0)
+	else:
+		c.mire_elan = 0.0; return
+	c.vise_auto = false
