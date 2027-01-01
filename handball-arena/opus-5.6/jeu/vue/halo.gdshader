@@ -8,6 +8,6 @@ void vertex() {
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
 }
 void fragment() {
-	ALBEDO = teinte * force * EXPOSITION;
-	ALPHA = pow(max(1.0 - length(UV - 0.5) * 2.0, 0.0), 2.6);
+	// le fondu est dans la couleur : le moteur de la version navigateur ignore ici l'opacité, chaque halo y devenait un rectangle gris
+	ALBEDO = teinte * force * EXPOSITION * pow(max(1.0 - length(UV - 0.5) * 2.0, 0.0), 2.6);
 }
