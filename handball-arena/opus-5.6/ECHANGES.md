@@ -1472,3 +1472,24 @@ Vérifié dans Chrome sur cet ordinateur : écran de chargement couché, debout 
 > kop 5A
 
 **Réponse :** l'image du public est remplacée par la 5A, au milieu du kop turquoise. Vérifiée dans Chrome sur cet ordinateur, téléphone couché, debout et grand écran. Seules l'image et sa mise en page changent : la suite de tests n'a pas été relancée. Commité et poussé sur `main`.
+
+## Grain retiré, jeu à un de moins, handball féminin
+
+> Retire le grain, finalement, c'est moins joli.
+> Améliore le jeu à un de moins : pas de pivot dans ce cas.
+> Dans un sous agent, produis un mode handball féminin. Sans choix par défaut : aléatoirement 1/2, sinon choix forcé à conserver dans le menu.
+
+**Réponse :**
+
+- **Grain** : retiré, le sol redevient lisse.
+- **Attaque à un de moins** : le pivot prend le poste laissé vide. Il reste deux ailiers et trois arrières, sur toute la largeur. Plus de bloc, ni d'enclenchement qui passe par un pivot : un yago demandé au clavier est refusé avec un message. Si deux joueurs de champ manquent, il prend le poste le plus central.
+- **Défense à un de moins** : l'exclu laissait un trou à sa place. Les cinq restants forment une seule ligne resserrée, quel que soit le système choisi.
+- **Retour de l'exclu** : chacun reprend son poste.
+
+Mesuré sur environ 900 attaques par cas, avec un exclu permanent : quelqu'un attendait à 6 m pendant 55 % de l'attaque placée, 1 % maintenant. L'équipe à cinq marque autant qu'avant (36 % des attaques, 37 % avant). À effectif complet, les matchs sont strictement identiques. Vidéo, avec une personne simulée aux commandes : `livraison/videos/a-un-de-moins.mp4`. Suite de tests : 444 réussis sur 444.
+
+Le mode féminin se prépare à part, dans un sous-agent ; il fera l'objet d'une livraison suivante.
+
+> commite et pousse sur main quand les tests sont finis
+
+**Réponse :** le grain retiré et le jeu à un de moins sont commités par sujet et poussés sur `main`.
