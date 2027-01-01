@@ -29,6 +29,8 @@ On joue seul, ou à deux sur le même écran (face à face ou dans la même équ
 
 **Au doigt** : un téléphone affiche les commandes tactiles de lui-même. Le pouce gauche déplace. À droite, TIR, PASSE et DUEL se font du même geste : appuyer, glisser vers la direction voulue, relâcher. Le détail est dans « Comment jouer », à l'accueil. Une touche du clavier ou un bouton de manette efface les boutons.
 
+**Image sur téléphone** : quatre niveaux dans les Réglages, de « Très légère » à « Élevée ». « Très légère » vise les téléphones modestes comme le Pixel 4a : résolution 3D réduite, éclairage simplifié, public moins détaillé. Le jeu la choisit de lui-même au démarrage s'il reconnaît une puce graphique modeste, ou pendant un match si l'image ralentit.
+
 **Duel au tir** : de temps en temps, sur un tir à 6 m, la vue passe dans les yeux du tireur, au ralenti. Tenir une direction, ou une diagonale pour un coin. À deux face à face, le second joueur tient la direction où le gardien plonge. Se règle à l'accueil et se travaille dans le menu Entraînement.
 
 **Bloc du pivot** : garder le ballon et avancer vers le défenseur, le pivot vient se coller à lui. Partir alors du côté du pivot : le défenseur bute dans son dos. Si un autre défenseur ferme, passer au pivot.
@@ -153,7 +155,7 @@ La simulation n'accède ni à l'écran, ni au clavier, ni au réseau : elle lit 
 | Dossier | Contenu |
 |---|---|
 | `jeu/sim/` | Simulation : règles, ballon, tactique, gestes de tir (`gestes.gd`), duels décrits appui par appui (`duels.gd`), jeu sans ballon (`appels.gd`) et duel au tir (`duel_tir.gd`). Pas fixe de 1/60 s, sans lien avec l'affichage ; une même graine redonne le même match. |
-| `jeu/vue/` | Personnages, salle, public (`public.gd`), humeur de la salle (`ambiance.gd`), sons (`son.gd`) et matériaux. |
+| `jeu/vue/` | Personnages, salle, public (`public.gd`), humeur de la salle (`ambiance.gd`), sons (`son.gd`) et matériaux. Ceux de l'image « Très légère » sont dans `leger/`, mis en place par `allege.gd`. |
 | `jeu/jeu.gd`, `affichage.gd`, `entrees.gd` | Boucle de jeu, caméras et ralentis ; score et menus ; clavier, souris et manettes. |
 | `jeu/tactile.gd`, `menu_tactile.gd` | Commandes et menus pour les doigts. |
 | `jeu/ligne/` | Match à deux appareils : échange des commandes pas par pas (`partie.gd`), codes d'invitation (`code_partie.gd`), connexion WebRTC (`liaison.gd`), fenêtre des codes (`salon.gd`), connexion dégradée pour les essais (`fil_lent.gd`, avec `?retard=30,25,2` dans l'adresse : ms, irrégularité, % de pertes). |

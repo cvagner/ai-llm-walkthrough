@@ -7,6 +7,7 @@ var public := Public.new()
 var tableaux := []
 var sol: ShaderMaterial
 var lampes: Array[DirectionalLight3D] = [] ## rampe principale, rampe croisée, appoint
+var monde: Environment
 var filets := {}          ## côté (-1 ou 1) vers les panneaux du filet
 var _choc := {-1: 0.0, 1: 0.0}
 
@@ -317,7 +318,7 @@ func _lumiere() -> void:
 		for i in 3: # et ses lampes à ombre s'ajoutent plus fort : réglées sur les couleurs de la version native
 			lampes[i].light_energy = [0.66, 0.36, 0.40][i]; lampes[i].shadow_opacity = 0.50; lampes[i].shadow_blur = 3.4
 	var we := WorldEnvironment.new()
-	we.environment = e
+	we.environment = e; monde = e
 	add_child(we)
 
 ## Le ballon creuse le filet : appelé au moment du but.

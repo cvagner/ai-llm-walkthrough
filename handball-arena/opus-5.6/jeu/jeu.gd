@@ -44,7 +44,13 @@ var prechauffe := 8        ## images pendant lesquelles tout est dessiné, pour 
 var film: Array[PackedFloat32Array] = []
 var but_a := -1            ## indice du but dans le film
 var rejeu := {}
-var qualite := 0
+enum { TRES_LEGERE, LEGERE, NORMALE, ELEVEE }
+const QUALITES := ["Très légère", "Légère", "Normale", "Élevée"]
+var qualite := LEGERE
+var allege := Allege.new() ## matériaux de l'image très légère
+var _baisse := 0           ## 0 : l'image n'a pas encore baissé d'elle-même, 1 : elle a baissé, 2 : baisse refusée dans les réglages, elle ne se répète plus
+var _descente := 0.0       ## secondes laissées au jeu pour s'arrêter avant de passer à l'image très légère
+var _tour := 0
 var _qt := 0.0
 var _qn := 0
 var _lentes := 0
@@ -78,6 +84,7 @@ func _ready() -> void:
 			Attente.annoncer(e[0], e[1])
 			await get_tree().process_frame # le navigateur a affiché l'annonce
 		e[2].call()
+		if qualite == TRES_LEGERE: allege.appliquer(salle, gens, true) # ce que l'étape vient d'ajouter, avant sa première image
 		if page: await get_tree().process_frame # les nouveaux matériaux viennent d'être dessinés, donc compilés
 	set_process(true)
 	if page: # l'écran de chargement couvre encore les images de préchauffe et la première vue du menu
@@ -93,7 +100,7 @@ func _monter_salle() -> void:
 	cam.near = 0.15; cam.far = 120.0; cam.position = Vector3(0, 9, 13); cam.fov = 100.0; cam.look_at(Vector3(0, 1, -4), Vector3.UP) # pendant le chargement, tout est dans le champ
 	salle = Salle.new()
 	add_child(salle)
-	_regler_qualite(0 if Tactile.telephone() else 1) # avant la première image : elle change les ombres, donc les matériaux à compiler
+	_regler_qualite(NORMALE if not Tactile.telephone() else TRES_LEGERE if Tactile.puce_modeste(Tactile.puce()) else LEGERE) # avant la première image : elle change les ombres, donc les matériaux à compiler
 
 func _entrer() -> void:
 	for q in s.p:
@@ -137,7 +144,7 @@ func _finir() -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true
 	var qm := PlaneMesh.new()
-	qm.size = Vector2(1, 1); mm.mesh = qm; mm.instance_count = I.JOUEURS * 2
+	qm.size = Vector2(1, 1); mm.mesh = qm; mm.instance_count = I.JOUEURS * 3 # les pieds, puis les corps, montrés par la seule image très légère
 	var om := ShaderMaterial.new()
 	om.shader = load("res://vue/contact.gdshader")
 	ombres.multimesh = mm; ombres.material_override = om; ombres.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; ombres.custom_aabb = AABB(Vector3(-25, -1, -15), Vector3(50, 3, 30))
@@ -298,7 +305,7 @@ func _mesurer(dt: float, script: float) -> void:
 	if m.img >= 1000.0:
 		if tactile.actif and m.img / m.n < 9.2: Engine.max_fps = 60 # écran à 120 images par seconde : une sur deux, régulières
 		if ui.l_mesures.visible:
-			ui.l_mesures.text = "image %.1f ms (pire %.0f) · script %.1f ms (pire %.0f) · qualité %d" % [m.img / m.n, m.pire, m.script / m.n, m.script_pire, qualite] + (" · " + ligne.bilan() if ligne != null else "")
+			ui.l_mesures.text = "image %.1f ms (pire %.0f) · script %.1f ms (pire %.0f) · image %s" % [m.img / m.n, m.pire, m.script / m.n, m.script_pire, QUALITES[qualite].to_lower()] + (" · " + ligne.bilan() if ligne != null else "")
 			print(ui.l_mesures.text)
 		mesures = {n = 0, img = 0.0, pire = 0.0, script = 0.0, script_pire = 0.0}
 
@@ -389,9 +396,10 @@ func _afficher(dt: float) -> void:
 	var o := I.BALLON
 	var bal := Vector3(lerpf(f[o], g[o], a), lerpf(f[o + 1], g[o + 1], a), lerpf(f[o + 2], g[o + 2], a))
 	var champ := cam.get_frustum()
+	_tour += 1
 	for i in I.JOUEURS:
 		_retard[i] += dt
-		if not tactile.actif or i == int(g[o + 8]) or _dans_le_cadre(g, i * I.N, champ): # sur un téléphone, seuls les joueurs du cadre sont animés
+		if (not tactile.actif or i == int(g[o + 8]) or _dans_le_cadre(g, i * I.N, champ)) and not (qualite == TRES_LEGERE and _peut_attendre(g, i)): # sur un téléphone, seuls les joueurs du cadre sont animés
 			gens[i].maj(f, g, i * I.N, a, _retard[i], bal); _retard[i] = 0.0
 		else: gens[i].placer(f, g, i * I.N, a) # sa place reste juste : la caméra peut revenir sur lui
 	var pt := int(g[o + 8])
@@ -435,7 +443,8 @@ func _afficher(dt: float) -> void:
 			var h := maxf(0.0, m.origin.y)
 			ombres.multimesh.set_instance_transform(i * 2 + c, Transform3D(m.basis, Vector3(m.origin.x, 0.007, m.origin.z)))
 			ombres.multimesh.set_instance_color(i * 2 + c, Color(0, 0, 0, 0.6 * clampf(1.0 - h / 0.30, 0.0, 1.0)))
-	salle.refleter(gens, gens.map(func(g): return g.visible), _maillots, _shorts)
+	if qualite == TRES_LEGERE: _ombrer_corps()
+	else: salle.refleter(gens, gens.map(func(g): return g.visible), _maillots, _shorts)
 	ambiance.maj(dt, s, rejeu.is_empty()); son.maj(dt, s, ambiance, rejeu.is_empty())
 	salle.maj(dt if dt > 0.0 or s.phase != Regles.Phase.MENU else get_process_delta_time(), ambiance); salle.afficher_score(s)
 	if _camera(dt, false): _rattraper(f, g, a, bal)
@@ -447,6 +456,21 @@ func _dans_le_cadre(g: PackedFloat32Array, k: int, champ: Array[Plane]) -> bool:
 	for plan in champ:
 		if plan.distance_to(ou) > 2.0: return false
 	return true
+## Image très légère : à la caméra du match, un joueur sans ballon ni geste en cours ne prend sa pose qu'une image sur deux, mais au moins trente fois par seconde.
+## Sa place, elle, reste juste. Au-delà de 4 m/s, on verrait ses pieds glisser.
+func _peut_attendre(g: PackedFloat32Array, i: int) -> bool:
+	if (i + _tour) & 1 == 0 or _retard[i] > 0.030 or i == int(g[I.BALLON + 8]) or not rejeu.is_empty() or immersif or gros_plan or vue == 1: return false
+	var k := i * I.N
+	if g[k + I.ACTION] != 0.0 or g[k + I.SIGNE] != 0.0 or g[k + I.VX] * g[k + I.VX] + g[k + I.VZ] * g[k + I.VZ] > 16.0: return false
+	for c in s.commandes: if c.joueur == i: return false
+	return true
+## Image très légère : une tache douce sous chaque corps, étirée à l'opposé de la rampe principale, remplace l'ombre projetée.
+func _ombrer_corps() -> void:
+	var loin := Vector3(-0.234, 0.0, -0.528) # déplacement de l'ombre au sol par mètre de hauteur
+	for i in I.JOUEURS:
+		var ou := gens[i].position
+		var t := Transform3D(Basis(Vector3(1.0, 0.0, -0.44) * 0.85, Vector3.UP, Vector3(0.44, 0.0, 1.0) * 1.3), Vector3(ou.x, 0.005, ou.z) + loin * (0.45 + ou.y))
+		ombres.multimesh.set_instance_transform(I.JOUEURS * 2 + i, t); ombres.multimesh.set_instance_color(I.JOUEURS * 2 + i, Color(0, 0, 0, 0.30 * clampf(1.0 - ou.y / 1.6, 0.35, 1.0) if gens[i].visible else 0.0))
 ## La vue vient de sauter : ceux qui n'étaient pas dans le cadre prennent leur pose avant d'être vus.
 func _rattraper(f: PackedFloat32Array, g: PackedFloat32Array, a: float, bal: Vector3) -> void:
 	for i in I.JOUEURS:
@@ -525,28 +549,56 @@ func cadrer(pos: Vector3, but: Vector3, fov: float) -> void:
 	cam.position = pos; cam.fov = fov
 	cam.look_at(but, Vector3.UP)
 
-# ---------- qualité : 0 légère, 1 normale, 2 élevée ; baisse d'elle-même si l'image ralentit
+# ---------- qualité : très légère, légère, normale, élevée ; baisse d'elle-même si l'image ralentit
 func _regler_qualite(n: int) -> void:
 	qualite = n
-	var v := get_viewport()
-	v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][n]
-	v.scaling_3d_scale = [0.77, 1.0, 1.0][n]
-	salle.public.alleger(n == 0)
-	salle.lampes[1].shadow_enabled = n > 0 # une seule ombre par joueur en qualité légère
-	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096][n], true)
+	var v := get_viewport(); var tres := n == TRES_LEGERE
+	v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][n]
+	v.scaling_3d_scale = [0.6, 0.77, 1.0, 1.0][n]
+	v.mesh_lod_threshold = 1.5 if tres else 1.0
+	salle.public.alleger(n <= LEGERE)
+	salle.lampes[0].shadow_enabled = not tres
+	salle.lampes[1].shadow_enabled = n > LEGERE # une seule ombre par joueur en qualité légère
+	salle.monde.glow_enabled = not tres
+	RenderingServer.directional_shadow_atlas_set_size([256, 2048, 4096, 4096][n], true)
+	allege.appliquer(salle, gens, tres)
+	if ombres.multimesh != null: ombres.multimesh.visible_instance_count = I.JOUEURS * (3 if tres else 2)
 
-## Mesure par tranches de 180 images de jeu ; deux tranches lentes de suite, hors lancement, font baisser la qualité.
+## Choix fait dans les réglages. Qui remonte l'image après une baisse automatique préfère la beauté à la cadence : le jeu ne la baisse plus.
+func choisir_qualite(n: int) -> void:
+	if _baisse == 1 and n > qualite: _baisse = 2
+	_descente = 0.0
+	_regler_qualite(n)
+
+## Mesure par tranches de 180 images de jeu, ou de 4 s sur un appareil très lent ; deux tranches lentes de suite, hors lancement, font baisser la qualité.
 func _surveiller(dt: float) -> void:
 	if pause:
 		_qt = 0.0; _qn = -120; _lentes = 0
 		return
+	if _descente != 0.0:
+		_descendre(dt); return
 	_qn += 1
 	if _qn <= 0:
 		return
 	_qt += dt
-	if _qn >= 180:
+	if _qn >= 180 or _qt >= 4.0:
 		_lentes = _lentes + 1 if _qt / _qn > 0.0195 else 0
-		if _lentes >= 2 and qualite > 0:
-			_regler_qualite(qualite - 1); _lentes = 0
-		elif _lentes >= 2 and tactile.actif: get_viewport().scaling_3d_scale = 0.6; _lentes = 0 # dernier recours
 		_qt = 0.0; _qn = 0
+		if _lentes >= 2 and _baisse < 2:
+			_lentes = 0
+			if qualite > (TRES_LEGERE if tactile.actif else LEGERE): # sur ordinateur, aucun réglage ne permettrait de revenir de l'image très légère
+				_baisse = 1
+				if qualite == LEGERE: _descente = 12.0
+				else: _regler_qualite(qualite - 1)
+			elif tactile.actif: get_viewport().scaling_3d_scale = 0.5 # dernier recours
+
+## Préparer les matériaux de l'image très légère fige l'écran une seconde ou deux : attendre un arrêt de jeu, et prévenir trois images avant.
+func _descendre(dt: float) -> void:
+	if _descente > 0.0:
+		_descente -= dt
+		if _descente > 0.0 and s.phase == Regles.Phase.JEU: return
+		_descente = -3.0
+		ui.annoncer((ui.l_info.text + "\n" if ui.info_t > 0.0 else "") + "Le jeu ralentit : image « Très légère »")
+		return
+	_descente += 1.0
+	if _descente == 0.0: _regler_qualite(TRES_LEGERE); _qn = -120; _qt = 0.0

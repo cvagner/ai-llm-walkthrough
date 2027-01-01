@@ -26,6 +26,16 @@ func _ready() -> void:
 static func telephone() -> bool:
 	return ["web_android", "web_ios", "android", "ios"].any(func(f): return OS.has_feature(f))
 
+## Nom de la puce graphique. Un navigateur ne donne le vrai qu'à qui le demande par cette extension.
+static func puce() -> String:
+	if not OS.has_feature("web"): return RenderingServer.get_video_adapter_name()
+	return str(JavaScriptBridge.eval("(function(){try{var g=document.getElementById('canvas').getContext('webgl2'),e=g.getExtension('WEBGL_debug_renderer_info');return String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER))}catch(e){return ''}})()", true))
+## Puces d'entrée et de milieu de gamme, comme l'Adreno 618 du Pixel 4a. Un nom inconnu ou caché ne compte pas : le jeu mesurera.
+static func puce_modeste(nom: String) -> bool:
+	var r := RegEx.create_from_string("Adreno[^0-9]*(\\d{3})\\b").search(nom)
+	if r != null: return int(r.get_string(1)) < 630
+	return RegEx.create_from_string("Mali-(T\\d|4\\d\\d|G31|G51|G52|G57)|PowerVR (Rogue|SGX)").search(nom) != null
+
 func centre(b: String) -> Vector2:
 	return size - Vector2(BOUTONS[b][0], BOUTONS[b][1])
 func centre_pause() -> Vector2:

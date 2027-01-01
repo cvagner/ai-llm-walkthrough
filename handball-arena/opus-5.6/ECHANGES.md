@@ -1010,7 +1010,24 @@ Vidéo : `livraison/videos/en-ligne-deux-ecrans.mp4` (20 s), les deux écrans c�
 
 > (ou alléger le public dans ce mode si les personnages demandent trop de calculs)
 
-**Réponse : en cours**, dans une copie de travail séparée.
+**Réponse : quatrième niveau d'image ajouté, à essayer sur un vrai Pixel 4a.** Dans un téléphone simulé (Chrome, Radeon 780M), par rapport à « Légère » :
+
+| | Légère | Très légère |
+|---|---|---|
+| Carte graphique, par image | 7,4 ms | 2,9 ms |
+| Processeur, par image | 9,0 ms | 6,2 ms |
+| Processeur ralenti 4 fois, par image | 24,3 ms | 18,0 ms |
+| Cadence d'un match, processeur ralenti 4 fois | 35 images/s | 43 images/s |
+| Objets dessinés par image, pendant un match | environ 720 | environ 180 |
+
+- **Public** : il pesait le plus sur la carte graphique, donc c'est surtout lui qui est allégé. Autant de spectateurs que dans « Légère », moins détaillés.
+- **Joueurs** : mêmes modèles, éclairage simplifié. Ceux qui n'ont ni ballon ni geste en cours changent de pose une image sur deux.
+- **Image** : 3D à 60 % de la résolution, score et boutons nets. Une tache douce remplace l'ombre projetée.
+- **Choix automatique** : au démarrage si la puce graphique est modeste (Adreno 618 du Pixel 4a, par exemple). Sinon pendant un arrêt de jeu, si l'image ralentit. Remonter l'image à la main arrête cette baisse.
+- **Autres niveaux** : rendu inchangé.
+- **Pas vérifié** : la fluidité sur un vrai Pixel 4a, et le nom que son navigateur donne à la puce. En plein match, le premier passage fige l'image 2 à 4 s.
+
+Suite de tests : 295 réussis sur 295, dont 14 nouveaux.
 
 > 1B 2A
 

@@ -27,7 +27,7 @@ func _ready() -> void:
 func _neuve(o: Dictionary) -> void:
 	if jeu != null: jeu.queue_free(); await get_tree().process_frame
 	jeu = load("res://jeu.tscn").instantiate()
-	add_child(jeu); jeu.set_process(false); jeu.ui.visible = false; jeu.prechauffe = 0; jeu._regler_qualite(2)
+	add_child(jeu); jeu.set_process(false); jeu.ui.visible = false; jeu.prechauffe = 0; jeu._regler_qualite(jeu.ELEVEE)
 	var d := int(o.get("v", 0)); jeu.s.def_sys = [d, d]; jeu.jouer(true, 300.0, int(o.get("graine", 7)))
 func _prendre(o: Dictionary) -> void:
 	# éclaireur : même match, joué d'abord à part pour trouver l'instant
