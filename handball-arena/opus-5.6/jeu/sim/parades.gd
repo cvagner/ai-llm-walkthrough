@@ -155,8 +155,8 @@ static func reprendre(s: Regles, k: Joueur) -> void:
 	var appel := leve if pris else 0.08; var saut: float = Regles.REGLAGE.detente
 	for i in range(1, 100):
 		vy -= Regles.G * Regles.DT; x += vx * Regles.DT; y += vy * Regles.DT; z += vz * Regles.DT
-		if y < Regles.BR:
-			y = Regles.BR; vy = -vy * 0.72
+		if y < s.br:
+			y = s.br; vy = -vy * 0.72
 			if eff:
 				eff = false
 				var l := maxf(0.01, Regles.d2(b.cx - x, b.cz - z)); var v := maxf(5.5, Regles.d2(vx, vz) * 0.95)

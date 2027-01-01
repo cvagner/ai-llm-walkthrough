@@ -164,7 +164,7 @@ func _draw() -> void:
 		var m := centre(b); var r: float = BOUTONS[b][2]
 		_rond(m, r, Color(Affichage.TURQ, 0.62) if d != null else Color(0.06, 0.09, 0.15, 0.42), Affichage.CLAIR if d != null or b == "tir" else Color(1, 1, 1, 0.75), 3.0 if b == "tir" else 2.0)
 		if b == "tir" and c.arme: draw_arc(m, r + 8.0, -PI * 0.5, -PI * 0.5 + TAU * c.charge, 48, JAUNE, 6.0, true) # force
-		var t: String = NOMS[b][int(defense)]
+		var t: String = Accord.feminin(NOMS[b][int(defense)]) if jeu.s.feminin else NOMS[b][int(defense)]
 		var taille := 30 if b == "tir" and not defense else 23
 		var l := _gras.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x
 		var haut := -r - 14.0 if d != null else taille * 0.35 # sous le doigt, le nom passe au-dessus du bouton

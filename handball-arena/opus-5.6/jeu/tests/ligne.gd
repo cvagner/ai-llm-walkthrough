@@ -32,7 +32,7 @@ class Machine extends RefCounted:
 	var arret := false
 	var limite := 1 << 40    ## pas où elle s'arrête, pour comparer les deux machines au même endroit
 	func neuve() -> Simulation:
-		var s := Simulation.new(); var a := Commande.new(); var b := Commande.new()
+		var s := Simulation.new(); s.feminin = p.reglages.get("feminin", false); var a := Commande.new(); var b := Commande.new()
 		b.team = 0 if p.reglages.ensemble else 1
 		s.commandes.assign([a, b]); s.def_sys = [0, p.reglages.defense]; s.debuter(p.graine(), p.reglages.duree); s.preparer_duels(p.reglages.duels, p.graine())
 		return s
@@ -186,7 +186,7 @@ func _init() -> void:
 	var quoi := OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() > 0 else ""
 	if quoi in ["", "codes"]: codes(); incidents(); silences()
 	if quoi in ["", "bonne"]: _match("fibre et Wi-Fi", R, 15.0, 10.0, 0.005, [16.7, 16.7], 150.0, 1.0)
-	if quoi in ["", "mobile"]: _match("téléphone en 4G", R, 45.0, 30.0, 0.02, [16.7, 33.4], 150.0, 2.0)
+	if quoi in ["", "mobile"]: _match("téléphone en 4G, au féminin", R.merged({feminin = true}), 45.0, 30.0, 0.02, [16.7, 33.4], 150.0, 2.0)
 	if quoi in ["", "mauvaise"]: _match("mauvaise connexion", R, 90.0, 60.0, 0.08, [16.7, 25.0], 150.0, 5.0)
 	if quoi in ["", "ensemble"]: _match("même équipe", R.merged({ensemble = true, graine = 5}, true), 30.0, 15.0, 0.01, [16.7, 16.7], 150.0, 1.0)
 	quit(1 if ko else 0)

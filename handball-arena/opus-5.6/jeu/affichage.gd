@@ -8,7 +8,7 @@ const NUIT := Color("042368")
 const FOND := Color("0f1826")
 const GRIS := Color("9299a5")
 
-const CREDITS := "Personnages : Microsoft Rocketbox (MIT). Déplacements : The 100STYLE Dataset, Ian Mason et al., adaptés (CC BY 4.0). Public : enregistrements de Beeld en Geluid, extraits et filtrés (CC BY-SA 3.0), et d'Amada44 (CC0). Sifflet : SpliceSound (CC0). Moteur : Godot (MIT)."
+const CREDITS := "Personnages : Microsoft Rocketbox (MIT). Déplacements : The 100STYLE Dataset, Ian Mason et al., adaptés (CC BY 4.0). Public : enregistrements de Beeld en Geluid, extraits et filtrés (CC BY-SA 3.0), et d'Amada44 (CC0). Sifflet : SpliceSound (CC0). Annonces : voix de synthèse Piper, d'après les corpus UPMC Pierre et Jessica (CC BY-SA 4.0). Moteur : Godot (MIT)."
 
 var jeu: Node3D
 var page := "accueil"      ## dernier menu ouvert
@@ -47,9 +47,12 @@ func _boite(c: Color, rayon := 6, marge := Vector2(14, 6)) -> StyleBoxFlat:
 	b.content_margin_left = marge.x; b.content_margin_right = marge.x; b.content_margin_top = marge.y; b.content_margin_bottom = marge.y
 	return b
 
+## Texte tel qu'il s'affiche : au féminin quand les équipes le sont.
+func dit(t: String) -> String:
+	return Accord.feminin(t) if jeu.s.feminin else t
 func _texte(t: String, taille: int, f: Font = null, c := Color.WHITE) -> Label:
 	var l := Label.new()
-	l.text = t; l.add_theme_font_size_override("font_size", taille); l.add_theme_font_override("font", f if f else demi); l.add_theme_color_override("font_color", c)
+	l.text = dit(t); l.add_theme_font_size_override("font_size", taille); l.add_theme_font_override("font", f if f else demi); l.add_theme_color_override("font_color", c)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return l
 
@@ -164,12 +167,12 @@ func _bord(teinte: Color) -> Dictionary:
 	return d
 
 func annoncer(t: String) -> void:
-	l_info.text = t; info_t = 4.0
+	l_info.text = dit(t); info_t = 4.0
 
 ## Un demi-centre annonce un enclenchement : son nom dans une bulle, et la consigne en bas pour l'équipe de la personne (pour les deux en exhibition).
 func _crier(s: Simulation) -> void:
 	if s.cri.is_empty() or not s.cri.has("j"): return
-	_ecrire(l_bulle, s.cri.n + " !"); bulle_t = 1.9; bulle.reset_size()
+	_ecrire(l_bulle, dit(s.cri.n) + " !"); bulle_t = 1.9; bulle.reset_size()
 	var teinte := Color("59d6ff") if s.cri.team == 0 else Color("ff5a63")
 	(bulle.get_theme_stylebox("panel") as StyleBoxFlat).border_color = teinte; pointe.color = teinte
 	var miens: bool = s.auto or (jeu.cmd.team == s.cri.team if jeu.ligne != null else s.commandes.any(func(c: Commande) -> bool: return c.team == s.cri.team))
@@ -203,7 +206,7 @@ func maj(dt: float) -> void:
 	_ecrire(l_temps, "%02d:%02d" % [sec / 60, sec % 60])
 	_ecrire(l_mt, "ENTRAÎNEMENT" if not s.entr.is_empty() else "2e MI-TEMPS" if s.half else "1re MI-TEMPS")
 	if s.msg_t > 0.0:
-		_ecrire(l_msg, s.msg)
+		_ecrire(l_msg, dit(s.msg))
 		l_msg.add_theme_font_size_override("font_size", 58 if s.msg.begins_with("BUT") else 30)
 	var k := 1.0 - exp(-dt * 12.0)
 	p_msg.modulate.a += ((1.0 if s.msg_t > 0.0 and jeu.rejeu.is_empty() else 0.0) - p_msg.modulate.a) * k
@@ -219,7 +222,7 @@ func maj(dt: float) -> void:
 	for i in 14:
 		if s.p[i].exclu in [1, 2]:
 			ex.append("%s n° %d exclu, %s" % [s.nom_equipe(s.p[i].team), s.p[i].num, "retour après la prochaine attaque" if s.p[i].exclu == 1 else "retour à la fin de cette attaque"])
-	_ecrire(l_excl, "   ".join(ex))
+	_ecrire(l_excl, dit("   ".join(ex)))
 	var h := s.porteur()
 	var deux: bool = s.commandes.size() > 1 and jeu.ligne == null
 	for k2 in 2:
@@ -245,7 +248,7 @@ func fermer_menu() -> void:
 
 func _bouton(t: String, f: Callable, fort := false, choisi := false) -> Button:
 	var b := Button.new()
-	b.text = t; b.add_theme_font_override("font", demi); b.add_theme_font_size_override("font_size", 25 if fort else 19)
+	b.text = dit(t); b.add_theme_font_override("font", demi); b.add_theme_font_size_override("font_size", 25 if fort else 19)
 	var n := _boite(TURQ if fort else NUIT if choisi else BLEU, 4, Vector2(26, 10) if fort else Vector2(15, 6))
 	n.set_border_width_all(2); n.border_color = TURQ if fort or choisi else BLEU
 	var s := n.duplicate() as StyleBoxFlat
@@ -258,7 +261,7 @@ func _bouton(t: String, f: Callable, fort := false, choisi := false) -> Button:
 
 func _rang(v: VBoxContainer, titre: String, boutons: Array) -> void:
 	if titre != "":
-		v.add_child(_texte(titre.to_upper(), 17, gras, CLAIR))
+		v.add_child(_texte(dit(titre).to_upper(), 17, gras, CLAIR))
 	var f := HFlowContainer.new()
 	f.add_theme_constant_override("h_separation", 8); f.add_theme_constant_override("v_separation", 8)
 	for b in boutons:
@@ -273,15 +276,18 @@ func _sons(type: String) -> Array:
 
 ## Son et courses au sol, côte à côte : deux rangées de plus ne tiendraient pas dans l'écran.
 func _son_et_courses(v: VBoxContainer, type: String) -> void:
-	var sons := _sons(type); var courses := []
+	var courses := []
 	for oui in [true, false]: courses.append(_bouton("Avec" if oui else "Sans", func(): jeu.traces.actif = oui; menu(type), false, jeu.traces.actif == oui))
+	_cote_a_cote(v, ["Son", _sons(type)], ["Courses au sol — celles d'un enclenchement, en jaune, quand il est annoncé", courses])
+func _cote_a_cote(v: VBoxContainer, a: Array, b: Array) -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 30)
-	for x in [["Son", sons], ["Courses au sol — celles d'un enclenchement, en jaune, quand il est annoncé", courses]]:
+	for x in [a, b]:
 		var c := VBoxContainer.new()
 		c.add_theme_constant_override("separation", 9); c.custom_minimum_size.x = 220
 		_rang(c, x[0], x[1]); h.add_child(c)
-	sons[-1].focus_neighbor_right = sons[-1].get_path_to(courses[0]); courses[0].focus_neighbor_left = courses[0].get_path_to(sons[-1]) # sinon les flèches montent à une autre rangée
+	var g: Button = a[1][-1]; var d: Button = b[1][0]
+	g.focus_neighbor_right = g.get_path_to(d); d.focus_neighbor_left = d.get_path_to(g) # sinon les flèches montent à une autre rangée
 	v.add_child(h)
 
 func menu(type: String) -> void:
@@ -325,7 +331,9 @@ func menu(type: String) -> void:
 		var defs := []
 		for i in 3:
 			defs.append(_bouton(Terrain.NOMS_DEF[i], func(): s.def_sys[1] = i; menu("accueil"), false, s.def_sys[1] == i))
-		_rang(v, "Défense adverse", defs)
+		var modes := []
+		for i in 3: modes.append(_bouton(jeu.MODES[i], func(): jeu.choisir_mode(i); menu("accueil"), false, jeu.mode == i))
+		_cote_a_cote(v, ["Défense adverse", defs], ["Équipes — au hasard : tirées au sort à chaque match", modes])
 		_son_et_courses(v, type)
 	elif type == "ligne":
 		premier = _bouton("Face à face", func(): creer_ligne(false), true)
@@ -385,7 +393,9 @@ const AIDE_LIGNE := "À deux, chacun sur son appareil. Vous envoyez un lien par 
 func creer_ligne(ensemble: bool) -> void:
 	jeu.salon.creer(ensemble, duree, jeu.duels, jeu.s.def_sys[1])
 func reglages_ligne() -> String:
-	return "2 × %d min, duels au tir : %s" % [roundi(duree / 60.0), "avec" if jeu.duels else "sans"]
+	return "2 × %d min, %s, duels au tir : %s" % [roundi(duree / 60.0), equipes(), "avec" if jeu.duels else "sans"]
+func equipes() -> String:
+	return ["équipes au hasard", "équipes masculines", "équipes féminines"][jeu.mode]
 func titre_perdue() -> String:
 	if jeu.ligne == null: return ""
 	return "L'AUTRE JOUEUR EST PARTI" if jeu.ligne.parti else "LES DEUX JEUX NE CONCORDENT PLUS" if jeu.ligne.ecart >= 0 else "L'AUTRE JOUEUR NE RÉPOND PLUS" if jeu.ligne.fil.ouverte() else "CONNEXION PERDUE"

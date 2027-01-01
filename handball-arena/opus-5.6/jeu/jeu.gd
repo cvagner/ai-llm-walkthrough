@@ -51,6 +51,10 @@ enum { TRES_LEGERE, LEGERE, NORMALE, ELEVEE }
 const QUALITES := ["Très légère", "Légère", "Normale", "Élevée"]
 var qualite := LEGERE
 static var reglages := "user://reglages.cfg" ## choix gardés d'un lancement à l'autre ; dans un navigateur, sur l'appareil
+enum { AU_HASARD, MASCULIN, FEMININ }
+const MODES := ["Au hasard", "Masculin", "Féminin"]
+var mode := AU_HASARD      ## réglage : au hasard, hommes ou femmes sont tirés au sort à chaque match
+var _tirage := -1          ## tirage fait dès le chargement, pour le premier match ; -1 : aucun
 var allege := Allege.new() ## matériaux de l'image très légère
 var _baisse := 0           ## 0 : l'image n'a pas encore baissé d'elle-même, 1 : elle a baissé, 2 : baisse refusée dans les réglages, elle ne se répète plus
 var _descente := 0.0       ## secondes laissées au jeu pour s'arrêter avant de passer à l'image très légère
@@ -78,7 +82,7 @@ var _shorts := PackedColorArray()
 ## [ce que lit la personne qui attend, part du temps de démarrage, travail]. Parts mesurées dans Chrome, sur ordinateur et téléphone simulé.
 func _etapes() -> Array:
 	return [["Montage de la salle", 0.21, _monter_salle], ["Arrivée du public", 0.18, func() -> void: salle.garnir()], ["Installation des bancs", 0.24, func() -> void: salle.abords()],
-		["Entrée des joueurs et des arbitres", 0.15, _entrer], ["Sons, ballon et menus", 0.22, _finir]]
+		["Entrée des équipes et des arbitres", 0.15, _entrer], ["Sons, ballon et menus", 0.22, _finir]]
 
 func _ready() -> void:
 	var page := Attente.suivie()
@@ -99,10 +103,12 @@ func _monter_salle() -> void:
 	Entrees.declarer()
 	cmd.aide = true; cmd2.aide = true
 	s.commandes = [cmd]
+	if get_tree().current_scene == self: # le jeu lui-même, et non un script de contrôle : ceux du premier match entrent tout de suite
+		mode = mode_de_depart(); s.feminin = tirer(); _tirage = int(s.feminin)
 	s.creer_joueurs(); s.placer_equipes()
 	add_child(cam)
 	cam.near = 0.15; cam.far = 120.0; cam.position = Vector3(0, 9, 13); cam.fov = 100.0; cam.look_at(Vector3(0, 1, -4), Vector3.UP) # pendant le chargement, tout est dans le champ
-	salle = Salle.new()
+	salle = Salle.new(); salle.feminin = s.feminin
 	add_child(salle)
 	_regler_qualite(qualite_de_depart(Tactile.telephone())) # avant la première image : elle change les ombres, donc les matériaux à compiler
 
@@ -118,7 +124,7 @@ func _entrer() -> void:
 func _finir() -> void:
 	ballon = MeshInstance3D.new()
 	var sm := SphereMesh.new()
-	sm.radius = Regles.BR; sm.height = Regles.BR * 2.0; sm.radial_segments = 32; sm.rings = 16
+	sm.radius = s.br; sm.height = s.br * 2.0; sm.radial_segments = 32; sm.rings = 16
 	var bm := ShaderMaterial.new()
 	bm.shader = load("res://vue/ballon.gdshader")
 	ballon.mesh = sm; ballon.material_override = bm
@@ -154,7 +160,7 @@ func _finir() -> void:
 	ombres.multimesh = mm; ombres.material_override = om; ombres.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; ombres.custom_aabb = AABB(Vector3(-25, -1, -15), Vector3(50, 3, 30))
 	add_child(ombres)
 	add_child(traces); traces.brancher(self)
-	add_child(son)
+	son.femmes = s.feminin; add_child(son)
 	ui = Affichage.new()
 	add_child(ui)
 	ui.brancher(self); real.brancher(self)
@@ -168,13 +174,37 @@ func _finir() -> void:
 	Input.joy_connection_changed.connect(_manette_changee)
 
 # ---------- lancement, appelé par les menus et les scripts de contrôle
-func jouer(auto: bool, duree: float, graine := -1) -> void:
+## Une graine imposée rejoue un match connu : il est masculin, sauf demande contraire.
+func jouer(auto: bool, duree: float, graine := -1, femmes := false) -> void:
+	equiper(tirer() if graine < 0 else femmes)
 	s.auto = auto; _asseoir(auto)
 	if auto: # exhibition : même défense des deux côtés
 		s.def_sys = [s.def_sys[1], s.def_sys[1]]
 	var g := graine if graine >= 0 else int(Time.get_ticks_usec()) & 0xffffff
 	s.debuter(g, duree); s.preparer_duels(duels and not auto, g)
 	_lancer(0); real.lancer(graine)
+## Hommes ou femmes au prochain match. Le tirage a son propre hasard : celui de la simulation n'y perd rien.
+func tirer() -> bool:
+	var f := mode == FEMININ or mode == AU_HASARD and (_tirage == 1 if _tirage >= 0 else randf() < 0.5)
+	_tirage = -1
+	return f
+## Simulation, personnages, remplaçants et ballon changent ensemble ; rien n'est refait si les bonnes équipes sont déjà là.
+func equiper(femmes: bool) -> void:
+	if s.feminin != femmes or s.p.is_empty(): s.feminin = femmes; s.creer_joueurs(); s.placer_equipes()
+	if gens[0].femme == femmes: return
+	for g in gens: g.free()
+	gens.clear(); _maillots.clear(); _shorts.clear(); _entrer(); _retard.fill(0.0)
+	salle.feminin = femmes; salle.public.remplacants(-8.4, 0, Salle.ENCRES, femmes); salle.public.remplacants(8.4, 1, Salle.ENCRES, femmes)
+	son.annonceurs(femmes)
+	ballon.mesh.radius = s.br; ballon.mesh.height = s.br * 2.0
+	if qualite == TRES_LEGERE: allege.appliquer(salle, gens, true)
+func mode_de_depart() -> int:
+	var f := ConfigFile.new(); f.load(reglages)
+	return maxi(AU_HASARD, MODES.find(str(f.get_value("match", "equipes", MODES[AU_HASARD]))))
+func choisir_mode(n: int) -> void:
+	mode = n; _tirage = -1
+	if n != AU_HASARD and s.phase == Regles.Phase.MENU: equiper(n == FEMININ) # on les voit arriver derrière le menu
+	var f := ConfigFile.new(); f.load(reglages); f.set_value("match", "equipes", MODES[n]); f.save(reglages)
 ## Répartit les appareils et les équipes entre les personnes.
 func _asseoir(seul: bool) -> void:
 	var deux := a_deux != SEUL and not seul
@@ -201,6 +231,7 @@ func commencer_ligne(p: PartieEnLigne) -> void:
 	var aide := cmd.aide
 	ligne = p; a_deux = SEUL; _fige = 0.0
 	s = Simulation.new(); cmd = Commande.new(); cmd2 = Commande.new()
+	equiper(p.reglages.get("feminin", false))
 	s.commandes.assign([cmd, cmd2] if p.moi == 0 else [cmd2, cmd])
 	s.commandes[1].team = 0 if p.reglages.ensemble else 1
 	s.def_sys = [0, p.reglages.defense]
@@ -238,6 +269,7 @@ func quitter() -> void:
 
 func entrainer(kind: String, a: int, vi := 0) -> void:
 	_asseoir(true)
+	if mode != AU_HASARD: equiper(mode == FEMININ) # sinon, ceux qui sont là
 	s.preparer_duels(false, 0); s.entrainer(kind, a, vi)
 	_lancer(2 if kind in ["combo", "appel", "feinte"] else 1)
 func _lancer(v: int) -> void:

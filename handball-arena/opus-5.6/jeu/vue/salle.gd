@@ -4,6 +4,7 @@ class_name Salle extends Node3D
 const POLICE := "BarlowCondensed-SemiBold"
 const ENCRES := [Color("0a2a6e"), Color("f4c542"), Color("20242c"), Color("15181d")]
 var public := Public.new()
+var feminin := false ## qui est assis sur les bancs
 var tableaux := []
 var sol: ShaderMaterial
 var lampes: Array[DirectionalLight3D] = [] ## rampe principale, rampe croisée, appoint
@@ -258,7 +259,7 @@ func abords() -> void:
 			_boite(Vector3(0.07, 0.22, 0.07), Vector3(s * 8.4 - 3.2 + k * 0.86, 0.11, -11.52 - 0.05 * (k % 3)), eau)
 		for z in [-11.76, -11.90, -12.04]: _boite(Vector3(2.5, 0.045, 0.11), Vector3(s * 13.72, 0.445, z), assise, true) # pour les exclus
 		for k in 2: _boite(Vector3(0.06, 0.42, 0.38), Vector3(s * (12.72 + 2.0 * k), 0.21, -11.9), noir)
-		public.banc(s * 8.4, 0 if s < 0 else 1, ENCRES)
+		public.banc(s * 8.4, 0 if s < 0 else 1, ENCRES, feminin)
 	# rampes d'éclairage et charpente
 	var lampe := _mat(Color(1.0, 0.98, 0.94), 0.5, 5.0)
 	for z in [-9.5, 9.5]:

@@ -131,7 +131,7 @@ func _bancs(dos: String) -> void:
 	var sc: Node = load("res://corps/Sports_Male_02.fbx").instantiate(); root.add_child(sc)
 	var sk: Skeleton3D = sc.find_children("*", "Skeleton3D", true, false)[0]; var tetes := []
 	for f in DirAccess.get_files_at(dos):
-		if f.begins_with("tete_") and f.ends_with("_peau.res"): tetes.append(f.trim_prefix("tete_").trim_suffix("_peau.res"))
+		if f.begins_with("tete_m") and f.ends_with("_peau.res"): tetes.append(f.trim_prefix("tete_").trim_suffix("_peau.res"))
 	for v in 3: # chaque tête garde une seule façon d'être assise
 		var noms := ["corps"]
 		for k in tetes.size():

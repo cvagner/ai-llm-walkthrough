@@ -24,7 +24,7 @@ static func _ligne(sdp: String, cle: String) -> String:
 static func coder(invitation: bool, sdp: String, candidats: Array, r: Dictionary) -> String:
 	var o := PackedByteArray([FORMAT << 4 | (1 if invitation else 0), 0, 0, 0, 0, 0, 0])
 	o.encode_u16(1, version()); o.encode_u16(3, int(r.graine) & 0xffff); o[5] = int(r.graine) >> 16 & 0xff
-	o[6] = int(r.ensemble) | int(r.duels) << 1 | maxi(0, DUREES.find(r.duree)) << 2 | int(r.defense) << 4
+	o[6] = int(r.ensemble) | int(r.duels) << 1 | maxi(0, DUREES.find(r.duree)) << 2 | int(r.defense) << 4 | int(r.get("feminin", false)) << 6
 	for cle in ["a=ice-ufrag:", "a=ice-pwd:"]:
 		var t := _ligne(sdp, cle).to_ascii_buffer()
 		if t.is_empty() or t.size() > 64: return ""
@@ -82,7 +82,7 @@ static func _decoder(o: PackedByteArray) -> Dictionary:
 	var n := o.size() - 2
 	if hash(o.slice(0, n)) & 0xffff != o.decode_u16(n): return {erreur = "Ce code est incomplet : copiez-le en entier."}
 	if o.decode_u16(1) != version(): return {erreur = "Les deux jeux n'ont pas la même version : rechargez la page des deux côtés, puis recréez une partie."}
-	var r := {invitation = o[0] & 1 == 1, graine = o.decode_u16(3) | o[5] << 16, ensemble = o[6] & 1 == 1, duels = o[6] & 2 == 2, duree = DUREES[o[6] >> 2 & 3], defense = mini(o[6] >> 4 & 3, 2)}
+	var r := {invitation = o[0] & 1 == 1, graine = o.decode_u16(3) | o[5] << 16, ensemble = o[6] & 1 == 1, duels = o[6] & 2 == 2, duree = DUREES[o[6] >> 2 & 3], defense = mini(o[6] >> 4 & 3, 2), feminin = o[6] & 64 == 64}
 	var i := 7
 	var textes := []
 	for t in 2: # lettres, chiffres, + et / : rien d'autre n'est permis, donc rien ne peut s'ajouter à la description

@@ -5,7 +5,6 @@ class_name Regles extends RefCounted
 
 const DT := 1.0 / 60.0
 const G := 9.81
-const BR := Terrain.BALLON_R
 const DL := Terrain.DEMI_L
 const LIMITE_ZONE := Terrain.R6 + 0.05 ## aplomb du corps : au-delà, il est dans la surface même les pieds joints
 ## Un pied qui touche la ligne est dans la surface (règle 6.1). Avancée des pieds devant l'aplomb du corps, mesurée sur
@@ -118,6 +117,16 @@ class Reprise:
 	var de := Vector3.ZERO
 
 var p: Array[Joueur] = []
+## Match féminin : à choisir avant creer_joueurs. Ballon de taille 2, tailles des joueuses de l'EHF EURO 2024 (du 15e au 85e centile à chaque poste),
+## tirs à 88 % (meilleurs tirs des deux EURO 2024 : 114,26 et 129,5 km/h), courses à 94 % et sauts à 96 %, ces deux valeurs estimées (meilleurs sprints : 30,24 et 31,6 km/h).
+var feminin := false:
+	set(v):
+		if v == feminin: return
+		feminin = v; p.clear()
+		br = Terrain.BALLON_R_F if v else Terrain.BALLON_R; force_tir = 0.88 if v else 1.0; force_saut = 0.96 if v else 1.0
+var br := Terrain.BALLON_R ## rayon du ballon
+var force_tir := 1.0
+var force_saut := 1.0
 var b := Ballon.new()
 var tm: Array[Equipe] = [Equipe.new(), Equipe.new()]
 var rs := Reprise.new()
@@ -200,14 +209,19 @@ func creer_joueurs() -> void:
 	var hmin := [1.90, 1.70, 1.87, 1.85, 1.87, 1.70, 1.88]
 	var hmax := [1.97, 1.85, 1.95, 1.92, 1.95, 1.85, 1.95]
 	var bd := [1.06, 0.9, 1.04, 1.0, 1.04, 0.9, 1.26]
+	if feminin:
+		hmin = [1.73, 1.65, 1.73, 1.69, 1.72, 1.65, 1.74]; hmax = [1.84, 1.74, 1.84, 1.78, 1.83, 1.74, 1.82]; bd = [1.0, 0.9, 0.98, 0.95, 0.98, 0.9, 1.14]
 	for te in 2:
 		for r in 7:
 			var id: int = te * 7 + r
 			p.append(Joueur.new(id, te, r, nums[te][r], r == Terrain.ARD or r == Terrain.ALD, lerpf(hmin[r], hmax[r], hash1(id * 2.7 + 3.0)) / 1.88, bd[r] * (0.97 + 0.06 * hash1(id * 1.9))))
 	for i in 2:
-		var a := Joueur.new(14 + i, -1, 1, 0, false, 0.97, 1.0)
+		var a := Joueur.new(14 + i, -1, 1, 0, false, 0.91 if feminin else 0.97, 1.0)
 		a.vmax = 5.5; a.acc = 15.0
 		p.append(a)
+	for q in p if feminin else []:
+		q.femme = true
+		if not q.arbitre: q.vmax *= 0.94; q.acc *= 0.94
 
 func placer_equipes() -> void:
 	for i in 14:
@@ -254,7 +268,7 @@ func debuter(graine: int, duree_mt := 300.0) -> void:
 	reprise("eng", 0, 0.0, 0.0)
 
 func poser_au_centre() -> void:
-	b.etat = B_LIBRE; b.porteur = -1; b.x = 0.0; b.y = BR; b.z = 0.0; b.vx = 0.0; b.vy = 0.0; b.vz = 0.0; b.w = Vector3.ZERO
+	b.etat = B_LIBRE; b.porteur = -1; b.x = 0.0; b.y = br; b.z = 0.0; b.vx = 0.0; b.vy = 0.0; b.vz = 0.0; b.w = Vector3.ZERO
 
 # ---------- possession
 func donner(q: Joueur) -> void:
@@ -759,7 +773,7 @@ func lancer_tir(q: Joueur, type: int, ay: float, az: float, force: float) -> voi
 	q.arme0 = (q.mg_l if q.lefty else q.md_l).y > 1.45
 	q.aim = Vector3(d * (DL + 0.25), ay, az); q.face = atan2(az - q.z, q.aim.x - q.x); q.face_on = true
 	if g.jump > 0.0 and q.y <= 0.02:
-		q.vy = g.jump; q.y = 0.021
+		q.vy = g.jump * force_saut; q.y = 0.021
 		var sp := q.vitesse()
 		if type == Gestes.AILIER or (type == Gestes.ROUCOULETTE and absf(q.z) > 5.0):
 			var ex := d * (DL - 4.2) - q.x
@@ -868,7 +882,7 @@ func _ballon_duel(q: Joueur, h: Vector3) -> bool:
 		b.lache = Vector3(b.x, b.y, b.z)
 		var ca := cos(q.du_cap)
 		var sa := sin(q.du_cap)
-		b.sol = Vector3(q.du_x + ca * l[3] - sa * q.du_m * l[4], BR, q.du_z + sa * l[3] + ca * q.du_m * l[4])
+		b.sol = Vector3(q.du_x + ca * l[3] - sa * q.du_m * l[4], br, q.du_z + sa * l[3] + ca * q.du_m * l[4])
 	var c: Vector3
 	if q.at < l[1]:
 		b.trajet = (q.at - l[0]) / (l[1] - l[0]); b.sens = 1
@@ -915,9 +929,9 @@ func _lacher_tir(q: Joueur) -> void:
 	elif q.shot == Gestes.ROUCOULETTE: # contourne le gardien, rebondit au-delà du second poteau, l'effet le ramène dans le but
 		var ss := 1.0 if q.z >= 0.0 else -1.0
 		b.effet = true; b.cx = q.aim.x; b.cz = clampf(gb.z - ss * 0.75, -1.2, 1.2)
-		dx = gb.x + d * 0.1 - b.x; dz = gb.z - ss * 1.45 - b.z; dd = d2(dx, dz); tv = maxf(0.42, dd / 11.0); ay = BR
+		dx = gb.x + d * 0.1 - b.x; dz = gb.z - ss * 1.45 - b.z; dd = d2(dx, dz); tv = maxf(0.42, dd / 11.0); ay = br
 	else:
-		tv = dd / (g.v * lerpf(0.8, 1.04, clampf(q.power, 0.0, 1.0)))
+		tv = dd / (g.v * force_tir * lerpf(0.8, 1.04, clampf(q.power, 0.0, 1.0)))
 	b.vx = dx / tv; b.vz = dz / tv; b.vy = (ay - b.y + 0.5 * G * tv * tv) / tv
 	if q.shot == Gestes.CHABALA: # parabole au-dessus du gardien
 		var dg := clampf(d2(gb.x - b.x, gb.z - b.z), 0.8, dd - 0.5)
@@ -1001,8 +1015,8 @@ func _gardien_reagit(k: Joueur, q: Joueur, g: Gestes.Geste, arrete := false) -> 
 	var eff := b.effet
 	for i in 120:
 		vy -= G * DT; x += vx * DT; y += vy * DT; z += vz * DT; tv += DT
-		if y < BR:
-			y = BR; vy = -vy * 0.72
+		if y < br:
+			y = br; vy = -vy * 0.72
 			if eff:
 				eff = false
 				var l := maxf(0.01, d2(b.cx - x, b.cz - z))
@@ -1086,10 +1100,10 @@ func _passe_rebond(l: float, taille: float) -> Vector2:
 	for v: float in [10.0, 9.0, 11.0, 8.0, 12.0, 7.0]:
 		for k: float in [0.6, 0.55, 0.65, 0.5, 0.7]:
 			var t1 := k * l / v
-			var vy := (BR - b.y + 0.5 * G * t1 * t1) / t1
+			var vy := (br - b.y + 0.5 * G * t1 * t1) / t1
 			var choc := G * t1 - vy
 			var t2 := (1.0 - k) * l / (v * 0.86)
-			if choc > 1.0 and absf(BR + choc * 0.72 * t2 - 0.5 * G * t2 * t2 - 0.98 * taille) < 0.12:
+			if choc > 1.0 and absf(br + choc * 0.72 * t2 - 0.5 * G * t2 * t2 - 0.98 * taille) < 0.12:
 				return Vector2(v, vy)
 	return Vector2.ZERO
 
@@ -1157,7 +1171,7 @@ func _choc(cx: float, cy: float, cz: float, r: float, rest: float) -> bool:
 	var dx := b.x - cx
 	var dy := b.y - cy
 	var dz := b.z - cz
-	var rr := r + BR
+	var rr := r + br
 	var dd := dx * dx + dy * dy + dz * dz
 	if dd >= rr * rr or dd < 1e-8:
 		return false
@@ -1267,8 +1281,8 @@ func _ballon(vivant: bool) -> void:
 	for k in n:
 		var avant := b.x
 		b.vy -= G * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt
-		if b.y < BR:
-			b.y = BR; b.rebonds += 1
+		if b.y < br:
+			b.y = br; b.rebonds += 1
 			if b.vy < -0.8:
 				if sons.size() < 64:
 					sons.append("rebond")
@@ -1284,10 +1298,10 @@ func _ballon(vivant: bool) -> void:
 				b.vy = 0.0
 				var f := exp(-dt * 1.4)
 				b.vx *= f; b.vz *= f
-			b.w = Vector3(b.vz, 0.0, -b.vx) / BR * 0.8
+			b.w = Vector3(b.vz, 0.0, -b.vx) / br * 0.8
 		if b.etat == B_FILET: # prisonnier du filet : fond incliné, côtés, dessus, et pas de retour vers le terrain
 			var f := exp(-dt * 9.0)
-			var fond := 20.86 - 0.11 * minf(b.y, 2.0) - BR
+			var fond := 20.86 - 0.11 * minf(b.y, 2.0) - br
 			var c := filet.x
 			b.vx *= f; b.vz *= f
 			if c * b.x > fond:
@@ -1333,7 +1347,7 @@ func _ballon(vivant: bool) -> void:
 			var v0 := Vector3(b.vx, b.vy, b.vz).length()
 			var m := _montant(cote, yc, z1)
 			if m != RIEN_TOUCHE:
-				var barre := absf(yc - Terrain.BUT_H - Terrain.POTEAU * 0.5) < Terrain.POTEAU * 0.5 + BR
+				var barre := absf(yc - Terrain.BUT_H - Terrain.POTEAU * 0.5) < Terrain.POTEAU * 0.5 + br
 				if m == RENTRE:
 					evt("poteau-rentrant", b.last_team, v0); _but(cote); dire("Barre rentrante : BUT !" if barre else "Poteau rentrant : BUT !", 2.6); return
 				b.kind = K_RIEN; b.etat = B_LIBRE; b.libre_t = 0.0
@@ -1345,7 +1359,7 @@ func _ballon(vivant: bool) -> void:
 			if zc < 1.5 and yc < Terrain.BUT_H:
 				_but(cote); return
 			_sortie(true, cote); return
-		if absf(b.z) > Terrain.DEMI_W + BR:
+		if absf(b.z) > Terrain.DEMI_W + br:
 			_sortie(false, 0.0); return
 	if not vivant or b.etat == B_FILET:
 		return
@@ -1355,7 +1369,7 @@ func _ballon(vivant: bool) -> void:
 ## sur l'arête intérieure il rentre, sur l'arête extérieure il sort. La vitesse du ballon est changée en conséquence.
 enum { RIEN_TOUCHE, REVIENT, RENTRE, SORT }
 func _montant(cote: float, yc: float, zc: float) -> int:
-	var r := Terrain.POTEAU * 0.5 + BR
+	var r := Terrain.POTEAU * 0.5 + br
 	var bord := 1.0 if zc > 0.0 else -1.0
 	var ez := absf(zc) - 1.5 - Terrain.POTEAU * 0.5  # écart au centre du montant, positif vers l'extérieur
 	var ey := yc - Terrain.BUT_H - Terrain.POTEAU * 0.5 # écart au centre de la barre, positif vers le haut
@@ -1391,7 +1405,7 @@ static func sol_tribune(x: float, z: float) -> float:
 ## Ballon sorti : il rebondit sur les panneaux et les bancs, ou finit dans les gradins.
 func _abords(avant: float, dt: float) -> void:
 	var sx := signf(b.x)
-	if b.y < 0.92 + BR:
+	if b.y < 0.92 + br:
 		var z0 := b.z - b.vz * dt # position précédente : le ballon rebondit sur la face qu'il touche, il ne traverse pas
 		if absf(b.x) > 23.3 and absf(b.x) < 23.9:
 			var face := 23.3 if absf(avant) < 23.6 else 23.9
@@ -1404,11 +1418,11 @@ func _abords(avant: float, dt: float) -> void:
 			else:
 				b.z = -11.6 if z0 > -11.9 else -12.2; b.vz = absf(b.vz) * (0.35 if z0 > -11.9 else -0.35)
 	var y0 := sol_tribune(b.x, b.z)
-	if y0 > 0.0 and b.y < y0 + BR:
-		if y0 + BR - b.y > 0.45 and sol_tribune(avant, b.z - b.vz * dt) < y0: # contre la marche
+	if y0 > 0.0 and b.y < y0 + br:
+		if y0 + br - b.y > 0.45 and sol_tribune(avant, b.z - b.vz * dt) < y0: # contre la marche
 			b.x = avant; b.z -= b.vz * dt; b.vx *= -0.3; b.vz *= -0.3
 		else:
-			b.y = y0 + BR; b.vy = -b.vy * 0.35 if b.vy < -0.8 else 0.0; b.vx *= 0.5; b.vz *= 0.5; b.w *= 0.5
+			b.y = y0 + br; b.vy = -b.vy * 0.35 if b.vy < -0.8 else 0.0; b.vx *= 0.5; b.vz *= 0.5; b.w *= 0.5
 	b.x = clampf(b.x, -34.0, 34.0); b.z = clampf(b.z, -27.0, 27.0)
 
 ## Le ballon est-il là où un joueur peut aller le chercher ?
@@ -1425,7 +1439,7 @@ func _dribbler(q: Joueur, h: Vector3) -> void:
 		var v := Vector3(q.vx, 0, q.vz)
 		var avant := v.normalized() if v.length() > 0.8 else Vector3(cos(q.yaw), 0, sin(q.yaw))
 		b.sol = b.lache + v * (DRIB_SOL - DRIB_LACHE) / DRIB_HZ + avant * (0.06 + 0.024 * v.length())
-		b.sol.y = BR
+		b.sol.y = br
 	if u < DRIB_LACHE: # de retour dans la main
 		var r := Vector3(b.x, b.y, b.z)
 		r += (h - r).limit_length(0.24)
@@ -2206,7 +2220,7 @@ func _etape(n: int, duree: float) -> void:
 func _porter_vers(m: Vector3, fleche: float, debut := 0.0) -> void:
 	var a := clampf((rs.et / maxf(0.01, rs.duree) - debut) / (1.0 - debut), 0.0, 1.0)
 	var c := rs.de.lerp(m, a) + Vector3.UP * 4.0 * fleche * a * (1.0 - a)
-	b.x = c.x; b.y = maxf(BR, c.y); b.z = c.z; b.vx = 0.0; b.vy = 0.0; b.vz = 0.0
+	b.x = c.x; b.y = maxf(br, c.y); b.z = c.z; b.vx = 0.0; b.vy = 0.0; b.vz = 0.0
 
 ## Règle 15.5 : l'arbitre ne siffle pas tant que les joueurs n'ont pas pris leur place.
 func _positions_regulieres() -> bool:

@@ -11,6 +11,7 @@ var lefty: bool
 var h: float        ## échelle de taille (1 = 1,88 m)
 var build: float    ## carrure
 var arbitre: bool
+var femme := false
 var x := 0.0
 var y := 0.0
 var z := 0.0

@@ -8,6 +8,8 @@ const VILLE := [Color(0.16, 0.17, 0.20), Color(0.42, 0.40, 0.37), Color(0.07, 0.
 const DOS := "res://assets/personnages/"
 const REMPLACANTS := [[12, 2, 5, 14, 17, 20, 22, 27], [1, 2, 6, 9, 14, 19, 24, 33]]
 const TETES_BANC := [["m026", "m003", "m301", "m014", "m019", "m300", "m013", "m009"], ["m019", "m017", "m014", "m301", "m011", "m026", "m003", "m009"]]
+const ASSISES := ["f001", "f012", "f153", "f013", "f007", "f152", "f019", "f014"] ## leur rang, modulo 3, donne la façon d'être assise (étape 13 de la fabrique)
+const TETES_BANC_F := [["f019", "f007", "f152", "f001", "f014", "f012", "f013", "f153"], ["f152", "f013", "f001", "f014", "f153", "f007", "f019", "f012"]]
 
 var groupes: Array[MultiMesh] = []
 var temps := 0.0
@@ -83,25 +85,35 @@ func drapeaux(ou: Array) -> void: # [Transform3D, camp]
 	_montrer(mm, _matiere("drapeau"))
 
 ## Banc d'une équipe : huit remplaçants, un adjoint assis, l'entraîneur debout devant.
-func banc(x: float, equipe: int, encres: Array) -> void:
-	var tenues := ["herons", "atlas"]
+func banc(x: float, equipe: int, encres: Array, feminin: bool) -> void:
+	remplacants(x, equipe, encres, feminin)
+	var cx := signf(x) * -1.0 # l'entraîneur se tient du côté de la table
+	encadrement("m008" if equipe == 0 else "m025", Transform3D(Basis(Vector3.UP, 0.25 * cx), Vector3(x + cx * 5.0, 0.0, -11.35)), Color(0.31, 0.5, equipe, 1.0))
+	encadrement("m025" if equipe == 0 else "m008", Transform3D(Basis(), Vector3(x + 3.55, 0.02, -11.9)), Color(0.77, 0.7, equipe, 0.0))
+
+var _assis := [null, null] ## remplaçants de chaque équipe
+## Peut être rappelé : hommes et femmes se remplacent, l'encadrement reste.
+func remplacants(x: float, equipe: int, encres: Array, feminin: bool) -> void:
+	var tenues := ["herons", "atlas"]; var assis := Node3D.new()
+	if _assis[equipe] != null: _assis[equipe].free()
+	_assis[equipe] = assis; add_child(assis)
 	Personnage.charger()
 	for i in 8:
-		var tete: String = TETES_BANC[equipe][i]
+		var tete: String = (TETES_BANC_F if feminin else TETES_BANC)[equipe][i]
 		var liste: Array = JSON.parse_string(FileAccess.get_file_as_string(DOS + "bancs.json"))
 		var gardien := i == 0
 		var n := Node3D.new()
 		n.position = Vector3(x - 3.55 + i * 0.86, 0.02, -11.9); n.rotation.y = (h(i * 3.7 + equipe) - 0.5) * 0.35
-		var e := (1.80 + 0.14 * h(i * 2.3 + equipe * 5.0)) / Personnage.TAILLE_REPOS
+		var e := ((1.68 + 0.13 * h(i * 2.3 + equipe * 5.0)) if feminin else 1.80 + 0.14 * h(i * 2.3 + equipe * 5.0)) / Personnage.TAILLE_REPOS
 		n.scale = Vector3(e, e, e)
-		add_child(n)
+		assis.add_child(n)
 		var perso := Vector4(h(i * 4.7 + equipe), fposmod(i * 0.618 + equipe * 0.31, 1.0), equipe, 0.0) # seuils bien répartis : ils ne réagissent pas tous, ni ensemble
 		var t: Dictionary = Personnage._infos.tetes[tete]
 		var corps := _matiere("tenue_banc")
 		Personnage.habiller(corps, ("gardien_" if gardien else "") + tenues[equipe], REMPLACANTS[equipe][i], encres[2 + equipe] if gardien else encres[equipe], t)
 		var tt := _matiere("tete_banc")
 		tt.set_shader_parameter("couleur", load(DOS + "tete_%s.webp" % tete)); tt.set_shader_parameter("relief", load(DOS + "tete_%s_relief.webp" % tete))
-		var parts := [["corps_%d" % (liste.find(tete) % 3), corps], ["tete_" + tete, tt]]
+		var parts := [["corps_f_%d" % (ASSISES.find(tete) % 3) if feminin else "corps_%d" % (liste.find(tete) % 3), corps], ["tete_" + tete, tt]]
 		if t.cheveux:
 			var mc := _matiere("meches_banc")
 			mc.set_shader_parameter("couleur", load(DOS + "cheveux_%s.webp" % tete)); parts.append(["cheveux_" + tete, mc])
@@ -109,9 +121,6 @@ func banc(x: float, equipe: int, encres: Array) -> void:
 			var mi := MeshInstance3D.new()
 			mi.mesh = load(DOS + "banc_%s.res" % p[0]); mi.material_override = p[1]; p[1].set_shader_parameter("perso", perso)
 			n.add_child(mi)
-	var cx := signf(x) * -1.0 # l'entraîneur se tient du côté de la table
-	encadrement("m008" if equipe == 0 else "m025", Transform3D(Basis(Vector3.UP, 0.25 * cx), Vector3(x + cx * 5.0, 0.0, -11.35)), Color(0.31, 0.5, equipe, 1.0))
-	encadrement("m025" if equipe == 0 else "m008", Transform3D(Basis(), Vector3(x + 3.55, 0.02, -11.9)), Color(0.77, 0.7, equipe, 0.0))
 
 func encadrement(qui: String, ou: Transform3D, perso: Color) -> void:
 	var mm := MultiMesh.new()

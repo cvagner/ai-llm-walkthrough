@@ -17,6 +17,7 @@ var _tour := 0
 var _file := []               ## [délai, nom, volume, hauteur, position]
 var _sifflet := 0.0           ## délai avant de pouvoir siffler de nouveau
 var _etat := 0
+var femmes := false           ## voix des annonces
 var _poteau_t := 9.0          ## temps depuis le dernier poteau
 var _v := PackedVector2Array()
 var _a := PackedFloat32Array()
@@ -28,9 +29,7 @@ func _ready() -> void:
 	for n in VARIANTES:
 		for i in VARIANTES[n]:
 			_flux["%s_%d" % [n, i]] = load(DOS % ("%s_%d" % [n, i]))
-	for c in Combinaisons.LISTE:
-		if not c.has("cri"): continue
-		for i in 2: _flux["cri_%s_%d" % [c.k, i]] = load(DOS % ("cri_%s_%d" % [c.k, i]))
+	annonceurs(femmes)
 	for n in ["murmure", "pression", "applaudissements", "gronde", "tambours"]:
 		var st: AudioStreamOggVorbis = load(DOS % n)
 		st.loop = true
@@ -48,8 +47,18 @@ func _ready() -> void:
 	lim.ceiling_db = -0.5
 	AudioServer.add_bus_effect(0, lim)
 	niveau = niveau
+	_decoder(_flux.values() + fonds.values().map(func(j): return j.stream))
+
+## Voix des annonces criées : une par équipe, d'homme ou de femme.
+func annonceurs(f: bool) -> void:
+	femmes = f; var l := []
+	for c in Combinaisons.LISTE:
+		if not c.has("cri"): continue
+		for i in 2: _flux["cri_%s_%d" % [c.k, i]] = load(DOS % ("cri_%s%s_%d" % ["f_" if f else "", c.k, i])); l.append(_flux["cri_%s_%d" % [c.k, i]])
+	if is_node_ready(): _decoder(l)
+func _decoder(l: Array) -> void:
 	if OS.has_feature("web"): # le navigateur décode un son à sa première lecture : 30 à 45 ms d'à-coup en plein jeu. Autant le faire au chargement (0,3 s)
-		for x: AudioStream in _flux.values() + fonds.values().map(func(j): return j.stream):
+		for x: AudioStream in l:
 			if not AudioServer.is_stream_registered_as_sample(x): AudioServer.register_stream_as_sample(x)
 
 func _exit_tree() -> void:

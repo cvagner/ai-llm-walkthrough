@@ -33,7 +33,7 @@ func _fichiers() -> void:
 		for i in Son.VARIANTES[n]: attendus["%s_%d" % [n, i]] = true
 	for c in Combinaisons.LISTE: # annonces criées, une voix par équipe
 		if c.has("cri"):
-			for i in 2: attendus["cri_%s_%d" % [c.k, i]] = true
+			for i in 2: attendus["cri_%s_%d" % [c.k, i]] = true; attendus["cri_f_%s_%d" % [c.k, i]] = true
 	var muets := []; var presents := 0
 	for n in attendus:
 		var f: AudioStream = load(Son.DOS % n) if ResourceLoader.exists(Son.DOS % n) else null

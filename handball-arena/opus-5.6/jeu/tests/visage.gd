@@ -9,10 +9,10 @@ var ko := 0
 func noter(nom: String, ok: bool, detail := "") -> void:
 	print("| Visage : %s | affichage | %s | %s |" % [nom, "réussi" if ok else "**ÉCHEC**", detail])
 	if not ok: ko += 1
-func ouvrir(graine: int) -> void:
+func ouvrir(graine: int, femmes := false) -> void:
 	jeu = load("res://jeu.tscn").instantiate()
 	add_child(jeu); jeu.set_process(false); jeu.prechauffe = 0
-	jeu._regler_qualite(jeu.NORMALE); jeu.jouer(true, 300.0, graine); jeu.pause = false; jeu.camera_libre = true
+	jeu._regler_qualite(jeu.NORMALE); jeu.jouer(true, 300.0, graine, femmes); jeu.pause = false; jeu.camera_libre = true
 func fermer() -> void:
 	jeu.queue_free(); await get_tree().process_frame; await get_tree().process_frame
 ## Tous les visages de près : la caméra est loin, mais son champ est très serré.
@@ -23,7 +23,7 @@ func poser(f: PackedFloat32Array, g: PackedFloat32Array, dt := DT) -> void:
 
 func _ready() -> void:
 	Engine.max_fps = 0
-	await _paupieres()
+	for femmes in [false, true]: await _paupieres(femmes)
 	await _clignements()
 	for graine in [11, 21]: await _match(graine)
 	_bilan()
@@ -32,11 +32,12 @@ func _ready() -> void:
 	get_tree().quit(1 if ko else 0)
 
 ## Sur chaque tête, la paupière du haut rejoint celle du bas au milieu de l'œil, sans jamais entrer dans le globe.
-func _paupieres() -> void:
-	ouvrir(11); viser()
+func _paupieres(femmes: bool) -> void:
+	ouvrir(11, femmes); viser()
+	var tetes: Array = Personnage.TETES_F if femmes else Personnage.TETES; var globe := 0.91 if femmes else 1.0 # leurs yeux sont plus petits : 16 mm de rayon contre 17,7
 	var mal := []; var vus := 0; var couvre := []
-	for m in Personnage.TETES.size():
-		var qui: int = jeu.TETES.find(m); var g: Personnage = jeu.gens[qui]; var nom: String = Personnage.TETES[m]
+	for m in tetes.size():
+		var qui: int = jeu.TETES.find(m); var g: Personnage = jeu.gens[qui]; var nom: String = tetes[m]
 		var me: Mesh = load(Personnage.DOS + "tete_%s.res" % nom); var peau: Skin = load(Personnage.DOS + "tete_%s_peau.res" % nom)
 		var a := me.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var os: PackedInt32Array = a[Mesh.ARRAY_BONES]; var po: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]; var n := os.size() / v.size()
 		var l := []
@@ -50,9 +51,9 @@ func _paupieres() -> void:
 				p += g.sk.get_bone_global_rest(b) * peau.get_bind_pose(os[i * n + k]) * v[i] * po[i * n + k]
 				if b == haut: w = po[i * n + k]
 				elif b == dessous: w2 = po[i * n + k]
-			if p.distance_to(centre) < 0.0178 or absf(p.x - centre.x) > 0.005: continue
+			if p.distance_to(centre) < 0.0178 * globe or absf(p.x - centre.x) > 0.005: continue
 			if w > 0.5: bord.append(i)
-			elif w2 > 0.28: bord_bas.append(i)
+			elif w2 > (0.25 if femmes else 0.28): bord_bas.append(i)
 		if bord.is_empty() or bord_bas.is_empty(): mal.append("%s : bord introuvable" % nom)
 		for clos in [0.5, 1.0]:
 			var bas := 1.0; var monte := -1.0
@@ -65,9 +66,9 @@ func _paupieres() -> void:
 				vus += 1
 				if i in bord: bas = minf(bas, p.y - centre.y)
 				else: monte = maxf(monte, p.y - centre.y)
-				if p.distance_to(centre) < 0.0176: mal.append("%s à %.1f : %.1f mm du centre" % [nom, clos, p.distance_to(centre) * 1000.0])
+				if p.distance_to(centre) < 0.0176 * globe: mal.append("%s à %.1f : %.1f mm du centre" % [nom, clos, p.distance_to(centre) * 1000.0])
 			if clos == 1.0: couvre.append(snappedf((monte - bas) * 1000.0, 0.1))
-	noter("la paupière couvre l'œil sans le traverser, sur les dix têtes", mal.is_empty() and vus > 100 and couvre.size() == 10 and couvre.min() >= 0.0, "%d points ; elle recouvre le bord du bas de %.1f à %.1f mm" % [vus, couvre.min(), couvre.max()] if mal.is_empty() else str(mal.slice(0, 4)))
+	noter("la paupière couvre l'œil sans le traverser, sur les dix têtes%s" % (" de femmes" if femmes else ""), mal.is_empty() and vus > 100 and couvre.size() == 10 and couvre.min() >= 0.0, "%d points ; elle recouvre le bord du bas de %.1f à %.1f mm" % [vus, couvre.min(), couvre.max()] if mal.is_empty() else str(mal.slice(0, 4)))
 	await fermer()
 
 ## Dix minutes de clignements, seize personnes.

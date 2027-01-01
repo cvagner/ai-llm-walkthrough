@@ -60,7 +60,7 @@ static func construire(ui: Affichage, type: String) -> Control:
 			v.add_child(ui._texte("Hérons (vous) contre Atlas", 28, ui.moyen, Color("c7d0dd")))
 			v.add_child(_large([_gros(ui, "Jouer", func(): jeu.jouer(false, ui.duree), true), _gros(ui, "Match d'exhibition", func(): jeu.jouer(true, ui.duree), true), _gros(ui, "Entraînement", func(): ui.menu("entrainement"), true)], 190.0))
 			v.add_child(_large(([_gros(ui, "Jouer en ligne", func(): ui.menu("ligne"))] if Salon.possible() else []) + suite, 110.0))
-			v.add_child(ui._texte("Match de 2 × %d min  ·  défense adverse %s  ·  duels au tir : %s" % [roundi(ui.duree / 60.0), Terrain.NOMS_DEF[s.def_sys[1]], "avec" if jeu.duels else "sans"], 24, ui.moyen, Color("c7d0dd")))
+			v.add_child(ui._texte("Match de 2 × %d min  ·  %s  ·  défense adverse %s  ·  duels au tir : %s" % [roundi(ui.duree / 60.0), ui.equipes(), Terrain.NOMS_DEF[s.def_sys[1]], "avec" if jeu.duels else "sans"], 24, ui.moyen, Color("c7d0dd")))
 		"pause":
 			v.add_child(_large([_gros(ui, "Reprendre", func(): jeu.basculer_pause(), true), _gros(ui, "Menu principal", principal)], 190.0))
 			var plus := [_gros(ui, "Ralenti : %s" % ("oui" if jeu.ralenti else "non"), func(): jeu.ralenti = not jeu.ralenti; ui.menu("pause"))] if not s.entr.is_empty() else [] if s.auto else [_gros(ui, "Temps mort", func(): jeu.entree().temps_mort = true; jeu.basculer_pause())]
@@ -85,7 +85,7 @@ static func construire(ui: Affichage, type: String) -> Control:
 				var durees := [120.0, 300.0, 600.0, 1800.0]
 				v.add_child(_rangee(_choix(ui, ["2 × 2 min", "2 × 5 min", "2 × 10 min", "2 × 30 min"], durees.find(ui.duree), func(i): ui.duree = durees[i]), "Durée", ui))
 				v.add_child(_rangee(_choix(ui, Array(Terrain.NOMS_DEF), s.def_sys[1], func(i): s.def_sys[1] = i), "Défense adverse", ui))
-				v.add_child(_rangee(_choix(ui, ["Sans", "Avec"], int(jeu.duels), func(i): jeu.duels = i == 1), "Duels au tir", ui))
+				v.add_child(_rangee(_choix(ui, jeu.MODES, jeu.mode, func(i): jeu.choisir_mode(i)) + [_gros(ui, "Duels au tir : %s" % ("avec" if jeu.duels else "sans"), func(): jeu.duels = not jeu.duels; ui.menu("reglages"), false, jeu.duels)], "Équipes", ui))
 			v.add_child(_rangee(_choix(ui, ["Match", "Rapprochée", "Tactique"], jeu.vue, func(i): jeu.vue = i) + [_gros(ui, "Courses annoncées : %s" % ("oui" if jeu.traces.actif else "non"), func(): jeu.traces.actif = not jeu.traces.actif; ui.menu("reglages"), false, jeu.traces.actif)], "Caméra", ui))
 			v.add_child(_rangee(_choix(ui, jeu.QUALITES, jeu.qualite, func(i): jeu.choisir_qualite(i)) + [_gros(ui, "Mesures", func(): ui.l_mesures.visible = not ui.l_mesures.visible; ui.menu("reglages"), false, ui.l_mesures.visible)], "Image", ui))
 			v.add_child(_rangee(_choix(ui, Array(Son.NIVEAUX), jeu.son.niveau, func(i): jeu.son.niveau = i), "Son", ui))

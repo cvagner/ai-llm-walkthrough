@@ -12,7 +12,8 @@ const R6 := 6.0
 const R9 := 9.0
 const D7 := 7.0
 const D4 := 4.0
-const BALLON_R := 0.094
+const BALLON_R := 0.094   ## taille 3, 58 à 60 cm de circonférence (règle 3.2)
+const BALLON_R_F := 0.0875 ## taille 2, 54 à 56 cm : équipes féminines
 
 enum { GB, ALG, ARG, DC, ARD, ALD, PVT }
 const ROLES := ["GB", "ALG", "ARG", "DC", "ARD", "ALD", "PVT"]

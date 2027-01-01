@@ -51,6 +51,8 @@ Sans validation, le ballon part au bout d'environ trois secondes. À deux face �
 
 **Enclenchements** : de temps en temps, le demi-centre lève le bras et annonce « Croisé », « Double croisé », « Yago », « Espagnole », « Croisé ailier », « Ailier, rentre » ou « Arrière, rentre ». Les partenaires partent. L'anneau jaune montre à qui donner le ballon : PASSE l'envoie à ce joueur. Pour jouer autre chose, pousser franchement vers un autre partenaire, ou tirer. On peut aussi en demander un avec la touche de combinaison (M, Y à la manette, COMBI au doigt). Ils se travaillent un par un dans le menu Entraînement.
 
+**Hommes ou femmes** : le réglage « Équipes » (accueil ; page « Réglages » au doigt) propose « Au hasard », « Masculin » et « Féminin ». Au hasard, chaque match est tiré à pile ou face ; un choix forcé est gardé d'un lancement à l'autre. Au féminin, le ballon est celui de la règle 3.2 (taille 2, 54 à 56 cm), les tailles sont celles des joueuses de l'EHF EURO 2024, tirs, courses et sauts sont un peu moins rapides, et les textes et les annonces s'accordent. En ligne, la personne qui invite décide pour les deux.
+
 **Courses au sol** : à l'annonce, les courses prévues de son équipe se dessinent en jaune sur le terrain, avec une flèche au bout, puis s'effacent. Le réglage « Courses au sol » (accueil et pause ; « Courses annoncées » dans les Réglages au doigt) les coupe. Elles ne sont jamais montrées pour l'adversaire, ni à deux face à face sur le même écran.
 
 **Contre-attaque** : après une récupération, l'ailier opposé file dans son couloir et le pivot se place au centre en relais. PASSE sans direction lance l'ailier s'il est joignable, sinon le pivot.
@@ -179,13 +181,13 @@ La simulation n'accède ni à l'écran, ni au clavier, ni au réseau : elle lit 
 | Dossier | Contenu |
 |---|---|
 | `jeu/sim/` | Simulation : règles, ballon, tactique, gestes de tir (`gestes.gd`), duels décrits appui par appui (`duels.gd`), enclenchements (`combinaisons.gd`), jeu sans ballon (`appels.gd`), contre-attaques (`contre_attaque.gd`), changements de rythme (`rythme.gd`), feintes de tir et de passe (`feintes.gd`), contacts et chutes (`chocs.gd`), parades du gardien (`parades.gd`) et duel au tir (`duel_tir.gd`). Pas fixe de 1/60 s, sans lien avec l'affichage ; une même graine redonne le même match. |
-| `jeu/vue/` | Personnages, salle, public (`public.gd`), humeur de la salle (`ambiance.gd`), passages de la caméra sur le public (`realisation.gd`), ralenti des fautes (`ralenti_faute.gd`), joueur bousculé (`desequilibre.gd`), appuis au sol (`appuis.gd`), poids du corps (`posture.gd`), expressions (`visage.gd`), courses dessinées au sol (`traces.gd`), sons (`son.gd`) et matériaux. Ceux de l'image « Très légère » sont dans `leger/`, mis en place par `allege.gd`. |
-| `jeu/jeu.gd`, `affichage.gd`, `mire.gd`, `entrees.gd` | Boucle de jeu, caméras et ralentis ; score et menus ; cercle de visée du duel au tir ; clavier, souris et manettes. |
+| `jeu/vue/` | Personnages, salle, public (`public.gd`), humeur de la salle (`ambiance.gd`), passages de la caméra sur le public (`realisation.gd`), ralenti des fautes (`ralenti_faute.gd`), joueur bousculé (`desequilibre.gd`), appuis au sol (`appuis.gd`), poids du corps (`posture.gd`), expressions (`visage.gd`), queues de cheval (`queue_cheval.gd`), courses dessinées au sol (`traces.gd`), sons (`son.gd`) et matériaux. Ceux de l'image « Très légère » sont dans `leger/`, mis en place par `allege.gd`. |
+| `jeu/jeu.gd`, `affichage.gd`, `accord.gd`, `mire.gd`, `entrees.gd` | Boucle de jeu, caméras et ralentis ; score et menus ; textes accordés au féminin ; cercle de visée du duel au tir ; clavier, souris et manettes. |
 | `jeu/tactile.gd`, `menu_tactile.gd` | Commandes et menus pour les doigts. |
 | `jeu/ligne/` | Match à deux appareils : échange des commandes pas par pas (`partie.gd`), codes d'invitation (`code_partie.gd`), connexion WebRTC (`liaison.gd`), fenêtre des codes (`salon.gd`), connexion dégradée pour les essais (`fil_lent.gd`, avec `?retard=30,25,2` dans l'adresse : ms, irrégularité, % de pertes). |
 | `jeu/export/`, `jeu/attente.gd` | Écran de chargement du navigateur : page, images, et annonce de chaque étape par le jeu pendant son démarrage. |
 | `jeu/tests/` | Tests des règles, de l'interface et du jeu en ligne ; scènes de capture et de mesure ; images de l'écran de chargement (`affiches.gd`). |
-| `outils/fabrique/` | Fabrication à partir des sources ci-dessous : personnages, tenues et allures (étapes 0 à 6, dont 5b pour les épaules), public et bancs (7 et 8), sons (9), annonces criées (10). |
+| `outils/fabrique/` | Fabrication à partir des sources ci-dessous : personnages, tenues et allures (étapes 0 à 6, dont 5b pour les épaules), public et bancs (7 et 8), sons (9), annonces criées (10), joueuses et remplaçantes (11 à 13). |
 
 ## Sources
 
@@ -196,9 +198,10 @@ La simulation n'accède ni à l'écran, ni au clavier, ni au réseau : elle lit 
 | Déplacements arrière et latéraux | [The 100STYLE Dataset](https://zenodo.org/record/8127870), Ian Mason et al., adaptés au squelette de Rocketbox | CC BY 4.0 |
 | Sons du public | [Wikimedia Commons](https://commons.wikimedia.org), Beeld en Geluid et Amada44 | CC BY-SA 3.0 et CC0 (`jeu/assets/sons/LICENCES.md`) |
 | Sifflet | [Wikimedia Commons](https://commons.wikimedia.org), SpliceSound | CC0 |
-| Annonces des enclenchements | Voix de synthèse [Piper](https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/upmc/medium), d'après le corpus [UPMC Pierre](https://github.com/marytts/upmc-pierre-data) | CC BY-SA 4.0 (`jeu/assets/sons/LICENCES.md`) |
+| Annonces des enclenchements | Voix de synthèse [Piper](https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/upmc/medium), d'après les corpus [UPMC Pierre](https://github.com/marytts/upmc-pierre-data) et [UPMC Jessica](https://github.com/marytts/upmc-jessica-data) | CC BY-SA 4.0 (`jeu/assets/sons/LICENCES.md`) |
 | Autres sons | Calculés par `outils/fabrique/9_sons.py` | |
 | Police | [Barlow Condensed](https://github.com/jpt/barlow) | OFL 1.1 (`jeu/assets/polices/OFL.txt`) |
 | Règles | Livret de l'arbitrage FFHandball fourni avec le projet | |
+| Tailles et vitesses au féminin | [Listes officielles](https://www.eurohandball.com/media/zkkbh53s/official-squad-lists-womens-ehf-euro-2024.pdf) et [analyse](https://shop.eurohandball.com/media/jiomedeu/qualitative-analysis-womens-ehf-euro-2024.pdf) de l'EHF EURO 2024 féminin, comparées à celles des hommes | |
 
 Les tenues, les équipes et les marques sont inventées.

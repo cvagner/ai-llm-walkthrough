@@ -5,10 +5,12 @@ class_name Personnage extends Node3D
 const DOS := "res://assets/personnages/"
 const TAILLE_REPOS := 1.805
 const TETES := ["m301", "m026", "m300", "m003", "m013", "m014", "m017", "m019", "m011", "m009"]
+const TETES_F := ["f001", "f014", "f012", "f152", "f153", "f019", "f013", "f006", "f007", "f021"]
 const I = preload("res://vue/instantane.gd")
 
 static var _infos: Dictionary
 static var _os: Array
+static var _os_f: Array       ## squelette des joueuses : les mêmes os, épaules moins larges, et deux de plus pour la queue de cheval
 static var _noms := {}
 static var _allures: AnimationLibrary
 
@@ -17,6 +19,8 @@ var arbre: AnimationTree
 var lefty := false
 var gardien := false
 var arbitre := false
+var femme := false
+var queue: QueueCheval         ## nulle : cheveux courts ou relevés
 var echelle := 1.0
 var w_bras := 0.0
 var w_air := 0.0
@@ -66,25 +70,30 @@ static func charger() -> void:
 		return
 	_infos = JSON.parse_string(FileAccess.get_file_as_string(DOS + "personnages.json"))
 	_os = FileAccess.open(DOS + "squelette.var", FileAccess.READ).get_var()
+	_os_f = FileAccess.open(DOS + "squelette_f.var", FileAccess.READ).get_var()
+	var f: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DOS + "joueuses.json"))
+	for m in f: f[m].femme = true
+	_infos.tetes.merge(f)
 	_allures = load(DOS + "allures.res")
-	for i in _os.size():
-		_noms[_os[i][0]] = i
+	for i in _os_f.size():
+		_noms[_os_f[i][0]] = i
 
 func _os_i(n: String) -> int:
 	return _noms["Bip01" + ("" if n == "" else " " + n)]
 
 func construire(q: Joueur, tenue: String, encre: Color, tete: int) -> void:
 	charger()
-	lefty = q.lefty; gardien = q.role == 0 and not q.arbitre; arbitre = q.arbitre
+	lefty = q.lefty; gardien = q.role == 0 and not q.arbitre; arbitre = q.arbitre; femme = q.femme
 	echelle = q.h * 1.88 / TAILLE_REPOS
 	var large := echelle * lerpf(0.94, 1.12, clampf((q.build - 0.88) / 0.4, 0.0, 1.0))
 	scale = Vector3(large, echelle, large)
 	sk = Skeleton3D.new()
 	sk.name = "Squelette"
-	for o in _os:
+	var os := _os_f if femme else _os
+	for o in os:
 		sk.add_bone(o[0])
-	for i in _os.size():
-		sk.set_bone_parent(i, _os[i][1]); sk.set_bone_rest(i, _os[i][2])
+	for i in os.size():
+		sk.set_bone_parent(i, os[i][1]); sk.set_bone_rest(i, os[i][2])
 	sk.reset_bone_poses()
 	add_child(sk)
 	for n in ["", "Pelvis", "Spine", "Spine1", "Spine2", "Neck", "Head"]:
@@ -99,13 +108,14 @@ func construire(q: Joueur, tenue: String, encre: Color, tete: int) -> void:
 		repos[n] = sk.get_bone_rest(b[n]).origin
 	for n in ["Neck", "Head", "Spine", "Spine1", "Spine2"]:
 		droit[n] = sk.get_bone_global_rest(b[n]).basis.get_rotation_quaternion()
-	var m: String = TETES[tete % TETES.size()]
+	var l := TETES_F if femme else TETES
+	var m: String = l[tete % l.size()]
 	var t: Dictionary = _infos.tetes[m]
 	var corps := ShaderMaterial.new()
 	corps.shader = load("res://vue/tenue.gdshader")
 	posture = Posture.new(q.num * 7 + (3 if q.arbitre else q.team))
 	habiller(corps, tenue, q.num, encre, t)
-	_mailler("corps", corps)
+	_mailler("corps_f" if femme else "corps", corps)
 	var mt := ShaderMaterial.new()
 	mt.shader = load("res://vue/tete.gdshader")
 	mt.set_shader_parameter("couleur", load(DOS + "tete_%s.webp" % m)); mt.set_shader_parameter("relief", load(DOS + "tete_%s_relief.webp" % m))
@@ -115,14 +125,14 @@ func construire(q: Joueur, tenue: String, encre: Color, tete: int) -> void:
 		mc.shader = load("res://vue/meches.gdshader")
 		mc.set_shader_parameter("couleur", load(DOS + "cheveux_%s.webp" % m))
 		_mailler("cheveux_" + m, mc)
+	if t.has("queue"): queue = QueueCheval.new(); queue.construire(sk, _noms, t.queue)
 	visage.construire(sk, _noms, q.id, q.role)
 	_animer()
 
 ## Tenue, teinte de peau et numéro ; sert aussi aux remplaçants.
 static func habiller(corps: ShaderMaterial, tenue: String, num: int, encre: Color, t: Dictionary) -> void:
 	corps.set_shader_parameter("tenue", load(DOS + "tenue_%s.webp" % tenue))
-	for n in ["peau", "relief"]:
-		corps.set_shader_parameter(n, load(DOS + "corps_%s.webp" % n))
+	corps.set_shader_parameter("peau", load(DOS + ("corps_f_peau.webp" if t.has("femme") else "corps_peau.webp"))); corps.set_shader_parameter("relief", load(DOS + "corps_relief.webp"))
 	corps.set_shader_parameter("chiffres", load(DOS + "chiffres.webp"))
 	corps.set_shader_parameter("teinte", Vector3(t.teinte[0], t.teinte[1], t.teinte[2]))
 	corps.set_shader_parameter("numero", num); corps.set_shader_parameter("encre", encre)
@@ -268,6 +278,7 @@ func maj(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt: flo
 	_ajuster(f, g, o, a, dt, ballon, act, tir, q, vole)
 	_epaules()
 	visage.maj(self, f, g, o, a)
+	if queue != null: queue.maj(self, dt)
 	if arbitre: _montrer_carton(int(g[o + I.SIGNE]))
 
 ## Répartit la torsion du bras de l'épaule au coude : d'un bloc, elle écrasait la manche à l'armé du tir. L'épaule suit la direction du bras sans tourner.
