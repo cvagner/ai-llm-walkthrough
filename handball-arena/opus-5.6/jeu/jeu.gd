@@ -25,6 +25,7 @@ var tactile := Tactile.new()
 var ambiance := Ambiance.new()
 var son := Son.new()
 var real := Realisation.new() ## passages de la caméra sur le public
+var arrivee := EntreeEquipes.new() ## entrée des équipes avant le premier match
 var traces := Traces.new() ## courses prévues d'un enclenchement annoncé, au sol
 var avant: PackedFloat32Array
 var apres: PackedFloat32Array
@@ -171,6 +172,7 @@ func _finir() -> void:
 	ui = Affichage.new()
 	add_child(ui)
 	ui.brancher(self); real.brancher(self)
+	add_child(arrivee); arrivee.brancher(self)
 	_retard.resize(I.JOUEURS)
 	avant = I.prendre(s); apres = avant
 	_regler_qualite(qualite) # le public est arrivé depuis
@@ -190,7 +192,8 @@ func jouer(auto: bool, duree: float, graine := -1, femmes := false, noms := []) 
 	var g := graine if graine >= 0 else int(Time.get_ticks_usec()) & 0xffffff
 	teindre(noms if not noms.is_empty() else Tenues.tirer(g, s.feminin) if graine < 0 else Tenues.premieres(s.feminin))
 	s.debuter(g, duree); s.preparer_duels(duels and not auto, g)
-	_lancer(0); real.lancer(graine)
+	_lancer(0)
+	if not arrivee.lancer(graine, g, arrivee.premier): real.lancer(graine)
 ## Hommes ou femmes au prochain match. Le tirage a son propre hasard : celui de la simulation n'y perd rien.
 func tirer() -> bool:
 	var f := mode == FEMININ or mode == AU_HASARD and (_tirage == 1 if _tirage >= 0 else randf() < 0.5)
@@ -245,7 +248,8 @@ func commencer_ligne(p: PartieEnLigne) -> void:
 	s.def_sys = [0, p.reglages.defense]
 	s.debuter(p.graine(), p.reglages.duree); s.preparer_duels(p.reglages.duels, p.graine())
 	p.commencer(s); p.saisie.aide = aide; cmd.aide = aide
-	_lancer(0); real.lancer(-1)
+	_lancer(0)
+	if not arrivee.lancer(-1, p.graine(), p.manche == 0 and p.reglages.get("entree", false)): real.lancer(-1)
 func _suivre_ligne() -> void:
 	var fini := s.phase == Regles.Phase.FIN
 	if ligne.perdue() or ligne.ecart >= 0:
@@ -281,7 +285,7 @@ func entrainer(kind: String, a: int, vi := 0) -> void:
 	s.preparer_duels(false, 0); s.entrainer(kind, a, vi)
 	_lancer(2 if kind in ["combo", "appel", "feinte"] else 1)
 func _lancer(v: int) -> void:
-	film.clear(); but_a = -1; faute_vue = -1.0; rejeu = {}; acc = 0.0; vue = v; pause = false; real.oublier(); traces.effacer()
+	film.clear(); but_a = -1; faute_vue = -1.0; rejeu = {}; acc = 0.0; vue = v; pause = false; real.oublier(); arrivee.oublier(); traces.effacer()
 	avant = I.prendre(s); apres = avant
 	_camera(0.0, true)
 	ui.fermer_menu()
@@ -306,11 +310,12 @@ func _image(dt: float) -> void:
 	if Input.is_action_just_pressed("son"):
 		son.niveau = 2 if son.niveau == 0 else 0
 		ui.annoncer("Son coupé" if son.niveau == 0 else "Son rétabli")
-	if Input.is_action_just_pressed("pause"): basculer_pause()
+	if Input.is_action_just_pressed("pause") and not arrivee.tourne(): basculer_pause()
 	if tactile.actif and not pause and get_window().size.x < get_window().size.y: basculer_pause() # tenu à la verticale
 	if ligne != null:
 		ligne.recevoir(); _suivre_ligne()
-	if not pause:
+	if not pause and arrivee.tourne(): arrivee.avancer(dt)
+	elif not pause:
 		_commandes_generales()
 		if gros_plan and _abrege():
 			if ligne != null: ligne.abreger = true
@@ -384,6 +389,7 @@ func _avancer(dt: float) -> void:
 		c.mire = _mire(c)
 		if tactile.actif: tactile.lire(c, _lacet())
 		else: Entrees.lire(c, _lacet(), dt)
+		arrivee.taire(c)
 	var apres_but: bool = s.phase == Regles.Phase.ARRET and s.rs.type == "eng" and s.rs.t < 1.6 and s.b.etat == Regles.B_FILET and (s.proces.is_empty() or s.proces.t < 0.0)
 	duel_t = duel_t + dt if not s.vs.is_empty() and s.vs.e <= DuelTir.ARME else 0.0
 	allure += (_allure_duel() - allure) * (1.0 - exp(-dt * 16.0))
@@ -537,7 +543,7 @@ func _dans_le_cadre(g: PackedFloat32Array, k: int, champ: Array[Plane]) -> bool:
 ## Image très légère : à la caméra du match, un joueur sans ballon ni geste en cours ne prend sa pose qu'une image sur deux, mais au moins trente fois par seconde.
 ## Sa place, elle, reste juste. Au-delà de 4 m/s, on verrait ses pieds glisser.
 func _peut_attendre(g: PackedFloat32Array, i: int) -> bool:
-	if (i + _tour) & 1 == 0 or _retard[i] > 0.030 or i == int(g[I.BALLON + 8]) or not rejeu.is_empty() or immersif or gros_plan or vue == 1: return false
+	if (i + _tour) & 1 == 0 or _retard[i] > 0.030 or i == int(g[I.BALLON + 8]) or not rejeu.is_empty() or immersif or gros_plan or vue == 1 or not gens[i].accueil.is_empty(): return false
 	var k := i * I.N
 	if g[k + I.ACTION] != 0.0 or g[k + I.SIGNE] != 0.0 or g[k + I.VX] * g[k + I.VX] + g[k + I.VZ] * g[k + I.VZ] > 16.0: return false
 	for c in s.commandes: if c.joueur == i: return false
@@ -622,7 +628,7 @@ func _camera(dt: float, net: bool) -> bool:
 	c_pos += (pos - c_pos) * k; c_but += (but - c_but) * k; c_fov += (fov - c_fov) * k
 	cam.position = c_pos; cam.fov = c_fov
 	cam.look_at(c_but, Vector3.UP)
-	return real.filmer(cam, c_pos, c_but, c_fov) or k == 1.0
+	return arrivee.filmer(cam, c_pos, c_but, c_fov) or real.filmer(cam, c_pos, c_but, c_fov) or k == 1.0
 
 ## Cadre la scène pour une capture de contrôle.
 func cadrer(pos: Vector3, but: Vector3, fov: float) -> void:

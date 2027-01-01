@@ -534,6 +534,7 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 	for c in ["L ", "R "]:
 		var cote := 1.0 if c == "L " else -1.0
 		var forte := cote == -sg
+		if not accueil.is_empty() and _accueillir(c, cou, cou1, mg if cote > 0.0 else md, cote, qtr * droit["Spine2"].inverse()): continue
 		var face := Vector3(-cote * 0.25, 0.15, 1.0)
 		if sig == Regles.TEMPS:
 			face = Vector3(0, -1.0, 0.1) if cote > 0.0 else Vector3(0.9, 0.0, 0.4)
@@ -573,6 +574,41 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 			_bras_tir(c, cou, cou1, cote, Gestes.TIRS[tir], maxf(q, Gestes.TIRS[tir].rel + Gestes.ARME / Gestes.TIRS[tir].dur if Gestes.classique(Gestes.TIRS[tir]) else Gestes.TIRS[tir].rel * 0.42) if g[o + I.DU_M] > 0.5 else q, w)
 			continue
 		_bras(c, cou, cou1, mg if cote > 0.0 else md, w, cote, face.normalized(), qtr * droit["Spine2"].inverse(), forte and (tir >= 0 or porte == 2 and (mg if cote > 0.0 else md).y < 1.12) or w_signe > 0.0, pt if act != Joueur.CHUTE else -0.9) # en dribble, le bras n'est libre qu'une fois la main descendue
+
+## Entrée des équipes (vue/entree.gd) : par côté, la part du bras qu'elle mène, où regarde la paume (repère du squelette), la part de poing fermé et le sens voulu de l'avant-bras.
+## La main de l'instantané est alors ce qui touche, et non le poignet : le creux de la paume, ou les phalanges du poing.
+var accueil := {}
+var pole_accueil := Vector3.ZERO ## vers où plie alors le coude
+func _accueillir(c: String, cou0: Transform3D, cou1: Transform3D, cible: Vector3, cote: float, buste: Quaternion) -> bool:
+	if not accueil.has(c) or accueil[c][0] < 0.01: return false
+	var w: float = accueil[c][0]; var face: Vector3 = accueil[c][1]; var poing: float = accueil[c][2]; var l: Array = dernier.get(c, [])
+	if l.size() == 4: face = (face - l[1] * face.dot(l[1]) * poing).normalized() # poing fermé, le poignet reste droit
+	var doigts: Vector3 = l[2] if l.size() == 4 else (Vector3.UP - face * face.y).normalized(); var paume: Vector3 = l[3] if l.size() == 4 else face
+	paumes[c] = face; _serrer(c, w, poing)
+	var touche := touchers(c); var m := (touche[0] as Vector3).lerp(touche[1], poing); var ny: Vector3 = paume * sens[c]
+	cible -= doigts * m.x + ny * m.y + doigts.cross(ny) * m.z
+	var haut := 0.42 * clampf((cible.y - 1.45) / 0.6, 0.0, 1.0) * w; var ep := cou0 * _base(c + "Clavicle") + Quaternion(Vector3(0, 0, 1), haut * cote) * cou0.basis.get_rotation_quaternion() * _pose(c + "Clavicle") * _base(c + "UpperArm")
+	var d: float = ep.distance_to(cible) / (lon[c + "bras"] + lon[c + "avant"])
+	if d > 0.9: cible = ep + (cible - ep) * (0.9 - 0.085 * log(maxf(0.06, 1.0 - (d - 0.9) / 0.085))) / d # _plier raccourcit un bras presque tendu : on vise d'autant plus loin
+	var devant := buste * Vector3(0, 0, 1) # penché en freinant, il peut lever la main à la verticale
+	var sens_: Vector3 = accueil[c][3]; var k := clampf(sens_.length(), 0.0, 1.0) # le coude se place pour que l'avant-bras parte dans ce sens
+	var la: Vector3 = cible - sens_.normalized() * lon[c + "avant"] - ep
+	la.x = cote * maxf(0.0, cote * la.x) # jamais devant ni dans son propre corps
+	pole_accueil = Vector3(cote * 0.5, -0.8, -0.1).lerp((la + Vector3.DOWN * 3.0 * maxf(0.0, lon[c + "bras"] - la.length())).normalized(), k) # trop près de l'épaule, il descend
+	_bras(c, cou0, cou1, cible, w, cote, face, Quaternion(Vector3.UP, atan2(devant.x, devant.z)), false)
+	return true
+## Ce qui touche, dans le repère de l'os de la main : le creux de la paume, le devant du poing. Lu sur les os des doigts.
+func touchers(c: String) -> Array[Vector3]:
+	var m := Vector3.ZERO
+	for d in ["1", "2", "3", "4"]: m += sk.get_bone_rest(_os_i(c + "Finger" + d)).origin * 0.25
+	return [Vector3(m.x * 0.83, 0.032 * sens[c], 0.0), m + Vector3(0.012, 0.5 * sk.get_bone_rest(_os_i(c + "Finger21")).origin.x * sens[c], 0.0)]
+## Doigts : à demi fermés quand k vaut 0, puis droits, ou serrés en poing.
+func _serrer(c: String, k: float, poing := 0.0) -> void:
+	for d in 5:
+		for ph in 3:
+			var i := _os_i(c + "Finger%d" % d + ["", "1", "2"][ph])
+			var pli: float = lerpf([0.22, 0.38, 0.38][ph], lerpf(-0.10, [1.35, 1.65, 1.0][ph], poing), k) if d > 0 else [0.25, 0.7, 0.7][ph] * poing * k
+			sk.set_bone_pose_rotation(i, sk.get_bone_rest(i).basis.get_rotation_quaternion() * Quaternion(Vector3(0, 0, 1), pli * sens[c]))
 
 ## Direction de la paume du bras tireur. Le poignet casse après le lâcher ; à la roucoulette, l'avant-bras tourne en pronation :
 ## paume vers le haut à l'armé, vers l'intérieur au lâcher, puis vers le sol et l'extérieur, pouce en bas. Le ballon part avec
@@ -642,6 +678,7 @@ func _bras(c: String, cou0: Transform3D, cou1: Transform3D, cible: Vector3, w: f
 		creux[c] = ep + q1a * _base(c + "Forearm") + qa * _base(c + "Hand") + qm * Vector3(0.075, 0.10 * sens[c], 0)
 		return
 	var pole := Vector3(cote * 0.45, -0.85, -0.3).lerp(Vector3(cote * 0.9, -0.1, -0.35), smoothstep(1.45, 1.75, cible.y))
+	if accueil.has(c) and accueil[c][0] >= 0.01: pole = pole_accueil
 	if bascule != Basis.IDENTITY: # allongé, les coudes s'écartent
 		pole = Vector3(cote * 0.95, 0.25, -0.1)
 	var r: Array[Vector3]
@@ -763,7 +800,8 @@ func _monter(c: String, qc: Quaternion, ep: Vector3, bras: Vector3, av: Vector3,
 	var y1: Vector3 = (ny - av * ny.dot(av)).normalized()
 	q2 = Quaternion(av, _vriller(c, y0.signed_angle_to(y1, av)) * 0.5) * q2
 	if w < 0.999: # il ne reste à partager que la rotation de chaque os sur lui-même
-		q1 = _viser(q1a, bras).slerp(q1, w); q2 = _viser(q2a, av).slerp(q2, w)
+		var r := w if not accueil.has(c) else smoothstep(0.0, 0.5, w) # à l'entrée des équipes, le bras se lève de loin : son coude revient plus tôt dans son axe
+		q1 = _viser(q1a, bras).slerp(q1, r); q2 = _viser(q2a, av).slerp(q2, r)
 	_poser(c + "UpperArm", qc.inverse() * q1); _poser(c + "Forearm", q1.inverse() * q2); _poser(c + "Hand", q2.inverse() * q3)
 	creux[c] = ep + q1 * _base(c + "Forearm") + q2 * _base(c + "Hand") + q3 * Vector3(0.075, 0.10 * sens[c], 0)
 ## Direction qui va de l'une vers l'autre, à v rad/s au plus, et qui prend cette vitesse en un dixième de seconde. elan : vitesses de l'image précédente.

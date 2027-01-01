@@ -61,6 +61,8 @@ Sans validation, le ballon part au bout d'environ trois secondes. À deux face �
 
 **À un de moins** : après une exclusion, l'équipe joue sans pivot. Il prend le poste laissé vide, et l'attaque garde deux ailiers et trois arrières ; les enclenchements qui passent par un pivot ne sont plus proposés. En défense, les joueurs restants se resserrent en une seule ligne. Chacun reprend sa place au retour de l'exclu.
 
+**Entrée des équipes** : au premier match après l'ouverture du jeu, les deux équipes entrent ensemble, chacune dans sa moitié. Les joueurs arrivent un par un, tapent dans la main de ceux déjà en rang, du poing ou paume contre paume, saluent le public, puis se croisent en tapant dans la main de chaque adversaire. L'entrée dure 20 secondes ; n'importe quelle touche, bouton ou toucher l'abrège. En ligne, elle a lieu si c'est le premier match de la personne qui invite.
+
 **Ralentis** : les buts et les fautes à deux minutes se revoient au ralenti. De temps en temps, pendant un arrêt de jeu, la caméra passe sur le public. Une passe ou un doigt abrège.
 
 ### Jouer en ligne à deux
@@ -183,7 +185,7 @@ La simulation n'accède ni à l'écran, ni au clavier, ni au réseau : elle lit 
 | Dossier | Contenu |
 |---|---|
 | `jeu/sim/` | Simulation : règles, ballon, tactique, gestes de tir (`gestes.gd`), duels décrits appui par appui (`duels.gd`), enclenchements (`combinaisons.gd`), jeu sans ballon (`appels.gd`), contre-attaques (`contre_attaque.gd`), changements de rythme (`rythme.gd`), feintes de tir et de passe (`feintes.gd`), contacts et chutes (`chocs.gd`), parades du gardien (`parades.gd`) et duel au tir (`duel_tir.gd`). Pas fixe de 1/60 s, sans lien avec l'affichage ; une même graine redonne le même match. |
-| `jeu/vue/` | Personnages, salle, public (`public.gd`), humeur de la salle (`ambiance.gd`), passages de la caméra sur le public (`realisation.gd`), ralenti des fautes (`ralenti_faute.gd`), joueur bousculé (`desequilibre.gd`), appuis au sol (`appuis.gd`), poids du corps (`posture.gd`), expressions (`visage.gd`), queues de cheval (`queue_cheval.gd`), couleurs des tenues (`tenues.gd`), courses dessinées au sol (`traces.gd`), sons (`son.gd`) et matériaux. Ceux de l'image « Très légère » sont dans `leger/`, mis en place par `allege.gd`. |
+| `jeu/vue/` | Personnages, salle, public (`public.gd`), humeur de la salle (`ambiance.gd`), entrée des équipes (`entree.gd`), passages de la caméra sur le public (`realisation.gd`), ralenti des fautes (`ralenti_faute.gd`), joueur bousculé (`desequilibre.gd`), appuis au sol (`appuis.gd`), poids du corps (`posture.gd`), expressions (`visage.gd`), queues de cheval (`queue_cheval.gd`), couleurs des tenues (`tenues.gd`), courses dessinées au sol (`traces.gd`), sons (`son.gd`) et matériaux. Ceux de l'image « Très légère » sont dans `leger/`, mis en place par `allege.gd`. |
 | `jeu/jeu.gd`, `affichage.gd`, `accord.gd`, `mire.gd`, `entrees.gd` | Boucle de jeu, caméras et ralentis ; score et menus ; textes accordés au féminin ; cercle de visée du duel au tir ; clavier, souris et manettes. |
 | `jeu/tactile.gd`, `menu_tactile.gd` | Commandes et menus pour les doigts. |
 | `jeu/ligne/` | Match à deux appareils : échange des commandes pas par pas (`partie.gd`), codes d'invitation (`code_partie.gd`), connexion WebRTC (`liaison.gd`), fenêtre des codes (`salon.gd`), connexion dégradée pour les essais (`fil_lent.gd`, avec `?retard=30,25,2` dans l'adresse : ms, irrégularité, % de pertes). |

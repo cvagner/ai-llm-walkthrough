@@ -66,7 +66,7 @@ func _dire(t: String, alerte := false) -> void:
 
 # ---------- les deux parcours
 func creer(ensemble: bool, duree: float, duels: bool, defense: int) -> void:
-	reglages = {ensemble = ensemble, duree = duree, duels = duels, defense = defense, graine = randi() & 0xffffff, feminin = jeu.tirer()} # hommes ou femmes : la personne qui invite décide pour les deux
+	reglages = {ensemble = ensemble, duree = duree, duels = duels, defense = defense, graine = randi() & 0xffffff, feminin = jeu.tirer(), entree = jeu.arrivee.premier} # hommes ou femmes, entrée des équipes : la personne qui invite décide pour les deux
 	_invite = false
 	_ouvrir("")
 func coller() -> void:
@@ -78,7 +78,7 @@ func _rejoindre(texte: String) -> void:
 	if not c.get("invitation", false):
 		if _etape != "colle": coller()
 		_dire(c.get("erreur", "Ce n'est pas une invitation."), true); return
-	reglages = {ensemble = c.ensemble, duree = c.duree, duels = c.duels, defense = c.defense, graine = c.graine, feminin = c.feminin}
+	reglages = {ensemble = c.ensemble, duree = c.duree, duels = c.duels, defense = c.defense, graine = c.graine, feminin = c.feminin, entree = c.entree}
 	_invite = true
 	_ouvrir(c.sdp)
 func _ouvrir(invitation: String) -> void:

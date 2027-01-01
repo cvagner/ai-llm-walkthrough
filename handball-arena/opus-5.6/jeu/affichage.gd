@@ -227,7 +227,7 @@ func maj(dt: float) -> void:
 	var deux: bool = s.commandes.size() > 1 and jeu.ligne == null
 	for k2 in 2:
 		var b := bords[k2]
-		b.barre.visible = k2 < s.commandes.size() and (jeu.ligne == null or s.commandes[k2] == jeu.cmd) and (not s.auto or not s.entr.is_empty())
+		b.barre.visible = k2 < s.commandes.size() and (jeu.ligne == null or s.commandes[k2] == jeu.cmd) and (not s.auto or not s.entr.is_empty()) and not jeu.arrivee.tourne()
 		if not b.barre.visible:
 			continue
 		var c := s.commandes[k2]

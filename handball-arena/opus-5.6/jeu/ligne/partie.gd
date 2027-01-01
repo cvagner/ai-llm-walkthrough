@@ -15,7 +15,7 @@ enum { D_PAUSE = 1, D_REVANCHE = 2, D_QUITTE = 4, D_ABSENT = 8 }
 var s: Simulation
 var fil: Object                    ## transporte les paquets : envoyer(PackedByteArray), recevoir() -> Array, ouverte() -> bool
 var moi := 0                       ## rang de la personne locale dans Simulation.commandes : 0 pour l'hôte, 1 pour l'invité
-var reglages := {}                 ## ensemble, duree, duels, defense, graine, feminin : les mêmes sur les deux machines
+var reglages := {}                 ## ensemble, duree, duels, defense, graine, feminin, entree : les mêmes sur les deux machines
 var saisie := Commande.new()       ## ce que la personne locale demande, lu à chaque image
 var abreger := false               ## elle veut abréger la sanction montrée
 var manche := 0                    ## numéro du match : la revanche a le suivant

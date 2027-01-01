@@ -34,8 +34,8 @@ func centre_pause() -> Vector2:
 
 func _en_jeu() -> bool:
 	return actif and not jeu.pause and jeu.s.phase != Regles.Phase.MENU
-func _dirige() -> bool: ## une personne joue : ni exhibition, ni ralenti, ni gros plan sur l'arbitre, ni passage sur le public
-	return jeu.rejeu.is_empty() and not jeu.gros_plan and not jeu.real.tourne() and not (jeu.s.auto and jeu.s.entr.is_empty())
+func _dirige() -> bool: ## une personne joue : ni exhibition, ni ralenti, ni gros plan sur l'arbitre, ni passage sur le public, ni entrée des équipes
+	return jeu.rejeu.is_empty() and not jeu.gros_plan and not jeu.real.tourne() and not jeu.arrivee.tourne() and not (jeu.s.auto and jeu.s.entr.is_empty())
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
@@ -49,7 +49,7 @@ func _input(e: InputEvent) -> void:
 		jeu.passer_au_tactile(false) # clavier ou manette : les boutons s'effacent
 
 func _poser(i: int, ou: Vector2) -> void:
-	if ou.distance_to(centre_pause()) < 56.0:
+	if ou.distance_to(centre_pause()) < 56.0 and not jeu.arrivee.tourne():
 		oublier(); jeu.basculer_pause.call_deferred(); return
 	touche = true
 	if not _dirige(): return
@@ -148,6 +148,7 @@ func maj() -> void:
 	if visible: queue_redraw()
 
 func _draw() -> void:
+	if jeu.arrivee.tourne(): return
 	var p := centre_pause()
 	_rond(p, 30.0, Color(0.06, 0.09, 0.15, 0.45), Color(1, 1, 1, 0.75), 2.0)
 	for x in [-9.0, 4.0]: draw_rect(Rect2(p + Vector2(x, -11.0), Vector2(6, 22)), Color.WHITE)
