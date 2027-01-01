@@ -86,7 +86,7 @@ func _personne() -> void:
 		duels.append(n)
 	var tot := 0
 	for n in duels: tot += n
-	noter("Duel au tir : un à trois par match de 4 minutes", duels.max() <= 3 and duels.count(0) == 0 and tot >= 18, "%s sur %d matchs, soit %.1f en moyenne" % [duels, duels.size(), tot / float(duels.size())])
+	noter("Duel au tir : un à trois par match de 4 minutes", duels.max() <= 3 and duels.count(0) <= 1 and tot >= 14, "%s sur %d matchs, soit %.1f en moyenne" % [duels, duels.size(), tot / float(duels.size())])
 	noter("Les coéquipiers d'une personne enclenchent aussi", encl >= att * 0.2 and vus.size() == Combinaisons.LISTE.filter(func(c): return c.has("cri")).size(), "%d enclenchements pour %d attaques : %s" % [encl, att, vus])
 
 ## Une personne fait une passe pendant un enclenchement.

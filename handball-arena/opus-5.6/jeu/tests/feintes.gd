@@ -203,12 +203,13 @@ func _personne_passe() -> void:
 			while s.t < 60.0 and not fait:
 				per.jouer(s, c); var h := s.porteur()
 				if c.passe and h != null and h.act == 0 and s.att == 0 and s.tm[0].st == Regles.PLACE and Terrain.zone_dist(Regles.DL - s.dir[0] * h.x, h.z) < 12.0:
-					essais += 1; fait = true; var vers := Vector2(c.mx, c.mz)
+					fait = true; var vers := Vector2(c.mx, c.mz); var siffle := false
 					for i in range(mini(0, ordre), 45):
 						if i != 0: relacher()
 						if i <= 0: c.mx = vers.x; c.mz = vers.y
-						c.passe = i == 0; c.feinte = i == ordre; s.pas(); s.sons.clear()
+						c.passe = i == 0; c.feinte = i == ordre; s.pas(); s.sons.clear(); siffle = siffle or s.phase != Regles.Phase.JEU
 						for e: Dictionary in nouveaux(s): n += int(e.c == "feinte-passe"); pris += int(e.c == "feinte-prise")
-					garde += int(s.b.porteur == h.id); duel += int(h.act == Joueur.DUEL)
+					if siffle: continue # une faute sur le porteur au même instant : l'essai ne dit rien
+					essais += 1; garde += int(s.b.porteur == h.id); duel += int(h.act == Joueur.DUEL)
 				else: s.pas(); s.sons.clear(); vu = s.ev_n
 		noter("Une personne : %s, le ballon reste dans la main" % ("PASSE puis DUEL" if ordre > 0 else "DUEL puis PASSE"), essais >= 6 and n >= essais - 1 and garde >= essais - 2 and duel == 0, "%d essais, %d feintes, ballon gardé %d fois, défenseur trompé %d fois" % [essais, n, garde, pris])

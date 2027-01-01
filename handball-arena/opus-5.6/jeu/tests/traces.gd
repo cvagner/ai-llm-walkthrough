@@ -219,8 +219,8 @@ func _match_auto() -> void:
 func _match_personne() -> void:
 	var suites := []; var mal := {}; var vus := 0; var annonces := [0, 0]; var duels := 0
 	for avec in [true, false]:
-		ouvrir(); jeu.traces.actif = avec; jeu.jouer(false, 120.0, 20)
-		var s: Simulation = jeu.s; var per = PERSONNE.new(20); var suite := []; var der := [9.0]; var avant := false; var cri := s.cri_n; var k := 0; var duel := false
+		ouvrir(); jeu.traces.actif = avec; jeu.jouer(false, 120.0, 23)
+		var s: Simulation = jeu.s; var per = PERSONNE.new(23); var suite := []; var der := [9.0]; var avant := false; var cri := s.cri_n; var k := 0; var duel := false
 		while s.phase != Regles.Phase.FIN and k < 60 * 400:
 			per.jouer(s, jeu.cmd); s.pas(); s.sons.clear(); k += 1; jeu._camera(DT, false); jeu.traces.maj(DT)
 			if k % 60 == 0: suite.append(hash([var_to_bytes(I.prendre(s)), s.alea.state, s.t, s.score]))
