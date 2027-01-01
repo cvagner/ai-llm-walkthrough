@@ -116,6 +116,9 @@ var de_mg := Vector3.ZERO
 var de_md := Vector3.ZERO
 var de_pieds: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 # sanctions
+var veille := 0.0    ## gardien : 0, bras au repos ; 1, en garde, prêt à parer
+var va := 0          ## arbitre : 0, il reste là ; 1, il se replace face au jeu ; 2, il court
+var pivote := false  ## arbitre arrêté, en train de se tourner vers le ballon
 var attend := false  ## sanctionné, encore sur le terrain : l'arbitre lui montre sa sanction
 var place := 0       ## sa place au bout du banc, 0 à 2
 var assis := false   ## exclu, assis au bout de son banc

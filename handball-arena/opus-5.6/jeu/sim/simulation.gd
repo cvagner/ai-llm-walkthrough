@@ -1414,23 +1414,17 @@ func _ia_arbitres() -> void:
 	var but := p[15] if d > 0.0 else p[14]
 	var sc := 1.0 if champ.z >= 0.0 else -1.0
 	var sb := 1.0 if but.z >= 0.0 else -1.0
-	champ.tx = d * (DL - (minf(bu, 13.0) + 8.5)); champ.tz = sc * 6.5
+	var x := d * (DL - (minf(bu, 13.0) + 8.5))
+	var z := sc * (9.0 if absf(champ.x) > DL - 0.2 and absf(champ.z) < 3.0 else 6.5)
 	if rs.type == "7m" and (coup_jete or phase == Phase.ARRET):
-		champ.tx = d * (DL - 9.5); champ.tz = sc * 7.0
-	champ.tsp = 4.6 if d2(champ.tx - champ.x, champ.tz - champ.z) > 6.0 else 2.6
-	if absf(champ.x) > DL - 0.2:
-		champ.tz = sc * 9.0
-	if champ.sig == 0:
-		champ.face_on = champ.vitesse() < 1.2; champ.face = atan2(b.z - champ.z, b.x - champ.x)
-	else:
-		champ.face_on = true
-	but.tx = d * (DL + 0.7); but.tz = sb * 5.2
-	but.tsp = 4.6 if d2(but.tx - but.x, but.tz - but.z) > 6.0 else 2.6
-	if absf(but.x) < DL + 0.3 and absf(but.z) < 8.6: # contourne la surface
-		but.tz = sb * 9.2
+		x = d * (DL - 9.5); z = sc * 7.0
+	_mener_arbitre(champ, x, z)
+	x = d * (DL + 0.7); z = sb * 5.2
+	if absf(but.x) < DL + 0.3: # contourne la surface
+		z = sb * 9.0
 		if absf(but.z) < 8.2 and Terrain.zone_dist(DL - d * but.x, but.z) < 8.0:
-			but.tx = but.x
-	but.face_on = but.vitesse() < 1.2; but.face = atan2(b.z - but.z, b.x - but.x)
+			x = but.x
+	_mener_arbitre(but, x, z)
 	if not proces.is_empty(): # il s'approche du fautif, puis montre sa sanction sur place
 		var a := p[proces.arb]
 		var o := p[proces.liste[proces.i][0]]
@@ -1439,9 +1433,36 @@ func _ia_arbitres() -> void:
 			proces.pt = Vector2(o.x, o.z) - vers_table(o.x, o.z) * 1.5 + Vector2(1.5 * proces.cote, 0.0)
 		var pt: Vector2 = proces.get("pt", Vector2(a.x, a.z))
 		var va: bool = Vector2(a.x, a.z).distance_to(pt) > 0.2 and proces.t < PR_JOUEUR
-		a.tx = pt.x if va else a.x; a.tz = pt.y if va else a.z; a.tsp = 5.2
+		a.tx = pt.x if va else a.x; a.tz = pt.y if va else a.z; a.tsp = 5.2; a.acc = 15.0; a.va = 0
+		a.face_on = a.vitesse() < 1.2; a.face = atan2(b.z - a.z, b.x - a.x)
 		if proces.t > -0.3:
 			a.face_on = true; a.face = atan2(-12.4 - a.z, -a.x) if a.sig == DEUX_TABLE or a.sig == ROUGE_TABLE else atan2(-v.y, -v.x)
+
+## Un arbitre ne suit pas chaque passe : il attend que sa place s'éloigne, s'y rend, puis se tourne vers le ballon.
+## Un petit écart se fait face au jeu, à pas chassés ou à reculons. Pour courir, il se tourne d'abord.
+func _mener_arbitre(a: Joueur, x: float, z: float) -> void:
+	var l := d2(x - a.x, z - a.z)
+	var ballon := atan2(b.z - a.z, b.x - a.x)
+	a.acc = 6.0; a.face_on = true
+	if a.sig != AUCUN and a.sig != PASSIF or phase == Phase.ARRET and rs.t < 0.35 and a.va < 2: # il montre sa décision sur place ; l'autre la regarde
+		a.va = 0; a.tx = a.x; a.tz = a.z; a.tsp = 1.0
+		return
+	if l < 0.2: a.va = 0
+	elif l > 4.5: a.va = 2
+	elif l > 2.0 and a.va == 0: a.va = 1
+	if a.va == 0:
+		a.tx = a.x; a.tz = a.z; a.tsp = 1.0
+		var ecart := absf(angle_difference(a.yaw, ballon))
+		a.pivote = ecart > (0.05 if a.pivote else 0.45)
+		a.face = ballon if a.pivote else a.yaw
+		return
+	a.tx = x; a.tz = z; a.pivote = true
+	var frein := 0.4 + sqrt(5.0 * l) # il ralentit avant d'arriver
+	if a.va == 1:
+		a.face = ballon; a.tsp = minf(1.5, frein)
+		return
+	a.face = atan2(z - a.z, x - a.x)
+	a.tsp = minf(frein, lerpf(5.0 if l > 7.0 else 3.2, 0.9, smoothstep(0.5, 1.2, absf(angle_difference(a.yaw, a.face)))))
 
 # ---------- joueurs dirigés
 func _attribuer_joueurs() -> void:

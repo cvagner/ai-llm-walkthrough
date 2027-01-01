@@ -391,14 +391,28 @@ func faute_ballon(q: Joueur, code: String, texte: String) -> void:
 	evt(code, q.team, q.id)
 	jet_franc(1 - q.team, q.x, q.z, texte)
 
+func _arbitre_proche(x: float, z: float) -> int:
+	return 14 if d2(p[14].x - x, p[14].z - z) < d2(p[15].x - x, p[15].z - z) else 15
+
 func _signaler_reprise() -> void:
-	p[14].sig = 3 if rs.type == "7m" else 2; p[14].sig_t = 1.6; p[14].face = 0.0 if dir[rs.team] > 0.0 else PI
+	var d: float = dir[rs.team]
+	if rs.type == "eng": # règle 9.1 : l'arbitre de but confirme le but, geste n° 12. Aucun geste pour l'engagement d'une période.
+		if b.etat == B_FILET:
+			var a := p[14] if p[14].x * b.x > p[15].x * b.x else p[15]
+			a.sig = BUT; a.sig_t = 1.3; a.face = atan2(-a.z, -a.x)
+		return
+	var a := p[_arbitre_proche(b.x, b.z)]
+	a.sig_t = 1.3
+	if rs.type == "7m": a.sig = SEPT; a.face = atan2(rs.z - a.z, rs.x - a.x)
+	else: # gestes n° 7 et 9 : tourné vers le terrain, le bras tendu de côté montre le sens du jeu
+		var c := 1.0 if a.z >= 0.0 else -1.0
+		a.sig = DIRECTION if d * c > 0.0 else DIRECTION_G; a.face = -PI * 0.5 * c
 
 # ---------- sanctions montrées par l'arbitre
 ## Règles 2.9 et 16.4 : trois coups de sifflet brefs et le geste n° 15 arrêtent le temps ; puis bras levé, deux doigts écartés (geste n° 14),
 ## face au joueur, puis vers la table de marque. Le joueur sort s'asseoir sur son banc et le jeu ne reprend qu'ensuite.
 ## Un avertissement ne demande qu'un carton jaune, sans arrêter le temps.
-enum { AUCUN, PASSIF, DIRECTION, SEPT, TEMPS, DEUX_JOUEUR, DEUX_TABLE, JAUNE, ROUGE_JOUEUR, ROUGE_TABLE } ## gestes, dans Joueur.sig
+enum { AUCUN, PASSIF, DIRECTION, SEPT, TEMPS, BUT, DIRECTION_G, DEUX_JOUEUR, DEUX_TABLE, JAUNE, ROUGE_JOUEUR, ROUGE_TABLE } ## gestes, dans Joueur.sig
 const PR_JOUEUR := 1.45 ## fin du geste n° 15 : il se tourne vers le joueur
 const PR_SORT := 2.75   ## le joueur a compris, il s'en va
 const PR_TABLE := 3.15
@@ -412,7 +426,7 @@ func _ouvrir_proces(type: String) -> void:
 	var l := a_juger.duplicate()
 	l.sort_custom(func(a: Array, c: Array) -> bool: return a[1] != "jaune" and c[1] == "jaune")
 	var o := p[l[0][0]]
-	var arb := 14 if d2(p[14].x - o.x, p[14].z - o.z) < d2(p[15].x - o.x, p[15].z - o.z) else 15
+	var arb := _arbitre_proche(o.x, o.z)
 	proces = {liste = l, i = 0, arb = arb, cote = 1.0 if p[arb].x > o.x else -1.0, t = -1.3 if type == "eng" else minf(-0.65, t - l[0][3] - Chocs.APRES) if l[0].size() > 3 else -0.65} # d'abord le coup de sifflet de la faute, ou ceux du but ; une exclusion attend que le joueur touché soit retombé
 
 ## La sanction en train d'être montrée : [fautif, type], vide s'il n'y en a pas.
@@ -1472,6 +1486,7 @@ static func foulee(sp: float, avant: float, h: float) -> float:
 		l = lerpf(court, l, clampf(avant, 0.0, 1.0))
 	return l * h
 
+const PAS_PIVOT := 0.28 ## arbitre : chemin des pieds (m) par radian quand il se tourne
 ## Rotation à faire pour s'orienter vers un cap. Un demi-tour passe toujours face au jeu : un attaquant ne montre pas son dos au but,
 ## un défenseur et le pivot ne tournent pas le dos au ballon. À égalité, le demi-tour déroule le précédent : jamais de tour complet.
 func _rotation(q: Joueur, cap: float) -> float:
@@ -1568,6 +1583,7 @@ func _deplacer(q: Joueur) -> void:
 				ouvert = _rotation(q, ty)
 			ty = course + lim * (1.0 if ouvert >= 0.0 else -1.0)
 	var m := (10.0 if q.act != 0 else 7.5 if phase == Phase.JEU else 4.5) * DT
+	if q.arbitre: m = 4.2 * DT
 	var rot := clampf(_rotation(q, ty), -m, m) if not couche else 0.0
 	q.yaw = wrapf(q.yaw + rot, -PI, PI); q.tour = q.tour * (0.996 if q.role == Terrain.PVT else 0.991) + rot
 	if q.y <= 0.02 and sp > 0.05 and not couche: # foulée et compte des appuis
@@ -1578,6 +1594,8 @@ func _deplacer(q: Joueur) -> void:
 			q.ph -= 1.0; q.ff += 1
 		elif ph0 < 0.5 and q.ph >= 0.5:
 			q.ff += 1
+		if q.arbitre: q.ph = fposmod(q.ph + absf(rot) * PAS_PIVOT / foulee(sp, av, q.h), 1.0)
+	elif q.arbitre: q.ph = fposmod(q.ph + absf(rot) * PAS_PIVOT / 0.9, 1.0) # il se tourne sur place à petits pas
 	_compteurs(q)
 	if q.act != 0:
 		q.at += DT
@@ -1687,14 +1705,14 @@ func _separer() -> void:
 		var trop := Vector2(h.x - clampf(h.x, -maxf(hx, DL - pied), maxf(hx, DL - pied)), h.z - clampf(h.z, -maxf(hz, Terrain.DEMI_W - pied), maxf(hz, Terrain.DEMI_W - pied)))
 		h.x -= trop.x; h.z -= trop.y
 		if h.touch >= 0: p[h.touch].x -= trop.x; p[h.touch].z -= trop.y
-	# Surface de but : personne n'y pose le pied, sauf le gardien. Le porteur dirigé sans aide peut le faire : il est sifflé.
-	for i in 16:
+	# Surface de but : aucun joueur n'y pose le pied, sauf le gardien. Le porteur dirigé sans aide peut le faire : il est sifflé.
+	for i in 14: # les arbitres la traversent librement
 		var a := p[i]
 		a.tenu_dehors = false
 		if a.off or a.y > 0.02 and (a.act != 0 or a.kf) or a.act == Joueur.RELEVE or a.act == Joueur.CHUTE:
 			a.retombe = true
 			continue
-		if a.role == 0 and not a.arbitre:
+		if a.role == 0:
 			if phase == Phase.JEU:
 				var c: float = -dir[a.team]
 				if Terrain.zone_dist(DL - c * a.x, a.z) > Terrain.R6 - 0.3:
@@ -1704,8 +1722,8 @@ func _separer() -> void:
 			continue
 		var s := 1.0 if a.x > 0.0 else -1.0
 		var u := DL - s * a.x
-		if u < -0.05 or u > 7.5:
-			a.retombe = false
+		if u < -0.05 or u > 7.5: # revenu de derrière la ligne de but, il peut avoir à traverser l'angle de la surface : il en ressort en marchant
+			a.retombe = u < 0.0
 			continue
 		var ez := a.z - clampf(a.z, -1.5, 1.5)
 		var zd := d2(u, ez)
