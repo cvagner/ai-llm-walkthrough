@@ -20,6 +20,7 @@ lancer() { # lancer <nom> <arguments de Godot…>
 for g in sanctions montrer avantage reussite0 reussite1 reussite2 appels duels; do lancer "$g" --script res://tests/regles.gd -- "$g"; done # les plus longs d'abord
 for g in match personne passe banc; do lancer "encl_$g" --script res://tests/enclenchements.gd -- "$g"; done
 for g in postes cycle personne; do lancer "inf_$g" --script res://tests/inferiorite.gd -- "$g"; done
+for g in match pivot personne; do lancer "un_cinq_$g" --script res://tests/un_cinq.gd -- "$g"; done
 lancer personne res://tests/face.tscn -- personne
 for g in sol pied; do lancer "jets_$g" res://tests/jets.tscn -- "$g"; done
 lancer contre_personne res://tests/contre.tscn -- personne

@@ -95,6 +95,7 @@ class Equipe:
 	var mvt_fin := -9.0
 	var encl_vu := -1      ## personne au ballon pour qui un enclenchement a déjà été envisagé
 	var ca := ContreAttaque.Etat.new()
+	var avance := DefenseAvancee.Etat.new()
 	var rythme_t := -99.0  ## dernier changement de rythme (Rythme) : instant, joueur
 	var rythme_j := -1
 	var jit := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])

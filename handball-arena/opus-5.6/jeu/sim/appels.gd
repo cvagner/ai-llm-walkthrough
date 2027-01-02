@@ -21,13 +21,13 @@ static func _t(q: Joueur, d: float) -> float:
 static func _prof(q: Joueur, d: float) -> float:
 	return Terrain.zone_dist(Regles.DL - d * q.x, d * q.z)
 
-## Première ligne de la défense adverse, de gauche à droite : [position sur l'arc, joueur].
+## Première ligne de la défense adverse, de gauche à droite : [position sur l'arc, joueur]. En 1-5, un n° 2 aligné avec l'avancé en fait encore partie.
 static func _ligne(s: Simulation, team: int) -> Array:
 	var d: float = s.dir[team]
-	var l := []
+	var l := []; var un_cinq := DefenseAvancee.active(s, 1 - team)
 	for r in range(1, 7):
 		var o := s.p[(1 - team) * 7 + r]
-		if not o.off and _prof(o, d) < 8.4:
+		if not o.off and _prof(o, d) < (DefenseAvancee.ligne(r) if un_cinq else 8.4):
 			l.append([_t(o, d), o])
 	l.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return l

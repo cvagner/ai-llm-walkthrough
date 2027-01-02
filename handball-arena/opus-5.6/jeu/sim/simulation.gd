@@ -1079,6 +1079,7 @@ func ia_attaque(team: int, h: Joueur) -> void:
 		elif r == Terrain.PVT:
 			var vers_aile := h != null and (est_ailier(h.role) or absi(rang(h.role) - 2) == 1 and signi(rang(h.role) - 2) == e.circ) # le ballon est à l'aile ou y va
 			var tp := clampf(Terrain.arc_t(bu, bw, 6.8) * (0.62 if vers_aile else 0.45), -0.46, 0.46)
+			if DefenseAvancee.active(self, 1 - team): tp = DefenseAvancee.pivot(self, 1 - team, tp)
 			if e.mvt == Appels.RENTREE and e.mvt_e > 0: # un ailier est rentré : chacun sa moitié
 				tp = -e.mvt_s * maxf(0.17, absf(tp))
 			var a := Terrain.arc_point(tp, 6.85)
@@ -1151,6 +1152,8 @@ func ia_defense(team: int, h: Joueur) -> void:
 	var da: float = dir[at]
 	var places := places_def(team)
 	var bt := Terrain.arc_t(u_de(b.x, da), da * b.z, 7.0)
+	var un_cinq := DefenseAvancee.active(self, team)
+	var pl := DefenseAvancee.placer(self, team, bt) if un_cinq else PackedVector2Array()
 	var bu := u_de(b.x, da)
 	var c: Joueur = h if h != null and h.team == at else (p[b.cible] if b.kind == K_PASSE and b.cible >= 0 else null)
 	var cu := 0.0
@@ -1166,7 +1169,7 @@ func ia_defense(team: int, h: Joueur) -> void:
 			if q.off:
 				continue
 			var s0 := places[r]
-			var e := (absf(clampf(bt * 0.8, -0.6, 0.6) - ct) * 0.6 if s0.y > 7.5 else absf(s0.x + (bt - s0.x) * 0.36 - ct)) + (1.0 if q.ai_cd > 0.0 else 0.0) + d2(q.x - c.x, q.z - c.z) * 0.012
+			var e := (DefenseAvancee.ecart(pl[r].x, ct, r) if un_cinq and s0.z == 0.0 else absf(clampf(bt * 0.8, -0.6, 0.6) - ct) * 0.6 if s0.y > 7.5 else absf(s0.x + (bt - s0.x) * 0.36 - ct)) + (1.0 if q.ai_cd > 0.0 else 0.0) + d2(q.x - c.x, q.z - c.z) * 0.012
 			if e < nd:
 				nd = e; proche = r
 	# temps de réaction à chaque changement de porteur, plus long quand une combinaison vient de déplacer la défense
@@ -1201,7 +1204,9 @@ func ia_defense(team: int, h: Joueur) -> void:
 		var mode := 0
 		q.retenu = maxf(0.0, q.retenu - DT)
 		var sp := 5.2
-		if dd > 9.0:
+		if un_cinq and s0.z == 0.0:
+			tt = pl[r].x; dd = pl[r].y; sp = DefenseAvancee.allure(self, team, r, bt)
+		elif dd > 9.0:
 			tt = clampf(bt * 0.8, -0.6, 0.6)
 		elif dd > 7.5:
 			tt += (bt - tt) * 0.45
@@ -1225,7 +1230,7 @@ func ia_defense(team: int, h: Joueur) -> void:
 		if q.ai_cd > 0.0:
 			q.ai_cd -= DT; sp = 1.5
 		elif r == proche and czd < 11.8: # sort à 8 ou 9 m et attend le porteur, sans monter plus haut
-			dd = clampf(czd - 0.85, dd, maxf(dd, 9.1 if passif else 8.5)); tt = Terrain.arc_t(cu, cw, dd); mode = 1 if h == c else 0; sp = q.vmax
+			dd = clampf(czd - 0.85, dd, maxf(dd, DefenseAvancee.sortie(self, team, r) if un_cinq else 9.1 if passif else 8.5)); tt = Terrain.arc_t(cu, cw, dd); mode = 1 if h == c else 0; sp = q.vmax
 		elif r == aide: # le défenseur suivant quitte son vis-à-vis pour fermer l'intervalle attaqué
 			dd = clampf(czd - 1.2, 6.45, 8.0); tt = Terrain.arc_t(u_de(_pt_aide.x, da), da * _pt_aide.y, dd); mode = 1; sp = q.vmax
 		elif h != null and h == c and czd < 11.0 and tm[at].mvt == Appels.BLOC and tm[at].mvt_e == 1 and tm[at].mvt_o == q.id and tm[at].mvt_c == h.id:
