@@ -41,6 +41,8 @@ Sans validation, le ballon part au bout d'environ trois secondes. À deux face �
 
 **Jet franc, touche, corner, engagement** : le lanceur garde un pied au sol jusqu'au lâcher (règle 15.1). Il peut passer ou tirer directement (15.2), sans sauter : le tir part en appui ou à la hanche, quel que soit le geste choisi.
 
+**Jeu passif** : une équipe qui garde le ballon sans tirer est avertie (règles 7.11 et 7.12). Les deux arbitres lèvent le bras et le gardent levé, et l'écran compte les passes : il en reste quatre, et l'arbitre siffle un jet franc pour l'adversaire à la cinquième reçue. L'avertissement vient après 12 secondes d'attaque en 2 × 2 minutes, 15 en 2 × 5, 18 en 2 × 10 et 24 en 2 × 30. Après un jet franc ou une touche, l'équipe déjà avertie le reste ; un arrêt du gardien, un montant ou une sanction contre la défense efface l'avertissement.
+
 **Feintes** : les joueurs dirigés par l'ordinateur feintent une passe ou un tir à l'aile deux à trois fois par match de 4 minutes, et deux fois en moyenne sur un jet de 7 m. Pour feinter soi-même :
 
 - **Jet de 7 m** : tenir TIR, le tireur feinte à fond, ballon jusqu'aux genoux ; relâcher, il réarme et tire.
@@ -186,7 +188,7 @@ La simulation n'accède ni à l'écran, ni au clavier, ni au réseau : elle lit 
 
 | Dossier | Contenu |
 |---|---|
-| `jeu/sim/` | Simulation : règles, ballon, tactique, gestes de tir (`gestes.gd`), duels décrits appui par appui (`duels.gd`), enclenchements (`combinaisons.gd`), jeu sans ballon (`appels.gd`), contre-attaques (`contre_attaque.gd`), changements de rythme (`rythme.gd`), feintes de tir et de passe (`feintes.gd`), contacts et chutes (`chocs.gd`), parades du gardien (`parades.gd`) et duel au tir (`duel_tir.gd`). Pas fixe de 1/60 s, sans lien avec l'affichage ; une même graine redonne le même match. |
+| `jeu/sim/` | Simulation : règles, ballon, tactique, gestes de tir (`gestes.gd`), duels décrits appui par appui (`duels.gd`), enclenchements (`combinaisons.gd`), jeu sans ballon (`appels.gd`), contre-attaques (`contre_attaque.gd`), changements de rythme (`rythme.gd`), feintes de tir et de passe (`feintes.gd`), contacts et chutes (`chocs.gd`), jeu passif (`jeu_passif.gd`), parades du gardien (`parades.gd`) et duel au tir (`duel_tir.gd`). Pas fixe de 1/60 s, sans lien avec l'affichage ; une même graine redonne le même match. |
 | `jeu/vue/` | Personnages, salle, public (`public.gd`), humeur de la salle (`ambiance.gd`), entrée des équipes (`entree.gd`), passages de la caméra sur le public (`realisation.gd`), ralenti des fautes (`ralenti_faute.gd`), joueur bousculé (`desequilibre.gd`), appuis au sol (`appuis.gd`), poids du corps (`posture.gd`), expressions (`visage.gd`), queues de cheval (`queue_cheval.gd`), couleurs des tenues (`tenues.gd`), courses dessinées au sol (`traces.gd`), sons (`son.gd`) et matériaux. Ceux de l'image « Très légère » sont dans `leger/`, mis en place par `allege.gd`. |
 | `jeu/jeu.gd`, `affichage.gd`, `accord.gd`, `mire.gd`, `entrees.gd` | Boucle de jeu, caméras et ralentis ; score et menus ; textes accordés au féminin ; cercle de visée du duel au tir ; clavier, souris et manettes. |
 | `jeu/tactile.gd`, `menu_tactile.gd` | Commandes et menus pour les doigts. |

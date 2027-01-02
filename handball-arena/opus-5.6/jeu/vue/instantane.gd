@@ -80,7 +80,7 @@ static func _faits(s: Regles, a: PackedFloat32Array) -> void:
 		if a[SIFFLE] < 0.0 and c in ["sifflet", "but", "arret-temps", "reprise:jf", "reprise:7m", "reprise:touche"]:
 			var x := maxf(0.0, age - 0.30) if c == "but" else age; var tient := 0.32 if c == "but" else 0.60 if c == "arret-temps" else 0.0 # mêmes coups que Son : deux pour un but, trois pour arrêter le temps, sans quitter le sifflet
 			a[SIFFLE] = minf(x, 0.2) if x < 0.2 + tient else x - tient
-			a[SIFFLEUR] = float(s.proces.arb) if c == "arret-temps" and not s.proces.is_empty() else 14.0 if s.p[14].sig > 0 else 15.0 if s.p[15].sig > 0 else -1.0
+			a[SIFFLEUR] = float(s.proces.arb) if c == "arret-temps" and not s.proces.is_empty() else 14.0 if s.p[14].sig > Regles.PASSIF else 15.0 if s.p[15].sig > Regles.PASSIF else -1.0 # le bras levé d'un avertissement ne dit pas qui siffle
 		if c.begins_with("tir:"): # l'auteur du tir ; un renvoi bien plus tard n'a rien à voir avec lui
 			if a[FAIT] == MANQUE and age - a[FAIT_T] > 3.0: a[FAIT] = 0.0
 			a[FAIT_J] = e.a; return

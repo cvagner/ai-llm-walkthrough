@@ -29,6 +29,8 @@ var w_garde := 0.0
 var w_assis := 0.0
 var w_crie := 0.0
 var w_signe := 0.0          ## geste d'arbitre : part du bras qui montre
+var signe_lent := false
+var w_signe_g := 0.0        ## la même, pour la main gauche : libre pendant un avertissement de jeu passif
 var geste := [Vector3.ZERO, Vector3.ZERO] ## mains gauche et droite de ce geste
 var carton: MeshInstance3D    ## dans la main droite d'un arbitre
 var vrille := {"L ": 0.0, "R ": 0.0} ## rotation de chaque avant-bras autour de lui-même : suivie d'une image à l'autre, sans saut d'un demi-tour
@@ -503,23 +505,32 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 	var md := Vector3(-_lire(f, g, o + I.D_Z, a) * ex, _lire(f, g, o + I.D_Y, a) * ey, _lire(f, g, o + I.D_X, a) * ex)
 	var w := w_bras
 	w_crie += ((1.0 if g[o + I.CRIE] > 0.0 and act == 0 else 0.0) - w_crie) * (1.0 - exp(-dt * 11.0))
+	if sig > 0: signe_lent = sig == Regles.PASSIF
+	if sig == 0 and signe_lent and w_signe > 0.0: sig = Regles.PASSIF # il baisse le bras
+	var leve := int(g[o + I.SIGNE]) > 0
 	if sig > 0: # gestes de l'arbitre
 		mg = Vector3(0.28, 0.95, 0.1)
 		match sig:
 			Regles.DIRECTION: md = Vector3(-0.78, 1.50, 0.10)
 			Regles.DIRECTION_G: mg = Vector3(0.78, 1.50, 0.10); md = Vector3(-0.28, 0.95, 0.1)
 			Regles.BUT: mg = Vector3(0.24, 2.30, 0.06); md = Vector3(-0.11, 1.42, 0.25) # bras levé, sifflet à la bouche
-			Regles.PASSIF: md = Vector3(-0.3, 1.95, 0.15)
+			Regles.PASSIF: # geste n° 17, tenu, l'autre bras libre ; rien ne presse : la main monte posément, en passant devant lui
+				var k := smoothstep(0.0, 1.0, w_signe)
+				md = Vector3(-0.30, 0.92, 0.14).lerp(Vector3(-0.52, 1.35, 0.48), k).lerp(Vector3(-0.52, 1.35, 0.48).lerp(Vector3(-0.38, 1.95, 0.12), k), k)
+			Regles.PASSIF_SIFFLE: mg = Vector3(-0.09, 2.10, 0.14); md = Vector3(0.09, 2.14, 0.06) # geste n° 11 : avant-bras croisés au-dessus de la tête
 			Regles.SEPT: md = Vector3(-0.2, 1.2, 0.65)
 			Regles.TEMPS: mg = Vector3(0.09, 2.00, 0.10); md = Vector3(-0.05, 1.86, 0.14) # une main à plat sur les doigts dressés de l'autre
 			_: # bras levé : deux doigts ou un carton ; l'autre main désigne le joueur
 				md = Vector3(-0.24, 2.30, 0.06)
 				if sig in [Regles.DEUX_JOUEUR, Regles.ROUGE_JOUEUR, Regles.JAUNE]: mg = Vector3(0.26, 1.36, 0.62)
-		if w_signe < 0.02: geste = [mg, md]
+		if w_signe < 0.02: geste[1] = md
+		if w_signe_g < 0.02: geste[0] = mg
 		geste[0] += (mg - geste[0]) * (1.0 - exp(-dt * 13.0)); geste[1] += (md - geste[1]) * (1.0 - exp(-dt * 13.0))
-	w_signe = move_toward(w_signe, 1.0 if sig > 0 else 0.0, dt * 4.5)
+	w_signe = move_toward(w_signe, 1.0 if leve else 0.0, dt * (1.8 if signe_lent else 4.5))
+	w_signe_g = move_toward(w_signe_g, 1.0 if leve and sig != Regles.PASSIF else 0.0, dt * 4.5)
+	var wg := -1.0 # part de la main gauche, si elle diffère
 	if w_signe > 0.0: # le bras monte et redescend, sans sauter d'une pose à l'autre
-		w = maxf(w, smoothstep(0.0, 1.0, w_signe)); mg = geste[0]; md = geste[1]
+		w = maxf(w, smoothstep(0.0, 0.35 if signe_lent else 1.0, w_signe)); wg = smoothstep(0.0, 1.0, w_signe_g); mg = geste[0]; md = geste[1]
 	elif w_crie > 0.01: # il annonce l'enclenchement : la main libre bien haute, l'autre garde le ballon
 		w = maxf(w, w_crie)
 		if sg > 0.0: mg = mg.lerp(Vector3(0.26, 2.22, 0.12), w_crie)
@@ -538,6 +549,8 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 		var face := Vector3(-cote * 0.25, 0.15, 1.0)
 		if sig == Regles.TEMPS:
 			face = Vector3(0, -1.0, 0.1) if cote > 0.0 else Vector3(0.9, 0.0, 0.4)
+		elif sig == Regles.PASSIF or sig == Regles.PASSIF_SIFFLE: # main ouverte, paume vers l'avant
+			face = Vector3(0, 0.1, 1.0)
 		elif sig >= Regles.DEUX_JOUEUR:
 			face = Vector3(0, 0.1, 1.0) if cote < 0.0 else Vector3(-0.7, 0.5, 0.2)
 		elif sig > 0:
@@ -573,7 +586,7 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 		if suit:
 			_bras_tir(c, cou, cou1, cote, Gestes.TIRS[tir], maxf(q, Gestes.TIRS[tir].rel + Gestes.ARME / Gestes.TIRS[tir].dur if Gestes.classique(Gestes.TIRS[tir]) else Gestes.TIRS[tir].rel * 0.42) if g[o + I.DU_M] > 0.5 else q, w)
 			continue
-		_bras(c, cou, cou1, mg if cote > 0.0 else md, w, cote, face.normalized(), qtr * droit["Spine2"].inverse(), forte and (tir >= 0 or porte == 2 and (mg if cote > 0.0 else md).y < 1.12) or w_signe > 0.0, pt if act != Joueur.CHUTE else -0.9) # en dribble, le bras n'est libre qu'une fois la main descendue
+		_bras(c, cou, cou1, mg if cote > 0.0 else md, wg if cote > 0.0 and wg >= 0.0 else w, cote, face.normalized(), qtr * droit["Spine2"].inverse(), forte and (tir >= 0 or porte == 2 and (mg if cote > 0.0 else md).y < 1.12) or w_signe > 0.0, pt if act != Joueur.CHUTE else -0.9) # en dribble, le bras n'est libre qu'une fois la main descendue
 
 ## Entrée des équipes (vue/entree.gd) : par côté, la part du bras qu'elle mène, où regarde la paume (repère du squelette), la part de poing fermé et le sens voulu de l'avant-bras.
 ## La main de l'instantané est alors ce qui touche, et non le poignet : le creux de la paume, ou les phalanges du poing.

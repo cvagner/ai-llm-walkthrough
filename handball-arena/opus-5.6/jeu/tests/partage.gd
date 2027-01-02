@@ -36,9 +36,10 @@ func ordres() -> Array:
 # ---------- ce que montre la vidéo
 func _film() -> void:
 	jeu = ouvrir(); v = jeu.partage
-	var tot := {n = 0, place = 0.0, ballon = 0.0, score = 0, propre = 0, humeur = 0.0}; var durees := Vector2(INF, 0.0); var bons := true; var lents := INF; var buts := 0; var voulus := 0; var joues := 0; var tard := 0; var vus := 0; var camera := 0.0; var bref := true
+	var tot := {n = 0, place = 0.0, ballon = 0.0, score = 0, passif = 0, propre = 0, humeur = 0.0}; var durees := Vector2(INF, 0.0); var bons := true; var lents := INF; var buts := 0; var voulus := 0; var joues := 0; var tard := 0; var vus := 0; var camera := 0.0; var bref := true
 	for g in [3, 4, 5]:
-		jeu.jouer(true, 300.0, g, g == 4); bref = bref and not v.prete() and not v.bouton.visible
+		jeu.jouer(true, 300.0, g, g == 4); jeu.s.passif_max = 4.0 if g == 5 else jeu.s.passif_max # averti presque à chaque attaque
+		bref = bref and not v.prete() and not v.bouton.visible
 		for quoi: String in ["but", "pause", "but"]:
 			if quoi == "but":
 				var n: int = jeu.s.score[0] + jeu.s.score[1]
@@ -56,9 +57,9 @@ func _film() -> void:
 				var k := int(jeu.rejeu.i); var a := fposmod(jeu.rejeu.i, 1.0); var f: PackedFloat32Array = jeu.film[k]; var h: PackedFloat32Array = jeu.film[k + 1]; tot.n += 1
 				for i in 16: tot.place = maxf(tot.place, Vector2(jeu.gens[i].position.x - lerpf(f[i * I.N + I.X], h[i * I.N + I.X], a), jeu.gens[i].position.z - lerpf(f[i * I.N + I.Z], h[i * I.N + I.Z], a)).length())
 				if int(h[I.BALLON + 8]) < 0 and v.clip.lance: tot.ballon = maxf(tot.ballon, jeu.ballon.position.distance_to(Vector3(lerpf(f[I.BALLON], h[I.BALLON], a), lerpf(f[I.BALLON + 1], h[I.BALLON + 1], a), lerpf(f[I.BALLON + 2], h[I.BALLON + 2], a)) + jeu.ecart))
-				var n: Array = v.notes[k]; tot.score += int(jeu.ui.l_score[0].text != str(n[0]) or jeu.ui.l_score[1].text != str(n[1]) or jeu.ui.l_temps.text != "%02d:%02d" % [int(n[2]) / 60, int(n[2]) % 60])
+				var n: Array = v.notes[k]; tot.score += int(jeu.ui.l_score[0].text != str(n[0]) or jeu.ui.l_score[1].text != str(n[1]) or jeu.ui.l_temps.text != "%02d:%02d" % [int(n[2]) / 60, int(n[2]) % 60] or jeu.ui.l_passif.visible != (n[6] >= 0) or n[6] >= 0 and jeu.ui.l_passif.get_child(0).text != JeuPassif.texte(n[6])); tot.passif += int(n[6] >= 0)
 				tot.humeur = maxf(tot.humeur, absf(jeu.ambiance.debout[0] - n[5][0]) + absf(jeu.ambiance.claque[1] - n[5][3]))
-				tot.propre += int(jeu.ui.bords.any(func(b: Dictionary) -> bool: return b.barre.visible) or jeu.anneaux.any(func(x: MeshInstance3D) -> bool: return x.visible) or jeu.repere.visible or jeu.cible.visible or jeu.ui.voile.visible or v.bouton.visible or jeu.ui.bulle.visible or jeu.ui.p_info.modulate.a > 0.0 or jeu.ui.l_passif.visible)
+				tot.propre += int(jeu.ui.bords.any(func(b: Dictionary) -> bool: return b.barre.visible) or jeu.anneaux.any(func(x: MeshInstance3D) -> bool: return x.visible) or jeu.repere.visible or jeu.cible.visible or jeu.ui.voile.visible or v.bouton.visible or jeu.ui.bulle.visible or jeu.ui.p_info.modulate.a > 0.0)
 				if avant != Vector3.INF and v.clip.lance: camera = maxf(camera, avant.distance_to(jeu.cam.position) / DT)
 				avant = jeu.cam.position
 				if pas >= 0.0 and v.clip.t == 0.0: lents = minf(lents, jeu.rejeu.i - pas)
@@ -72,7 +73,7 @@ func _film() -> void:
 	noter("le bouton apparaît après un but, et rien n'est proposé avant deux secondes de jeu", vus == 6 and bref, "%d fois sur 6" % vus)
 	noter("dix secondes de jeu, le but dedans, puis le menu de pause", bons and buts == 6 and durees.x > 10.0 and durees.y < 17.5, "neuf vidéos de trois matchs, de %.1f à %.1f s avec l'amorce et le carton de fin" % [durees.x, durees.y])
 	noter("joueurs et ballon là où ils étaient", tot.place < 0.001 and tot.ballon < 0.001, "%d images ; au pire %.1f mm pour un joueur, %.1f mm pour le ballon" % [tot.n, tot.place * 1000.0, tot.ballon * 1000.0])
-	noter("le score, le chronomètre et l'humeur du public sont ceux du moment", tot.score == 0 and tot.humeur < 0.0001)
+	noter("score, chronomètre, décompte du jeu passif et humeur du public sont ceux du moment", tot.score == 0 and tot.humeur < 0.0001 and tot.passif > 120, "%d images pendant un avertissement" % tot.passif)
 	noter("ni anneaux, ni tableau de bord, ni menus à l'image", tot.propre == 0)
 	noter("tous les sons du passage, dans l'ordre et à leur place", joues == voulus and voulus > 60 and tard <= 1, "%d sons, %d pas de retard au plus" % [voulus, tard])
 	noter("ralenti autour du but, caméra du match sans saut", lents < 0.45 and camera < 14.0, "au plus lent %.0f %% de la vitesse ; caméra à %.1f m/s au plus" % [lents * 100.0, camera])

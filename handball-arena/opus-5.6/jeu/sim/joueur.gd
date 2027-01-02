@@ -99,6 +99,7 @@ var stance := 0
 var recv := false
 var sig := 0
 var sig_t := 0.0
+var sig_puis := 0   ## geste d'arbitre à faire ensuite
 var touch := -1
 # parade du gardien
 var sv := Vector3.ZERO

@@ -728,6 +728,8 @@ func ia_porteur(q: Joueur, e: Equipe, team: int) -> void:
 		return
 	if q.zero_t > 0.0 and q.y > 0.0: # en l'air pour son appui zéro : il attend de se poser
 		return
+	if passif and _presser(q, e, team, d, zd):
+		return
 	if q.ai_mode == REMONTE and _ailier_revient(q, e, team):
 		return
 	if Feintes.jouer(self, q, e, d, zd) or Rythme.jouer(self, q, e, d, zd) or Appels.lire(self, q, e):
@@ -861,6 +863,25 @@ func ia_porteur(q: Joueur, e: Equipe, team: int) -> void:
 			ia_tirer(q, -1)
 			return
 		passe_voisin(q, e, team, 0.28)
+
+## Équipe avertie pour jeu passif : moins il reste de passes, moins il attend une bonne position. Après la dernière, il va au but et tire.
+func _presser(q: Joueur, e: Equipe, team: int, d: float, zd: float) -> bool:
+	var n := JeuPassif.reste(self)
+	var nd := adversaire_proche(q)
+	if est_pivot(q):
+		if n > 0 or zd < 7.6: return false # près de la ligne, il tire déjà tout seul
+	elif n > 0:
+		if q.ai_t < 0.2 or zd > 9.8 - 0.4 * n or nd < 0.7 + 0.2 * n: return false
+		ia_tirer(q, -1); return true
+	if zd < 8.0 or q.ai_t > 1.1 and zd < 11.5 or (nd < 1.5 or q.contact > 0.0 or q.steps >= 3 and not q.drib) and zd < 10.5:
+		ia_tirer(q, -1); return true
+	if not q.drib and not q.dribbled and q.steps >= 2: commencer_dribble(q)
+	if q.ai_mode != 4:
+		q.ai_mode = 4
+		var a := Terrain.arc_point(intervalle_proche(team, Terrain.arc_t(u_de(q.x, d), d * q.z, 7.5)), 7.2)
+		q.ai_tx = d * (DL - a.x); q.ai_tz = d * a.y
+	q.tx = q.ai_tx; q.tz = q.ai_tz; q.tsp = q.vmax; q.face_on = false; e.combo = {}; e.etape = -1
+	return true
 
 ## Appui zéro : lancé sans ballon, il prend une impulsion de quelques centimètres juste avant de recevoir et se pose sur les deux pieds
 ## à la fois. Cette réception ne compte pas dans ses trois pas : il peut enchaîner un un contre un de n'importe quel côté.
@@ -1025,6 +1046,7 @@ func ia_attaque(team: int, h: Joueur) -> void:
 		e.st = PLACE
 	if e.st == MONTEE or coup_jete:
 		e.tempo = 0
+	elif passif: e.tempo = 1 # avertie : chacun arrive lancé
 	_annoncer_pour(team, e, h)
 	if not e.combo.is_empty():
 		_suivre_combinaison(team, e, h)
@@ -1203,7 +1225,7 @@ func ia_defense(team: int, h: Joueur) -> void:
 		if q.ai_cd > 0.0:
 			q.ai_cd -= DT; sp = 1.5
 		elif r == proche and czd < 11.8: # sort à 8 ou 9 m et attend le porteur, sans monter plus haut
-			dd = clampf(czd - 0.85, dd, maxf(dd, 8.5)); tt = Terrain.arc_t(cu, cw, dd); mode = 1 if h == c else 0; sp = q.vmax
+			dd = clampf(czd - 0.85, dd, maxf(dd, 9.1 if passif else 8.5)); tt = Terrain.arc_t(cu, cw, dd); mode = 1 if h == c else 0; sp = q.vmax
 		elif r == aide: # le défenseur suivant quitte son vis-à-vis pour fermer l'intervalle attaqué
 			dd = clampf(czd - 1.2, 6.45, 8.0); tt = Terrain.arc_t(u_de(_pt_aide.x, da), da * _pt_aide.y, dd); mode = 1; sp = q.vmax
 		elif h != null and h == c and czd < 11.0 and tm[at].mvt == Appels.BLOC and tm[at].mvt_e == 1 and tm[at].mvt_o == q.id and tm[at].mvt_c == h.id:
@@ -1471,6 +1493,7 @@ func _ia_arbitres() -> void:
 		if absf(but.z) < 8.2 and Terrain.zone_dist(DL - d * but.x, but.z) < 8.0:
 			x = but.x
 	_mener_arbitre(but, x, z)
+	JeuPassif.signaler(self, champ)
 	if not proces.is_empty(): # il s'approche du fautif, puis montre sa sanction sur place
 		var a := p[proces.arb]
 		var o := p[proces.liste[proces.i][0]]
@@ -1817,7 +1840,7 @@ func entrainer(kind: String, a: int, vi := 0) -> void:
 
 func preparer_entrainement() -> void:
 	entr.reset = 0.0; entr.t = 0.0; entr.fait = false
-	phase = Phase.JEU; auto = true; dir = [1.0, -1.0]; coup_jete = false; poss = 0; passif_t = 0.0; passif = false; rs.type = ""
+	phase = Phase.JEU; auto = true; dir = [1.0, -1.0]; coup_jete = false; poss = 0; JeuPassif.effacer(self); rs.type = ""
 	for q in p:
 		q.ctrl = -1; Chocs.oublier(q); Feintes.oublier(q)
 		if q.arbitre:

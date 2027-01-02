@@ -28,6 +28,7 @@ lancer semelles1 res://tests/semelles.tscn -- 5 2 1 110
 lancer semelles0 res://tests/semelles.tscn -- 1 1 0 110
 for g in dribble surface jets engagement ballon jeu relance corps rythme arbitres; do lancer "$g" --script res://tests/regles.gd -- "$g"; done
 for g in tenues parcours deux main_ballon gestes mouvements gardien tactile salle image face visage travelling chocs contre traces; do lancer "$g" "res://tests/$g.tscn"; done
+for g in regle image match; do lancer "passif_$g" res://tests/passif.tscn -- "$g"; done
 lancer ligne_jeu res://tests/ligne_jeu.tscn
 for g in plan hommes femmes bras_h bras_f jeu abreger ligne; do lancer "entree_$g" res://tests/entree.tscn -- "$g"; done
 for g in film match arrets ligne; do lancer "partage_$g" res://tests/partage.tscn -- "$g"; done

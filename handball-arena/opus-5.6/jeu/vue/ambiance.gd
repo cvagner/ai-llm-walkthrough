@@ -42,7 +42,11 @@ func _reagir(e: Dictionary) -> void:
 		"2min", "disqualification":
 			_applaudir(1 - k, 0.5, 1.8)
 			if k == 0: _g = 4.0
-		"zone", "jeu-passif", "faute-tireur":
+		"avertissement-passif": _applaudir(1 - k, 0.35, 2.0) # les supporters de l'équipe qui défend l'encouragent
+		"jeu-passif":
+			_applaudir(1 - k, 0.6, 2.2)
+			if k == 0: _g = 2.2
+		"zone", "faute-tireur":
 			if k == 0: _g = 2.2
 		"mi-temps", "fin": _applaudir(0, 0.9, 6.0); _applaudir(1, 0.9, 6.0); tambour = false; _repos = 20.0
 	if String(e.c).begins_with("tir:"): _pic = maxf(_pic, 0.7)

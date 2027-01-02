@@ -45,7 +45,7 @@ func _page(ordre: String, o := {}) -> void:
 ## Un pas de plus dans le film.
 func noter() -> void:
 	var s: Simulation = jeu.s
-	_n += 1; notes.append([s.score[0], s.score[1], s.clock, s.half, s.msg if s.msg_t > 0.0 else "", jeu.ambiance.etat()])
+	_n += 1; notes.append([s.score[0], s.score[1], s.clock, s.half, s.msg if s.msg_t > 0.0 else "", jeu.ambiance.etat(), JeuPassif.affiche(s)])
 ## Le film a perdu ses premiers pas.
 func rogner(trop: int) -> void:
 	notes = notes.slice(trop)
@@ -117,7 +117,7 @@ func avancer(dt: float) -> void:
 	while clip.but < buts.size() and buts[clip.but][0] <= la:
 		var b: Array = buts[clip.but]; clip.but += 1; jeu.salle.secouer(b[1], b[2], b[3])
 	if jeu.rejeu.i >= clip.fin: clip.t = 0.001; _page("carton", {duree = CARTON})
-## Score, chronomètre, mi-temps et message du passage montré.
+## Score, chronomètre, mi-temps, message, humeur du public et passes restantes (jeu passif) du passage montré.
 func tableau() -> Array:
 	return notes[clampi(int(jeu.rejeu.i), 0, notes.size() - 1)]
 func sonner(dt: float) -> void:

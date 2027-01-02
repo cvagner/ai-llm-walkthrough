@@ -141,9 +141,12 @@ var dir := [1.0, -1.0]
 var poss := 0
 var att := -1                   ## équipe qui a eu le ballon en dernier : change à chaque attaque, pas à chaque arrêt
 var coup_jete := false          ## jet en cours d'exécution (entre le sifflet et le lâcher)
-var passif_t := 0.0
-var passif := false
-var passif_n := 0
+# refus de jeu (JeuPassif)
+var passif_max := 15.0          ## temps d'attaque avant l'avertissement (s), selon la durée du match
+var passif_t := 0.0             ## temps d'attaque, puis temps écoulé depuis l'avertissement
+var passif := false             ## l'équipe est avertie : les arbitres ont le bras levé
+var passif_n := 0               ## passes comptées depuis
+var passif_c := false           ## passe ou tir contré, personne n'a encore le ballon
 var def_sys := [0, 2]
 var auto := false
 var t := 0.0
@@ -251,7 +254,7 @@ var nb_roulettes := [0, 0]
 func debuter(graine: int, duree_mt := 300.0) -> void:
 	alea.seed = graine
 	creer_joueurs()
-	clock = 0.0; chrono_arrete = true; half = 0; half_len = duree_mt; score = [0, 0]; dir = [1.0, -1.0]; ev.clear(); sons.clear(); t = 0.0
+	clock = 0.0; chrono_arrete = true; half = 0; half_len = duree_mt; passif_max = JeuPassif.temps(duree_mt); score = [0, 0]; dir = [1.0, -1.0]; ev.clear(); sons.clear(); t = 0.0
 	nb_schwenker = 0; nb_roulettes = [0, 0]
 	att = -1; fa = {}; dues.clear(); a_juger.clear(); proces = {}; jaunes = [0, 0]; tmo_total = [0, 0]; tmo_mt = [0, 0]; entr = {}; ferveur = 0.0; msg_t = 0.0; arret_t = 0.0
 	tm = [Equipe.new(), Equipe.new()]
@@ -262,7 +265,7 @@ func debuter(graine: int, duree_mt := 300.0) -> void:
 		c.vider(); c.choisi = -1; c.joueur = -1; c.arme = false; c.charge = 0.0; c.meneur = false; c.vu = -1
 	for q in p:
 		if not q.arbitre: q.role = q.id % 7
-		Feintes.oublier(q); q.exclu = 0; q.attend = false; q.assis = false; q.dedans = false; q.retenu = 0.0; q.bute = 0.0; q.off = false; q.jaune = false; q.deux_min = 0; q.disq = false; q.act = 0; q.leurre_t = 0.0; q.saut_t = 0.0; q.drib = false; q.ctrl = -1; q.stance = 0; q.sig = 0; q.foul_cd = 0.0; q.contact = 0.0; q.crie = 0.0; q.zero_t = 0.0; q.ai_cd = 0.0; q.pt = 0.0; q.pj = 0.0; q.lu = 0.0; q.gc = 1.0; q.bit = false
+		Feintes.oublier(q); q.exclu = 0; q.attend = false; q.assis = false; q.dedans = false; q.retenu = 0.0; q.bute = 0.0; q.off = false; q.jaune = false; q.deux_min = 0; q.disq = false; q.act = 0; q.leurre_t = 0.0; q.saut_t = 0.0; q.drib = false; q.ctrl = -1; q.stance = 0; q.sig = 0; q.sig_puis = 0; q.foul_cd = 0.0; q.contact = 0.0; q.crie = 0.0; q.zero_t = 0.0; q.ai_cd = 0.0; q.pt = 0.0; q.pj = 0.0; q.lu = 0.0; q.gc = 1.0; q.bit = false
 	placer_equipes(); poser_au_centre()
 	poss = 1
 	reprise("eng", 0, 0.0, 0.0)
@@ -280,17 +283,18 @@ func donner(q: Joueur) -> void:
 		p[i].recv = false
 	var reprise_en_jeu := att != q.team and phase == Phase.JEU
 	if att != q.team:
-		att = q.team; _nouvelle_attaque()
+		att = q.team; _nouvelle_attaque(); JeuPassif.effacer(self)
 		for i in 14: p[i].dedans = false
 		for x in tm: x.mvt = 0; x.mvt_vu = -1
 	if poss != q.team:
-		poss = q.team; passif_t = 0.0; passif = false; passif_n = 0
+		poss = q.team
 		var e := tm[q.team]
 		e.st = MONTEE; e.combo = {}; e.etape = -1; e.passes = 0; e.tempo = 0; e.fort_a = 3 + int(rnd() * 3.0)
 		if auto:
 			decaler_postes(e)
 		tm[1 - q.team].combo = {}; tm[1 - q.team].etape = -1
 		evt("possession", q.team)
+	JeuPassif.recuperer(self)
 	if reprise_en_jeu: _recuperation(q)
 func _recuperation(_q: Joueur) -> void: pass
 
@@ -365,8 +369,8 @@ func reprise(type: String, team: int, x: float, z: float) -> void:
 		e.combo = {}; e.etape = -1; e.tempo = 0
 	for c in commandes:
 		c.arme = false; c.charge = 0.0; c.joueur = -1
-	if avant != team or type == "eng" or type == "7m":
-		passif_t = 0.0; passif = false; passif_n = 0
+	if avant != team or type == "eng" or type == "7m": JeuPassif.effacer(self)
+	else: JeuPassif.jet(self)
 	poss = team
 	if proces.is_empty(): _signaler_reprise()
 	evt("reprise:" + type, team)
@@ -430,7 +434,7 @@ func _signaler_reprise() -> void:
 ## Règles 2.9 et 16.4 : trois coups de sifflet brefs et le geste n° 15 arrêtent le temps ; puis bras levé, deux doigts écartés (geste n° 14),
 ## face au joueur, puis vers la table de marque. Le joueur sort s'asseoir sur son banc et le jeu ne reprend qu'ensuite.
 ## Un avertissement ne demande qu'un carton jaune, sans arrêter le temps.
-enum { AUCUN, PASSIF, DIRECTION, SEPT, TEMPS, BUT, DIRECTION_G, DEUX_JOUEUR, DEUX_TABLE, JAUNE, ROUGE_JOUEUR, ROUGE_TABLE } ## gestes, dans Joueur.sig
+enum { AUCUN, PASSIF, DIRECTION, SEPT, TEMPS, BUT, DIRECTION_G, DEUX_JOUEUR, DEUX_TABLE, JAUNE, ROUGE_JOUEUR, ROUGE_TABLE, PASSIF_SIFFLE } ## gestes, dans Joueur.sig
 const PR_JOUEUR := 1.45 ## fin du geste n° 15 : il se tourne vers le joueur
 const PR_SORT := 2.75   ## le joueur a compris, il s'en va
 const PR_TABLE := 3.15
@@ -521,6 +525,7 @@ func sanction(o: Joueur, niveau: int) -> String:
 		niveau = 1
 	if niveau == 1 and not o.jaune and jaunes[o.team] < 3:
 		o.jaune = true; jaunes[o.team] += 1; evt("avertissement", o.team, o.id); a_juger.append([o.id, "jaune"])
+		if o.team != att: JeuPassif.effacer(self)
 		return "avertissement n° %d" % o.num
 	if o.role == 0:
 		return ""
@@ -530,6 +535,7 @@ func sanction(o: Joueur, niveau: int) -> String:
 	if dehors >= 3:
 		return ""
 	chrono_arrete = true
+	if o.team != att: JeuPassif.effacer(self)
 	o.deux_min += 1; o.exclu = 1; o.off = true; o.act = 0; o.dedans = false; o.assis = false; o.attend = entr.is_empty()
 	var prises := []
 	for r in range(1, 7):
@@ -946,7 +952,7 @@ func _lacher_tir(q: Joueur) -> void:
 	if q.shot == Gestes.ROUCOULETTE:
 		b.w = av * (45.0 if q.lefty else -45.0)
 	b.etat = B_VOL; b.kind = K_TIR; b.porteur = -1; b.tireur = q.id; b.last_team = q.team; b.last_p = q.id; b.vol = 0.0; b.vu = 0; b.rebonds = 0; b.tir = q.shot; b.hit_cd = 0.0
-	passif_t = 0.0; passif = false; passif_n = 0; coup_jete = false
+	coup_jete = false
 	_gardien_reagit(gb, q, g, arrete)
 
 ## Hauteur à partir de laquelle le gardien pare de la main ; en dessous, du pied et de la main.
@@ -1334,9 +1340,9 @@ func _ballon(vivant: bool) -> void:
 						return
 					b.hit_cd = 0.2; b.last_team = o.team; b.last_p = o.id; b.kind = K_RIEN; b.etat = B_LIBRE; b.libre_t = 0.0; b.effet = false
 					if r == 0:
-						evt("arret", o.team, o.id); arret_t = 0.5
+						evt("arret", o.team, o.id); arret_t = 0.5; JeuPassif.effacer(self)
 					else:
-						evt("contre", o.team, o.id); dire("Contre !", 1.4)
+						evt("contre", o.team, o.id); dire("Contre !", 1.4); JeuPassif.contre(self)
 					break
 		var cote := 1.0 if b.x > 0.0 else -1.0
 		if absf(avant) <= DL and absf(b.x) > DL:
@@ -1351,7 +1357,7 @@ func _ballon(vivant: bool) -> void:
 				if m == RENTRE:
 					evt("poteau-rentrant", b.last_team, v0); _but(cote); dire("Barre rentrante : BUT !" if barre else "Poteau rentrant : BUT !", 2.6); return
 				b.kind = K_RIEN; b.etat = B_LIBRE; b.libre_t = 0.0
-				evt("poteau", b.last_team, v0); dire("Barre !" if barre else "Poteau !", 1.4)
+				evt("poteau", b.last_team, v0); dire("Barre !" if barre else "Poteau !", 1.4); JeuPassif.effacer(self)
 				if m == SORT:
 					_sortie(true, cote); return
 				b.x = cote * (DL - 0.02); b.y = yc; b.z = z1
@@ -1470,15 +1476,12 @@ func _reception(sp: float) -> void:
 				var kf := b.kf
 				b.kf = false
 				donner(q); evt("reception", q.team, q.id)
+				if JeuPassif.passe(self, q): return
 				if kf and q.y > 0.1:
 					var v := viser(q, Gestes.SUSPENSION)
 					lancer_tir(q, Gestes.KUNGFU, v.x, v.y, 0.9)
 					return
 				tm[q.team].passes += 1
-				if passif:
-					passif_n += 1
-					if passif_n >= 5:
-						evt("jeu-passif", q.team); jet_franc(1 - q.team, q.x, q.z, "Jeu passif")
 				return
 		if b.vol >= 0.1:
 			var ot := 1 - b.last_team
@@ -1494,7 +1497,7 @@ func _reception(sp: float) -> void:
 				if rnd() < (0.8 if o.ctrl >= 0 else 0.34) * (0.5 if b.rebond else 1.0): # à terre, le ballon est plus difficile à couper
 					donner(o); evt("interception", o.team, o.id); dire("Interception !", 1.4)
 					return
-				b.vx *= 0.35; b.vz *= 0.35; b.kind = K_RIEN; b.etat = B_LIBRE; b.libre_t = 0.0; b.last_team = o.team; b.last_p = o.id
+				b.vx *= 0.35; b.vz *= 0.35; b.kind = K_RIEN; b.etat = B_LIBRE; b.libre_t = 0.0; b.last_team = o.team; b.last_p = o.id; JeuPassif.contre(self)
 				return
 		if b.vol > 2.2 or b.rebonds > 1:
 			b.kind = K_RIEN; b.etat = B_LIBRE; b.libre_t = 0.0; q.recv = false
@@ -1513,8 +1516,9 @@ func _reception(sp: float) -> void:
 				continue # règle 6.5 : le ballon au sol dans la surface appartient au gardien
 			var dos := cos(q.yaw) * (b.x - q.x) + sin(q.yaw) * (b.z - q.z) < -0.15 and b.libre_t < 1.2 and q.role != 0 # ballon dans son dos : il se tourne d'abord
 			if not dos and d2(q.x - b.x, q.z - b.z) < 0.75 and b.y < q.y + 1.9 and (b.libre_t > 0.22 or sp < 7.0):
-				var bas := b.y < 0.5
+				var bas := b.y < 0.5; var passe := b.last_team == q.team and b.last_p != q.id # mal reçue puis ramassée, c'est quand même une passe
 				donner(q); evt("ramasse", q.team, q.id); q.du_sol = true
+				if passe and JeuPassif.passe(self, q): return
 				if q.role == 0 and bas and q.act == 0:
 					q.act = Joueur.RAMASSE; q.at = 0.0; q.ad = 0.45
 				return
@@ -1690,7 +1694,7 @@ func _compteurs(q: Joueur) -> void:
 	if q.sig_t > 0.0:
 		q.sig_t -= DT
 		if q.sig_t <= 0.0:
-			q.sig = 0
+			q.sig = q.sig_puis; q.sig_t = 1.2 if q.sig_puis != AUCUN else 0.0; q.sig_puis = AUCUN
 	q.x = clampf(q.x, -22.5, 22.5); q.z = clampf(q.z, -12.5, 12.5)
 
 ## Le défenseur bute dans le dos du bloqueur : il ne le traverse pas et doit le contourner, à petits pas.
@@ -1858,10 +1862,7 @@ func _regles() -> void:
 			return
 		if h.role != 0 and not coup_jete and _defense_en_zone(h):
 			return
-	if b.etat != B_FILET: # jeu passif : geste d'avertissement, puis quatre passes au plus
-		passif_t += DT
-		if not passif and passif_t > 26.0:
-			passif = true; passif_n = 0; evt("avertissement-passif", poss); p[14].sig = 1; p[14].sig_t = 4.0
+	JeuPassif.suivre(self, h)
 
 # ---------- avantage (règles 13.2 et 14.2)
 ## Faute relevée, pas encore sifflée : le jeu continue tant que l'équipe attaquante peut poursuivre son action.

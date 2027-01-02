@@ -27,6 +27,7 @@ var p_msg: PanelContainer
 var l_info: Label
 var p_info: PanelContainer
 var l_passif: PanelContainer
+var passes_vues := -1          ## passes restantes affichées dans ce bandeau
 var l_excl: Label
 var bords: Array[Dictionary] = [] ## tableau de bord de chaque personne : barre, pas, temps, geste, force, mode
 var l_mesures: Label
@@ -110,8 +111,8 @@ func brancher(j: Node3D) -> void:
 	sm.border_width_bottom = 4; sm.border_color = TURQ
 	p_msg = _panneau(sm, l_msg); p_msg.modulate.a = 0.0
 	_ancrer(p_msg, true, 96)
-	l_passif = _panneau(_boite(Color("ffc53d"), 4, Vector2(14, 2)), _texte("JEU PASSIF — geste d'avertissement", 19, gras, Color("111111"))); l_passif.visible = false
-	_ancrer(l_passif, true, 152)
+	l_passif = _panneau(_boite(Color("ffc53d"), 4, Vector2(14, 2)), _texte("", 26, gras, Color("111111"))); l_passif.visible = false
+	_ancrer(l_passif, true, 98)
 	l_attente = _texte("", 30, gras, FOND)
 	p_attente = _panneau(_boite(Color("ffc53d"), 6, Vector2(26, 8)), l_attente); p_attente.visible = false
 	_ancrer(p_attente, true, 210)
@@ -192,6 +193,17 @@ func attendre(t: String) -> void:
 	p_attente.visible = t != ""
 	if t != "": _ecrire(l_attente, t)
 
+## Jeu passif : tant que l'arbitre a le bras levé, les passes qu'il reste. Le bandeau grossit un instant à chaque passe comptée, et vire au rouge quand il faut tirer.
+func _compter_passes(n: int, k: float) -> void:
+	l_passif.visible = n >= 0
+	var h := 150.0 if n >= 0 else 96.0; var z: Control = p_msg.get_parent() # les annonces passent dessous : elles durent peu, et le bandeau ne cache pas le jeu sur un petit écran
+	z.offset_top = h; z.offset_bottom = h
+	if n >= 0: _ecrire(l_passif.get_child(0), dit(JeuPassif.texte(n)))
+	if n != passes_vues:
+		passes_vues = n
+		if n >= 0: l_passif.scale = Vector2.ONE * 1.35; (l_passif.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = Color("ff6a4d") if n == 0 else Color("ffc53d")
+	l_passif.pivot_offset = l_passif.size * 0.5; l_passif.scale += (Vector2.ONE - l_passif.scale) * k * 0.5
+
 func _ecrire(l: Label, t: String) -> void:
 	if l.text != t:
 		l.text = t
@@ -220,7 +232,7 @@ func maj(dt: float) -> void:
 	_placer_bulle(s, dt)
 	info_t = maxf(0.0, info_t - dt)
 	p_info.modulate.a = 0.0 if clip else p_info.modulate.a + ((1.0 if info_t > 0.0 else 0.0) - p_info.modulate.a) * k
-	l_passif.visible = s.passif and not clip
+	_compter_passes(n[6] if clip else JeuPassif.affiche(s), k)
 	var ex := PackedStringArray()
 	for i in 14:
 		if s.p[i].exclu in [1, 2] and not clip:
