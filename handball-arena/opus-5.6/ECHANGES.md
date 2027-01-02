@@ -1644,7 +1644,7 @@ Vérifié ensuite sur le site publié, au format téléphone : le décompte et l
 
 > Dans un sous agent, améliore la vue de derrière les joueurs. Elle est très intéressante mais il y a des à coups. Les déplacements de la vue doivent être plus smooth.
 
-**Réponse :** en cours dans un sous-agent.
+**Réponse :** la plupart des à-coups venaient des passes : ballon en l'air, la vue visait un autre joueur puis revenait. Les autres venaient des changements de possession et de joueur dirigé. La caméra (`jeu/vue/suivi.gd`) suit maintenant avec un ressort amorti, part avec la passe et tourne autour du joueur au lieu de traverser la scène. Une direction tenue pendant le demi-tour garde son sens. Secousses par minute, une personne aux commandes : 4 au lieu de 31. Le ballon et le joueur dirigé sont plus souvent à l'image ; le but attaqué un peu moins (98,0 % au lieu de 98,9), car le demi-tour prend plus de temps. La simulation ne change pas. Ressenti sur téléphone et vraie partie en ligne : non vérifiés.
 
 > La 1-5 est bien comme ça.
 
@@ -1653,3 +1653,21 @@ Vérifié ensuite sur le site publié, au format téléphone : le décompte et l
 **Réponse :** commitée et poussée sur `main`, 609 contrôles réussis.
 
 > montre-moi la vidéo de la vue de derrière dès qu'elle est prête
+
+**Réponse :** vidéo avant/après montrée, avec deux points à regarder : une demi-seconde sans joueur à l'image quand le ballon est récupéré très loin, et un demi-tour rapide à la perte de balle.
+
+> oui
+
+**Réponse :** code relu ; fusion avec la 1-5, suite complète et essai dans un navigateur avant de pousser.
+
+> supprime aussi la copie du sous-agent 1-5 et ses mesures
+
+**Réponse :** supprimées, avec la branche ; la vidéo avant/après est gardée.
+
+> supprime aussi la copie de la vue de derrière une fois poussée
+
+> toujours pas terminé ?
+
+> Où en es-tu ?
+
+**Réponse :** 627 contrôles réussis, essai dans un navigateur sans erreur, vue poussée sur `main`. La copie de travail est supprimée ensuite.
