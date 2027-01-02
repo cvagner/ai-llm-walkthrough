@@ -1574,3 +1574,18 @@ Vérifié dans Chrome sur cet ordinateur : écran de chargement en quatre format
 > oui, commite et pousse sur main
 
 **Réponse :** commité et poussé sur `main`.
+
+> Lors de l'entrée des joueurs/joueuses, lorsque les joueurs adverses checkent, il faut que chaque checker se déplaçant ait son propre rythme car cela n'est pas naturel en l'état.
+
+**Réponse :** tout le monde avançait à la même vitesse et au même écart, comme deux trains qui se croisent : 83 % des checks tombaient à trois paires ou plus en même temps. Maintenant, chacun a son rythme, différent à chaque match.
+
+- **Allure** : chacun part à son heure, traîne ou presse le pas en chemin (de 1,9 à 2,4 m/s en moyenne selon la personne), et les écarts dans la file varient. Il ne reste que 13 % de checks simultanés.
+- **Gestes** : les mains se touchent toujours et les bras ne se traversent pas. Le premier de chaque file regarde plus tôt ceux d'en face, et la paume se retire un peu plus vite.
+- **Retours** : les sorties de file étant irrégulières, le jeu écarte de lui-même deux personnes qui se gêneraient en regagnant leur place.
+- **Durée** : l'entrée passe de 19,9 à 20,6 secondes au plus.
+
+Un contrôle du rythme est ajouté ; il échoue bien sur la version précédente. Suite complète : 520 contrôles réussis sur 520. Vidéos : `livraison/videos/entree-hommes.mp4` et `entree-femmes.mp4`.
+
+> lorsque tu auras fini et testé, commite et pousse.
+
+**Réponse :** commité et poussé sur `main`.
