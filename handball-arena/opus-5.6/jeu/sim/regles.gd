@@ -1935,6 +1935,7 @@ func _clore_avantage() -> void:
 	evt("avantage", fa.team, fa.h)
 	if fa.niv > 0:
 		dues.append([fa.o, fa.niv, fa.cause]); dire("Avantage", 1.0)
+		if fa.team == att: JeuPassif.effacer(self) # le carton viendra : l'avertissement tombe déjà
 	fa = {}
 
 func _contacts(h: Joueur) -> bool:

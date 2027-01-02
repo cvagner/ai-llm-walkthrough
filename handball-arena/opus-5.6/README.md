@@ -41,7 +41,7 @@ Sans validation, le ballon part au bout d'environ trois secondes. À deux face �
 
 **Jet franc, touche, corner, engagement** : le lanceur garde un pied au sol jusqu'au lâcher (règle 15.1). Il peut passer ou tirer directement (15.2), sans sauter : le tir part en appui ou à la hanche, quel que soit le geste choisi.
 
-**Jeu passif** : une équipe qui garde le ballon sans tirer est avertie (règles 7.11 et 7.12). Les deux arbitres lèvent le bras et le gardent levé, et l'écran compte les passes : il en reste quatre, et l'arbitre siffle un jet franc pour l'adversaire à la cinquième reçue. L'avertissement vient après 12 secondes d'attaque en 2 × 2 minutes, 15 en 2 × 5, 18 en 2 × 10 et 24 en 2 × 30. Après un jet franc ou une touche, l'équipe déjà avertie le reste ; un arrêt du gardien, un montant ou une sanction contre la défense efface l'avertissement.
+**Jeu passif** : une équipe qui garde le ballon sans tirer est avertie (règles 7.11 et 7.12). Les deux arbitres lèvent le bras et le gardent levé, et l'écran compte les passes : il en reste quatre, et l'arbitre siffle un jet franc pour l'adversaire à la cinquième reçue. L'avertissement vient après 12 secondes d'attaque en 2 × 2 minutes, 15 en 2 × 5, 18 en 2 × 10 et 24 en 2 × 30. Après un jet franc ou une touche, l'équipe déjà avertie le reste ; un arrêt du gardien, un montant ou une sanction contre la défense, même reportée par un avantage, efface l'avertissement.
 
 **Feintes** : les joueurs dirigés par l'ordinateur feintent une passe ou un tir à l'aile deux à trois fois par match de 4 minutes, et deux fois en moyenne sur un jet de 7 m. Pour feinter soi-même :
 

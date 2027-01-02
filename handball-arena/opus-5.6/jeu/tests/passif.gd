@@ -15,7 +15,7 @@ func noter(nom: String, regle: String, ok: bool, detail := "") -> void:
 
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
-	if a.is_empty() or a.has("regle"): _temps(); _bras(); _decompte(); _apres_la_quatrieme(); _contres(); _remises_a_zero(); _attente(); _entrainement()
+	if a.is_empty() or a.has("regle"): _temps(); _bras(); _decompte(); _apres_la_quatrieme(); _contres(); _remises_a_zero(); _avantage(); _attente(); _entrainement()
 	if a.is_empty() or a.has("image"): _bandeau(); _bras_affiche(false); _bras_affiche(true)
 	if a.is_empty() or a.has("match"): _matchs()
 	get_tree().quit(1 if ko else 0)
@@ -167,6 +167,24 @@ func _remises_a_zero() -> void:
 	attaque(120.0); var plein := tourner_jusqu_a("avertissement-passif"); averti(3); s._but(1.0)
 	attaque(120.0); tourner_jusqu_a("rien", plein * 0.7); s.sanction(s.p[10], 1); var t := tourner_jusqu_a("avertissement-passif")
 	noter("défenseur sanctionné : le temps d'attaque repart en entier", "interprétation 4 B, tableau 1", absf(t - plein) < 1.5, "%.1f s au lieu de %.1f s" % [t, plein])
+
+## Faute de la défense pendant l'avertissement : l'arbitre laisse jouer, mais le décompte ne doit pas se retourner contre l'équipe qui l'a subie.
+func _avantage() -> void:
+	var ok := averti(2); var h := s.porteur(); s._relever_faute(h, s.p[10], false, 1) # le ballon circule : l'avantage est joué, le carton attend
+	for i in 240:
+		if not s.dues.is_empty() or s.phase != Regles.Phase.JEU: break
+		passer(); s.pas()
+	noter("avantage joué, carton à venir pour un défenseur : l'avertissement est annulé", "13:2 et interprétation 4 B", ok and not s.dues.is_empty() and not s.passif and s.phase == Regles.Phase.JEU, "sanction reportée : %s ; encore averti : %s" % ["oui" if not s.dues.is_empty() else "non", "oui" if s.passif else "non"])
+	for niveau in [0, 1]:
+		ok = averti(4)
+		for i in 120:
+			if s.b.etat == Regles.B_VOL: break
+			passer(); s.pas()
+		ok = ok and s.b.etat == Regles.B_VOL; s._relever_faute(s.p[s.b.last_p], s.p[10], false, niveau) # passeur bousculé au lâcher de la cinquième passe
+		for i in 120:
+			if s.phase != Regles.Phase.JEU: break
+			s.pas()
+		noter("faute %s sur la cinquième passe : jet franc pour l'attaque" % ("avec carton" if niveau else "simple"), "13:2", ok and s.rs.type == "jf" and s.rs.team == 0 and not a_eu("jeu-passif") and s.passif == (niveau == 0), "jet franc pour %s%s" % [s.nom_equipe(s.rs.team), ", encore %d passe" % JeuPassif.reste(s) if s.passif else ", avertissement annulé"])
 
 ## Averti, garder le ballon en dribblant ne permet pas d'attendre.
 func _attente() -> void:

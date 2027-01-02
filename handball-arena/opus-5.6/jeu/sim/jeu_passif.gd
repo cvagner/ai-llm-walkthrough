@@ -50,6 +50,7 @@ static func passe(s: Regles, q: Joueur) -> bool:
 	if not s.passif: return false
 	s.passif_n += 1
 	if s.passif_n <= PASSES: return false
+	if not s.fa.is_empty() and s.fa.team == q.team: s._siffler_faute(); return true # bousculé en passant : c'est cette faute qui est sifflée
 	siffler(s, q)
 	return true
 static func siffler(s: Regles, q: Joueur) -> void:
