@@ -1605,3 +1605,13 @@ Un contrôle du rythme est ajouté ; il échoue bien sur la version précédente
 > oui
 
 **Réponse :** vidéo commitée et poussée sur `main`, sans attendre l'essai par le Wi-Fi : le bouton « Partager… » n'existe que sur le jeu publié. L'essai sur un vrai téléphone reste à faire.
+
+> 1 oui, 2 oui 3 oui
+
+**Réponse :** essai validé sur le Pixel 8a, sur le jeu publié : image fluide avec le son, menu de partage du téléphone, vidéo acceptée par WhatsApp et lisible à l'arrivée.
+
+**Réponse (refus de jeu) :** développé dans un sous-agent, puis réuni avec la vidéo. Passé un certain temps d'attaque, les deux arbitres lèvent le bras et le gardent levé, et l'écran compte les passes : quatre au plus, jet franc pour l'adversaire à la cinquième reçue (règles 7:11 et 7:12 de l'IHF). Temps avant l'avertissement : 12 s en 2 × 2 min, 15 s en 2 × 5, 18 s en 2 × 10, 24 s en 2 × 30. Le règlement ne fixe aucun nombre de secondes : ces temps sont réglés pour environ un avertissement par match. Averti, l'ordinateur tire plus vite. L'ancien compteur repartait de zéro à chaque jet franc : l'avertissement ne venait presque jamais. Les scores ne changent pas de façon mesurable. Le décompte apparaît aussi dans la vidéo à partager. Le test de fréquence des feintes porte désormais sur 18 matchs au lieu de 9, seuils inchangés : sur 9, le hasard suffisait à le faire échouer.
+
+> 1 et 2 oui
+
+**Réponse :** refus de jeu commité et poussé sur `main` ; copie de travail du sous-agent et branches déjà fusionnées supprimées.
