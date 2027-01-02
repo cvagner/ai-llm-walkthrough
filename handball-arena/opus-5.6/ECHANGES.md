@@ -1620,8 +1620,18 @@ Vérifié ensuite sur le site publié, au format téléphone : le décompte et l
 
 > Dans un sous agent, améliore le contact lors de fautes. Il faut un contact réel. Or, lorsqu'on voit un défenseur pousser un attaquant lors de replays (où on voit le mieux), on s'aperçoit qu'il reste un écart trop important.
 
-**Réponse :** en cours dans un sous-agent, pour toutes les fautes (pousser, tirer, ceinturer), en direct comme au ralenti.
+**Réponse :** pour toutes les fautes (pousser, tirer, ceinturer), en direct comme au ralenti. Les mains visaient un point fixé par la simulation, sans connaître le corps affiché, et le buste de l'attaquant partait aussitôt. Elles se lèvent maintenant à l'approche, se posent sur le corps affiché, le suivent pendant qu'il part, puis se retirent ; le défenseur avance d'un pas si besoin (`jeu/vue/contact.gd`). Au ralenti, une main touche pendant 100 % d'une poussée (médiane sur 126 fautes) contre 8 % avant ; en direct, 67 % contre 17 %. Seul l'affichage change : scores, fautes et exclusions sont identiques. Reste en direct environ une poussée sur dix qui ne touche pas, surtout sur un départ très rapide.
 
 > oui
 
 **Réponse :** correction du refus de jeu commitée et poussée sur `main`, sans attendre le travail sur les contacts. Le test de la part de buts en contre-attaque porte désormais sur cinq séries additionnées, mêmes limites : une seule série, d'une quinzaine de ballons, pouvait échouer par hasard.
+
+> Dans un sous agent, améliore la défense 1-5. Le défenseur avancé ne parcourt pas tout le terrain et mets plus d'effort du côté opposé au pivot. Aussi, le numéro 2 procède à un alignement. Trouve des informations sur des sites de référence et des gifs ou vidéos pour comprendre.
+
+**Réponse :** en cours dans un sous-agent : recherche de sources sur la 1-5 et sur l'alignement du numéro 2, puis correction du placement.
+
+> commite et pousse sur main quand les tests sont finis
+
+> corrige aussi la queue de cheval qui traverse l'épaule
+
+**Réponse :** la mèche n'évitait que la colonne et le cou. Elle contourne maintenant aussi le dessus de l'épaule, le bras et l'omoplate (`jeu/vue/queue_cheval.gd`). Plus d'un quart de la mèche était caché dans le corps sur 8,6 % des images, contre 0,2 % après, mesuré sur le vrai maillage pendant des matchs féminins. Reste une coiffure nouée bas dont le départ passe encore sous le col quand la joueuse relève la tête, buste penché (environ 2 % de ses images). Au passage, le lanceur de tests comptait comme réussi un groupe coupé par son délai : il le compte maintenant comme un échec.
