@@ -1,5 +1,5 @@
 extends Node
-## Contre-attaque et changement de rythme, dans la simulation seule : qui part, par où passe le ballon, combien de fois, et ce que peut faire une personne. godot --headless tests/contre.tscn [-- personne]
+## Contre-attaque et changement de rythme, dans la simulation seule : qui part, par où passe le ballon, combien de fois, et ce que peut faire une personne. godot --headless tests/contre.tscn [-- personne | ailier | serie <graine>]
 var ko := 0
 
 func noter(nom: String, ok: bool, detail: String) -> void:
@@ -20,16 +20,17 @@ static func nouveaux(s: Simulation, vu: int) -> Array:
 func _ready() -> void:
 	if "personne" in OS.get_cmdline_user_args(): _personne([0])
 	elif "ailier" in OS.get_cmdline_user_args(): _personne([1])
+	elif "serie" in OS.get_cmdline_user_args(): _ordinateur(int(OS.get_cmdline_user_args()[1]))
 	else: _ordinateur(); _pareil()
 	get_tree().quit(1 if ko else 0)
 
-## Douze mi-temps jouées par l'ordinateur, suivies pas à pas.
-func _ordinateur() -> void:
+## Douze mi-temps jouées par l'ordinateur, suivies pas à pas. Elles donnent une quinzaine de contre-attaques, trop peu pour juger la part de buts : lancer.sh additionne les lignes « #contre » de cinq séries.
+func _ordinateur(g0 := 40) -> void:
 	const MATCHS := 6.0
 	var departs := 0; var cotes := 0; var faux := 0; var lances := {longue = 0, relais = 0}; var par := {}; var recus := {longue = 0, relais = 0}; var coupes := 0; var buts := 0; var fautes := 0
 	var mauvais := 0; var lent: Array[float] = []; var vite: Array[float] = []; var reveil: Array[float] = []; var nl := 0; var rythmes := 0; var ailleurs := 0; var passes := 0; var loin := 0; var forts := 0; var encl := 0
 	for g in 12:
-		var s := partie(40 + g, g % 3); var vu := 0
+		var s := partie(g0 + g, g % 3); var vu := 0
 		var ca := {}; var ry := {}
 		while s.half == 0 and s.phase != Regles.Phase.FIN and s.t < 450.0:
 			s.pas(); s.sons.clear()
@@ -71,11 +72,13 @@ func _ordinateur() -> void:
 						if ry.tenu >= 30: vite.append(ry.vite) # une demi-seconde balle en main : celui qui passe aussitôt n'a pas le temps d'accélérer
 						reveil.append(ry.reveil if ry.reveil > 0.0 else 1.0); ry = {}
 	var n: int = lances.longue + lances.relais
+	print("#contre %d %d" % [n, buts])
+	noter("Contre-attaque : ni faute de pied ni de zone (série %d)" % g0, fautes == 0, "%d fautes pour %d ballons lancés" % [fautes, n])
+	if g0 != 40: return
 	noter("Contre-attaque : c'est l'ailier du côté opposé à la récupération qui file", departs >= 12 and cotes >= 8 and faux == 0, "%d départs, %d récupérations d'un côté, %d du mauvais côté" % [departs, cotes, faux])
 	noter("Contre-attaque : de temps en temps", n / MATCHS >= 2.0 and n / MATCHS <= 6.0, "%.1f ballons lancés par match de 2 × 5 min, pour les deux équipes" % (n / MATCHS))
 	noter("Contre-attaque : les deux circuits existent", lances.longue >= 3 and lances.relais >= 2 and mauvais == 0, "%d passes longues, %d par le pivot ; lancées par %s ; %d d'un autre joueur que le gardien, le numéro 2 du côté de la récupération ou le pivot" % [lances.longue, lances.relais, par, mauvais])
 	noter("Contre-attaque : le relais du pivot aboutit", part(recus.relais, lances.relais) >= 50.0 and part(recus.relais + recus.longue, n) >= 75.0 and part(coupes, n) <= 25.0, "l'ailier reçoit %d relais sur %d et %d passes longues sur %d ; %d ballons coupés" % [recus.relais, lances.relais, recus.longue, lances.longue, coupes])
-	noter("Contre-attaque : l'ailier finit seul ou presque, sans faute de pied ni de zone", part(buts, n) >= 55.0 and part(buts, n) <= 95.0 and fautes == 0, "%d buts pour %d ballons lancés (%.0f %%) ; %d fautes" % [buts, n, part(buts, n), fautes])
 	var ml := mediane(lent); var mv := mediane(vite); var mr := mediane(reveil)
 	noter("Changement de rythme : l'arrière marche, puis part à pleine vitesse", ml <= 1.5 and mv >= 5.0 and vite.size() >= 6, "%.1f m/s avant, %.1f m/s après (médianes de %d départs, dont %d où il garde le ballon)" % [ml, mv, lent.size(), vite.size()])
 	noter("Jeu placé : passes de voisin à voisin", loin <= 0.02 * passes and forts >= 5 * MATCHS and forts + encl >= 20 * MATCHS, "par match de 2 × 5 min : %.0f passes, %.1f par-dessus un voisin, %.1f temps forts, %.1f enclenchements" % [passes / MATCHS, loin / MATCHS, forts / MATCHS, encl / MATCHS])

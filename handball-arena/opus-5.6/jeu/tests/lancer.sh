@@ -20,6 +20,7 @@ lancer personne res://tests/face.tscn -- personne
 for g in sol pied; do lancer "jets_$g" res://tests/jets.tscn -- "$g"; done
 lancer contre_personne res://tests/contre.tscn -- personne
 lancer contre_ailier res://tests/contre.tscn -- ailier
+for g in 52 64 76 88; do lancer "contre_$g" res://tests/contre.tscn -- serie "$g"; done
 lancer chocs_corps res://tests/chocs.tscn -- corps
 lancer gardien_repos res://tests/gardien.tscn -- repos
 for g in 400 500; do lancer "feintes_$g" res://tests/feintes.tscn -- match "$g"; done
@@ -35,6 +36,10 @@ for g in film match arrets ligne; do lancer "partage_$g" res://tests/partage.tsc
 for g in reglage textes tirs match; do lancer "feminin_$g" res://tests/feminin.tscn -- "$g"; done
 for g in codes bonne mobile mauvaise ensemble; do lancer "ligne_$g" --script res://tests/ligne.gd -- "$g"; done
 wait
+# part de buts en contre-attaque : une centaine de ballons, sur les cinq séries de tests/contre.gd
+cat "$tmp/contre" "$tmp"/contre_[0-9]* | LC_ALL=C awk '/^#contre/ { s++; n += $2; b += $3 }
+  END { t = n ? 100 * b / n : 0; printf "| Contre-attaque : l'"'"'ailier finit seul ou presque | demande | %s | %d buts pour %d ballons lancés (%.0f %%), en %d séries |\n", (s == 5 && t >= 55 && t <= 95) ? "réussi" : "**ÉCHEC**", b, n, t, s }' >"$tmp/contre_buts"
+groupes+=(contre_buts)
 rapport="$tmp/rapport"
 { printf '# Tests des règles\n\n| Test | Règle | Résultat | Détail |\n|---|---|---|---|\n'
   for g in "${groupes[@]}"; do
