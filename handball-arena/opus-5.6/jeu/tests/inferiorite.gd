@@ -79,10 +79,10 @@ func _postes() -> void:
 	noter("À cinq, des enclenchements, mais aucun qui passe par un pivot", interdits.is_empty() and encl.size() >= 3, str(encl) + (" ; en trop : %s" % str(interdits) if not interdits.is_empty() else ""))
 	noter("À cinq, l'équipe marque encore", buts >= att * 0.25, "%d buts en %d attaques" % [buts, att])
 
-## De vraies exclusions, en match : le pivot change de poste, puis reprend le sien.
+## De vraies exclusions, en match : le pivot change de poste, puis reprend le sien. Deux matchs par système de défense : le nombre d'exclusions varie trop d'un match à l'autre pour en juger sur un seul.
 func _cycle() -> void:
-	var fautes := 0; var tard := 0; var parti := 0; var repris := 0; var sig := []; var pire := 0.0
-	for g: int in [3, 7, 12, 12]:
+	var fautes := 0; var tard := 0; var parti := 0; var repris := 0; var sig := []; var pire := 0.0; var encours := 0
+	for g: int in [3, 7, 8, 12, 13, 14, 12]:
 		var s := _neuf(g, 200.0); var ecart := [0.0, 0.0]; var avant := [6, 6]; var ev := s.ev_n
 		while s.phase != Regles.Phase.FIN and s.t < 1100.0:
 			s.pas()
@@ -95,8 +95,9 @@ func _cycle() -> void:
 				pire = maxf(pire, ecart[te])
 				if pv.role != avant[te]:
 					parti += int(avant[te] == 6); repris += int(pv.role == 6); avant[te] = pv.role
+		for te in 2: encours += int(s.p[te * 7 + 6].role != 6) # fini à un de moins : le retour n'a pas eu lieu
 		if g == 12: sig.append([s.score.duplicate(), s.ev.size(), snappedf(s.b.x, 0.0001), snappedf(s.p[3].x, 0.0001)])
-	noter("Exclusion, puis retour : le pivot quitte son poste et le reprend", parti >= 3 and repris >= parti - 2 and pire < 6.0, "%d exclusions, %d départs, %d retours ; au plus %.1f s d'attente, le temps de finir son action" % [fautes, parti, repris, pire])
+	noter("Exclusion, puis retour : le pivot quitte son poste et le reprend", parti >= 7 and repris == parti - encours and encours <= 4 and pire < 6.0, "%d exclusions, %d départs, %d retours ; au plus %.1f s d'attente, le temps de finir son action" % [fautes, parti, repris, pire])
 	noter("Même graine, même match, exclusions comprises", sig[0] == sig[1], "score %s, %d événements" % [sig[0][0], sig[0][1]])
 	# l'entraînement repart toujours avec chacun à son poste
 	var s := _neuf(1, 120.0); _dehors(s, [3]); s._tenir_postes(0); var joue: bool = s.p[6].role == 3
