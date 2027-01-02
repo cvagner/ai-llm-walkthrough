@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Lance les groupes de tests en parallèle et assemble le rapport. Usage : tests/lancer.sh [chemin/rapport.md]
+# TESTS_SEULS="passif_match appels" : seulement ces groupes ; TESTS_MAX : combien à la fois ; TESTS_DELAI : secondes par groupe
 set -u
 ici="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; jeu="$(dirname "$ici")"
 godot="${GODOT:-$(dirname "$jeu")/outils/godot/godot}"
@@ -9,9 +10,12 @@ export SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0001/0x0001
 # un test par fichier de sortie, quelques-uns à la fois : tous ensemble, ils se ralentissent jusqu'à dépasser leur délai
 max="${TESTS_MAX:-$(( $(nproc) * 3 / 4 ))}"; groupes=()
 lancer() { # lancer <nom> <arguments de Godot…>
-  local nom="$1"; shift; groupes+=("$nom")
+  local nom="$1"; shift; [[ -z "${TESTS_SEULS:-}" || " $TESTS_SEULS " == *" $nom "* ]] || return 0
+  groupes+=("$nom")
   while (( $(jobs -rp | wc -l) >= max )); do wait -n; done
-  timeout 240 "$godot" --headless --path "$jeu" "$@" >"$tmp/$nom" 2>&1 </dev/null &
+  { timeout "${TESTS_DELAI:-240}" "$godot" --headless --path "$jeu" "$@" >"$tmp/$nom" 2>&1 </dev/null; local r=$?
+    # coupé ou planté en route : ses premiers résultats ne doivent pas cacher ceux qui manquent
+    (( r < 124 )) || printf '\n| Groupe %s | lancement | **ÉCHEC** | arrêté avant la fin (code %s) |\n' "$nom" "$r" >>"$tmp/$nom"; } &
 }
 for g in sanctions montrer avantage reussite0 reussite1 reussite2 appels duels; do lancer "$g" --script res://tests/regles.gd -- "$g"; done # les plus longs d'abord
 for g in match personne passe banc; do lancer "encl_$g" --script res://tests/enclenchements.gd -- "$g"; done
@@ -36,10 +40,12 @@ for g in film match arrets ligne; do lancer "partage_$g" res://tests/partage.tsc
 for g in reglage textes tirs match; do lancer "feminin_$g" res://tests/feminin.tscn -- "$g"; done
 for g in codes bonne mobile mauvaise ensemble; do lancer "ligne_$g" --script res://tests/ligne.gd -- "$g"; done
 wait
+if [[ -z "${TESTS_SEULS:-}" ]]; then
 # part de buts en contre-attaque : une centaine de ballons, sur les cinq séries de tests/contre.gd
 cat "$tmp/contre" "$tmp"/contre_[0-9]* | LC_ALL=C awk '/^#contre/ { s++; n += $2; b += $3 }
   END { t = n ? 100 * b / n : 0; printf "| Contre-attaque : l'"'"'ailier finit seul ou presque | demande | %s | %d buts pour %d ballons lancés (%.0f %%), en %d séries |\n", (s == 5 && t >= 55 && t <= 95) ? "réussi" : "**ÉCHEC**", b, n, t, s }' >"$tmp/contre_buts"
 groupes+=(contre_buts)
+fi
 rapport="$tmp/rapport"
 { printf '# Tests des règles\n\n| Test | Règle | Résultat | Détail |\n|---|---|---|---|\n'
   for g in "${groupes[@]}"; do
