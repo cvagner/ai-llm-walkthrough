@@ -42,6 +42,8 @@ static func _choix(ui: Affichage, noms: Array, actuel: int, f: Callable) -> Arra
 	for i in noms.size(): l.append(_gros(ui, noms[i], func(): f.call(i); ui.menu("reglages"), false, i == actuel))
 	return l
 
+static func _video(ui: Affichage) -> Array:
+	return [_gros(ui, "Vidéo des 10\ndernières secondes", ui.jeu.partage.demander)] if ui.jeu.partage.prete() else []
 static func construire(ui: Affichage, type: String) -> Control:
 	var jeu: Node3D = ui.jeu
 	var s: Simulation = jeu.s
@@ -64,7 +66,7 @@ static func construire(ui: Affichage, type: String) -> Control:
 		"pause":
 			v.add_child(_large([_gros(ui, "Reprendre", func(): jeu.basculer_pause(), true), _gros(ui, "Menu principal", principal)], 190.0))
 			var plus := [_gros(ui, "Ralenti : %s" % ("oui" if jeu.ralenti else "non"), func(): jeu.ralenti = not jeu.ralenti; ui.menu("pause"))] if not s.entr.is_empty() else [] if s.auto else [_gros(ui, "Temps mort", func(): jeu.entree().temps_mort = true; jeu.basculer_pause())]
-			v.add_child(_large(plus + suite, 110.0))
+			v.add_child(_large(plus + _video(ui) + suite, 110.0))
 		"ligne":
 			var l := ui._texte(Affichage.AIDE_LIGNE, 26, ui.moyen)
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -80,6 +82,7 @@ static func construire(ui: Affichage, type: String) -> Control:
 		"fin", "fin_seul":
 			v.add_child(ui._texte("HÉRONS %d – %d ATLAS" % [s.score[0], s.score[1]], 44, ui.gras, Affichage.CLAIR))
 			v.add_child(_large([_gros(ui, ui.texte_rejouer(), jeu.rejouer, true), _gros(ui, "Menu principal", principal)], 190.0))
+			if not _video(ui).is_empty(): v.add_child(_large(_video(ui), 110.0))
 		"reglages":
 			if accueil:
 				var durees := [120.0, 300.0, 600.0, 1800.0]

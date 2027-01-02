@@ -51,6 +51,7 @@ func _input(e: InputEvent) -> void:
 func _poser(i: int, ou: Vector2) -> void:
 	if ou.distance_to(centre_pause()) < 56.0 and not jeu.arrivee.tourne():
 		oublier(); jeu.basculer_pause.call_deferred(); return
+	if jeu.partage.sous(ou): return
 	touche = true
 	if not _dirige(): return
 	var d := {quoi = "", de = ou, a = ou, fait = false, loin = Vector2.ZERO, defense = jeu.s.poss != jeu.cmd.team}

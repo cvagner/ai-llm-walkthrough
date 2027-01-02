@@ -198,36 +198,39 @@ func _ecrire(l: Label, t: String) -> void:
 
 func maj(dt: float) -> void:
 	var s: Simulation = jeu.s
+	var clip: bool = jeu.partage.tourne() # vidéo à partager : seuls le score et les messages du passage montré
+	var n: Array = jeu.partage.tableau() if clip else [s.score[0], s.score[1], s.clock, s.half, s.msg if s.msg_t > 0.0 and jeu.rejeu.is_empty() else ""]
 	hud.visible = s.phase != Regles.Phase.MENU
 	tourner.visible = jeu.tactile.actif and get_window().size.x < get_window().size.y
 	for i in 2:
-		_ecrire(l_score[i], str(s.score[i]))
-	var sec := int(s.clock)
+		_ecrire(l_score[i], str(n[i]))
+	var sec := int(n[2])
 	_ecrire(l_temps, "%02d:%02d" % [sec / 60, sec % 60])
-	_ecrire(l_mt, "ENTRAÎNEMENT" if not s.entr.is_empty() else "2e MI-TEMPS" if s.half else "1re MI-TEMPS")
-	if s.msg_t > 0.0:
-		_ecrire(l_msg, dit(s.msg))
-		l_msg.add_theme_font_size_override("font_size", 58 if s.msg.begins_with("BUT") else 30)
+	_ecrire(l_mt, "ENTRAÎNEMENT" if not s.entr.is_empty() else "2e MI-TEMPS" if n[3] else "1re MI-TEMPS")
+	if n[4] != "":
+		_ecrire(l_msg, dit(n[4]))
+		l_msg.add_theme_font_size_override("font_size", 58 if n[4].begins_with("BUT") else 30)
 	var k := 1.0 - exp(-dt * 12.0)
-	p_msg.modulate.a += ((1.0 if s.msg_t > 0.0 and jeu.rejeu.is_empty() else 0.0) - p_msg.modulate.a) * k
+	p_msg.modulate.a += ((1.0 if n[4] != "" else 0.0) - p_msg.modulate.a) * k
+	l_mesures.modulate.a = 0.0 if clip else 1.0
 	if s.annonce_n != annonce_n:
 		annonce_n = s.annonce_n; annoncer(s.annonce.replace("avec les directions", "en glissant le pouce") if jeu.tactile.actif else s.annonce)
 	if s.cri_n != cri_n:
 		cri_n = s.cri_n; _crier(s)
 	_placer_bulle(s, dt)
 	info_t = maxf(0.0, info_t - dt)
-	p_info.modulate.a += ((1.0 if info_t > 0.0 else 0.0) - p_info.modulate.a) * k
-	l_passif.visible = s.passif
+	p_info.modulate.a = 0.0 if clip else p_info.modulate.a + ((1.0 if info_t > 0.0 else 0.0) - p_info.modulate.a) * k
+	l_passif.visible = s.passif and not clip
 	var ex := PackedStringArray()
 	for i in 14:
-		if s.p[i].exclu in [1, 2]:
+		if s.p[i].exclu in [1, 2] and not clip:
 			ex.append("%s n° %d exclu, %s" % [s.nom_equipe(s.p[i].team), s.p[i].num, "retour après la prochaine attaque" if s.p[i].exclu == 1 else "retour à la fin de cette attaque"])
 	_ecrire(l_excl, dit("   ".join(ex)))
 	var h := s.porteur()
 	var deux: bool = s.commandes.size() > 1 and jeu.ligne == null
 	for k2 in 2:
 		var b := bords[k2]
-		b.barre.visible = k2 < s.commandes.size() and (jeu.ligne == null or s.commandes[k2] == jeu.cmd) and (not s.auto or not s.entr.is_empty()) and not jeu.arrivee.tourne()
+		b.barre.visible = k2 < s.commandes.size() and (jeu.ligne == null or s.commandes[k2] == jeu.cmd) and (not s.auto or not s.entr.is_empty()) and not jeu.arrivee.tourne() and not clip
 		if not b.barre.visible:
 			continue
 		var c := s.commandes[k2]
@@ -374,7 +377,7 @@ func menu(type: String) -> void:
 			if s.commandes.size() > 1 and jeu.manettes_manquantes() > 0:
 				v.add_child(_texte("Manette débranchée : rebranchez-la pour reprendre à deux.", 19, demi, Color("ffc53d")))
 			premier = _bouton("Reprendre", func(): jeu.pause = false; fermer_menu(), true)
-		_rang(v, "", [premier, _bouton("Menu principal", jeu.quitter)])
+		_rang(v, "", [premier] + ([_bouton("Vidéo des 10 dernières secondes", jeu.partage.demander)] if jeu.partage.prete() and type != "perdue" else []) + [_bouton("Menu principal", jeu.quitter)])
 		_son_et_courses(v, type)
 	v.add_child(_commandes())
 	if type == "accueil":
@@ -426,6 +429,7 @@ func _commandes() -> Control:
 		["Viser pendant l'armé (sinon, coin ouvert)", "haut, bas ; droite : 2e poteau", "stick droit"], ["Dribbler soi-même (maintenir)", "Maj", "gâchette droite"], ["Kung-fu", "G", "clic du stick droit"],
 		["Choisir le geste de tir", "1 à 9 ; 0 : auto", "LB et RB"], ["Choisir la combinaison", "E espagnole, Y yago, R croisé", "croix : haut, droite, gauche"],
 		["Caméra ; pause", "C ; Échap ou P", "Select ; Start"], ["Temps mort ; son ; plein écran ; mesures", "B ; N ; F11 ; F3", ""]]
+	if Partage.possible(): l.append(["Vidéo des 10 dernières secondes", "I", ""])
 	var g := GridContainer.new()
 	g.columns = 6; g.add_theme_constant_override("h_separation", 18); g.add_theme_constant_override("v_separation", 3)
 	var moitie := (l.size() + 1) / 2

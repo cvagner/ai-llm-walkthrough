@@ -26,6 +26,7 @@ var ambiance := Ambiance.new()
 var son := Son.new()
 var real := Realisation.new() ## passages de la caméra sur le public
 var arrivee := EntreeEquipes.new() ## entrée des équipes avant le premier match
+var partage := Partage.new() ## vidéo des dix dernières secondes
 var traces := Traces.new() ## courses prévues d'un enclenchement annoncé, au sol
 var avant: PackedFloat32Array
 var apres: PackedFloat32Array
@@ -172,6 +173,7 @@ func _finir() -> void:
 	ui = Affichage.new()
 	add_child(ui)
 	ui.brancher(self); real.brancher(self)
+	add_child(partage); partage.brancher(self)
 	add_child(arrivee); arrivee.brancher(self)
 	_retard.resize(I.JOUEURS)
 	avant = I.prendre(s); apres = avant
@@ -285,7 +287,7 @@ func entrainer(kind: String, a: int, vi := 0) -> void:
 	s.preparer_duels(false, 0); s.entrainer(kind, a, vi)
 	_lancer(2 if kind in ["combo", "appel", "feinte"] else 1)
 func _lancer(v: int) -> void:
-	film.clear(); but_a = -1; faute_vue = -1.0; rejeu = {}; acc = 0.0; vue = v; pause = false; real.oublier(); arrivee.oublier(); traces.effacer()
+	partage.oublier(); film.clear(); but_a = -1; faute_vue = -1.0; rejeu = {}; acc = 0.0; vue = v; pause = false; real.oublier(); arrivee.oublier(); traces.effacer()
 	avant = I.prendre(s); apres = avant
 	_camera(0.0, true)
 	ui.fermer_menu()
@@ -311,10 +313,12 @@ func _image(dt: float) -> void:
 		son.niveau = 2 if son.niveau == 0 else 0
 		ui.annoncer("Son coupé" if son.niveau == 0 else "Son rétabli")
 	if Input.is_action_just_pressed("pause") and not arrivee.tourne(): basculer_pause()
+	if Input.is_action_just_pressed("video") and not arrivee.tourne() and s.phase != Regles.Phase.MENU: partage.demander()
 	if tactile.actif and not pause and get_window().size.x < get_window().size.y: basculer_pause() # tenu à la verticale
 	if ligne != null:
 		ligne.recevoir(); _suivre_ligne()
-	if not pause and arrivee.tourne(): arrivee.avancer(dt)
+	if partage.tourne(): partage.avancer(dt)
+	elif not pause and arrivee.tourne(): arrivee.avancer(dt)
 	elif not pause:
 		_commandes_generales()
 		if gros_plan and _abrege():
@@ -327,10 +331,12 @@ func _image(dt: float) -> void:
 		real.suivre(dt)
 	if ligne != null: ligne.envoyer()
 	tactile.touche = false; tactile.maj()
-	_afficher(dt if not pause else 0.0)
+	_afficher(dt if not pause or partage.tourne() else 0.0)
+	partage.maj(dt)
 	_surveiller(dt)
 
 func basculer_pause() -> void:
+	if partage.tourne(): partage.interrompre(); return
 	if s.phase == Regles.Phase.MENU or s.phase == Regles.Phase.FIN: return
 	pause = not pause
 	if not pause: AudioServer.set_bus_mute(0, false)
@@ -350,6 +356,7 @@ func passer_au_tactile(oui: bool) -> void:
 func _notification(quoi: int) -> void:
 	if quoi in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_WINDOW_FOCUS_OUT] and tactile.actif:
 		AudioServer.set_bus_mute(0, true)
+		if partage.tourne(): partage.interrompre(Partage.COUPE)
 		if not pause: basculer_pause()
 	elif quoi in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_WM_WINDOW_FOCUS_IN]:
 		AudioServer.set_bus_mute(0, false)
@@ -405,13 +412,13 @@ func _avancer(dt: float) -> void:
 		s.pas()
 		apres = I.prendre(s)
 		acc -= Regles.DT; n += 1
-		film.append(apres)
+		film.append(apres); partage.noter()
 		_evenements()
 	if n == 6:
 		acc = 0.0
 	if film.size() > MEMOIRE:
 		var trop := film.size() - MEMOIRE
-		film = film.slice(trop); but_a -= trop
+		film = film.slice(trop); but_a -= trop; partage.rogner(trop)
 	if but_a > 0 and film.size() - but_a > 54 and s.entr.is_empty() and s.phase == Regles.Phase.ARRET:
 		rejeu = {i = float(maxi(0, but_a - 150)), fin = float(film.size() - 2), cote = film[but_a][I.BALLON] > 0.0}
 		ui.annoncer("Ralenti — touchez l'écran pour l'abréger" if tactile.actif else "Ralenti — passe pour l'abréger")
@@ -438,7 +445,7 @@ func _evenements() -> void:
 	for e in s.sons:
 		if e == "but":
 			but_a = film.size() - 1
-			salle.secouer(s.filet.x, s.filet.y, s.filet.z)
+			salle.secouer(s.filet.x, s.filet.y, s.filet.z); partage.marquer(s.filet.x, s.filet.y, s.filet.z)
 		son.entendre(e, s)
 	s.sons.clear()
 
@@ -528,8 +535,9 @@ func _afficher(dt: float) -> void:
 			ombres.multimesh.set_instance_color(i * 2 + c, Color(0, 0, 0, 0.6 * clampf(1.0 - h / 0.30, 0.0, 1.0)))
 	if qualite == TRES_LEGERE: _ombrer_corps()
 	else: salle.refleter(gens, gens.map(func(g): return g.visible), _maillots, _shorts)
-	ambiance.maj(dt, s, rejeu.is_empty()); son.maj(dt, s, ambiance, rejeu.is_empty())
-	salle.maj(dt if dt > 0.0 or s.phase != Regles.Phase.MENU else get_process_delta_time(), ambiance); salle.afficher_score(s)
+	if partage.tourne(): partage.sonner(dt)
+	else: ambiance.maj(dt, s, rejeu.is_empty()); son.maj(dt, s, ambiance, rejeu.is_empty())
+	salle.maj(dt if dt > 0.0 or s.phase != Regles.Phase.MENU else get_process_delta_time(), ambiance); salle.afficher_score(partage.tableau() if partage.tourne() else [s.score[0], s.score[1], s.clock, s.half], s.half_len)
 	if _camera(dt, false): _rattraper(f, g, a, bal)
 	traces.maj(dt); ui.mire.maj(dt)
 	ui.maj(dt)
@@ -578,6 +586,7 @@ func _camera(dt: float, net: bool) -> bool:
 	var pos: Vector3
 	var but: Vector3
 	var fov := 28.6
+	var clip := rejeu.has("clip") # vidéo à partager : la caméra du match, sans place à laisser aux pouces
 	var dedans: bool = rejeu.is_empty() and not s.vs.is_empty() and s.vs.com >= 0
 	net = net or dedans and (not immersif or s.vs.e == DuelTir.ELAN and s.vs.t < 0.05)
 	net = net or immersif and not dedans
@@ -602,16 +611,17 @@ func _camera(dt: float, net: bool) -> bool:
 		if pos.z < -11.0: # trop près des bancs : la caméra recule le long de la touche
 			pos = Vector3(pos.x + (1.0 if a.x < pos.x else -1.0) * (-11.0 - pos.z), 0.0, -11.0)
 		pos.y = 1.8; but = a.lerp(o, 0.25) * Vector3(1, 0, 1) + Vector3(0, 1.42, 0); fov = 40.0
-	elif not rejeu.is_empty(): # ralenti : caméra basse, près de la surface, côté du but
+	elif not rejeu.is_empty() and not clip: # ralenti : caméra basse, près de la surface, côté du but
 		var c := 1.0 if rejeu.cote else -1.0
 		pos = Vector3(c * 11.0, 2.3, 9.2); but = Vector3(lerpf(c * 15.0, b.x, 0.55), 1.15, b.z * 0.6); fov = 40.0
 		if rejeu.has("faute"): # de près, les deux joueurs de profil
 			var l := RalentiFaute.cadre(film, rejeu); pos = l[0]; but = l[1]; fov = l[2]
-	elif vue == 0:
+	elif vue == 0 or clip and vue == 1:
 		var fx := clampf(b.x * 0.95, -15.2, 15.2)
-		if tactile.actif: # plus près, décalée vers le but attaqué : le jeu reste au-dessus des pouces
+		var pouces := tactile.actif and not clip
+		if pouces: # plus près, décalée vers le but attaqué : le jeu reste au-dessus des pouces
 			fx += 3.6 * clampf(b.x / 9.0, -1.0, 1.0); fov = 26.6
-		pos = Vector3(fx * 0.8, 10.6, 23.0); but = Vector3(fx, 0.0, 2.3) if tactile.actif else Vector3(fx, 1.1, lerpf(-0.2, 3.9, smoothstep(2.5, 8.0, b.z))) # ballon près de nous : elle s'incline pour montrer la ligne de touche
+		pos = Vector3(fx * 0.8, 10.6, 23.0); but = Vector3(fx, 0.0, 2.3) if pouces else Vector3(fx, 1.1, lerpf(-0.2, 3.9, smoothstep(2.5, 8.0, b.z))) # ballon près de nous : elle s'incline pour montrer la ligne de touche
 	elif vue == 2:
 		var fx := clampf(b.x * 0.95, -13.0, 13.0)
 		pos = Vector3(fx, 14.4, 3.2); but = Vector3(fx, 0.0, 0.3); fov = 74.0
@@ -628,7 +638,7 @@ func _camera(dt: float, net: bool) -> bool:
 	c_pos += (pos - c_pos) * k; c_but += (but - c_but) * k; c_fov += (fov - c_fov) * k
 	cam.position = c_pos; cam.fov = c_fov
 	cam.look_at(c_but, Vector3.UP)
-	return arrivee.filmer(cam, c_pos, c_but, c_fov) or real.filmer(cam, c_pos, c_but, c_fov) or k == 1.0
+	return k == 1.0 if clip else arrivee.filmer(cam, c_pos, c_but, c_fov) or real.filmer(cam, c_pos, c_but, c_fov) or k == 1.0
 
 ## Cadre la scène pour une capture de contrôle.
 func cadrer(pos: Vector3, but: Vector3, fov: float) -> void:

@@ -16,7 +16,7 @@ const MANETTE := {
 }
 const AXES := [["gauche", JOY_AXIS_LEFT_X, -1.0], ["droite", JOY_AXIS_LEFT_X, 1.0], ["haut", JOY_AXIS_LEFT_Y, -1.0], ["bas", JOY_AXIS_LEFT_Y, 1.0], ["dribble", JOY_AXIS_TRIGGER_RIGHT, 1.0]]
 ## Actions communes à tous.
-const COMMUNES := {camera = [KEY_C], pause = [KEY_ESCAPE, KEY_P], ralenti = [KEY_T], plein_ecran = [KEY_F11], mesures = [KEY_F3], son = [KEY_N]}
+const COMMUNES := {camera = [KEY_C], pause = [KEY_ESCAPE, KEY_P], ralenti = [KEY_T], plein_ecran = [KEY_F11], mesures = [KEY_F3], son = [KEY_N], video = [KEY_I]}
 const COMMUNES_MANETTE := {camera = JOY_BUTTON_BACK, pause = JOY_BUTTON_START}
 
 static var manettes: Array[int] = [] ## numéros des manettes branchées, dans l'ordre

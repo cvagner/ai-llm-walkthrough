@@ -221,9 +221,10 @@ func _tableau(pos: Vector3, ry: float) -> void:
 		l.append(e)
 	tableaux.append(l)
 
-func afficher_score(s: Regles) -> void:
-	var c := int(s.clock) + (0 if s.half == 0 else int(s.half_len))
-	var t := ["HÉRONS", "ATLAS", str(s.score[0]), str(s.score[1]), "%02d:%02d" % [c / 60, c % 60], "2e mi-temps" if s.half == 1 else "1re mi-temps"]
+## n : score des deux équipes, chronomètre, mi-temps.
+func afficher_score(n: Array, mi_temps: float) -> void:
+	var c := int(n[2]) + (0 if n[3] == 0 else int(mi_temps))
+	var t := ["HÉRONS", "ATLAS", str(n[0]), str(n[1]), "%02d:%02d" % [c / 60, c % 60], "2e mi-temps" if n[3] == 1 else "1re mi-temps"]
 	for l in tableaux:
 		for i in t.size():
 			if l[i].text != t[i]: l[i].text = t[i]

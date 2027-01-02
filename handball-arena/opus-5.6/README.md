@@ -65,6 +65,8 @@ Sans validation, le ballon part au bout d'environ trois secondes. À deux face �
 
 **Ralentis** : les buts et les fautes à deux minutes se revoient au ralenti. De temps en temps, pendant un arrêt de jeu, la caméra passe sur le public. Une passe ou un doigt abrège.
 
+**Vidéo à partager** (navigateur) : le menu de pause et celui de fin de match proposent la « Vidéo des 10 dernières secondes » ; après un but, un bouton en haut à gauche propose celle du but pendant quelques secondes (touche I au clavier). Le match se met en pause, le passage est rejoué puis enregistré avec le son et le score, ralenti autour du but, et se termine par le résultat et les sources. Il reste à la partager ou à la télécharger : 4 à 5 Mo, en MP4 ou en WebM selon le navigateur. Elle ne quitte pas l'appareil tant qu'on ne l'envoie pas. Garder le jeu à l'écran pendant l'enregistrement, une quinzaine de secondes.
+
 ### Jouer en ligne à deux
 
 Chacun sur son appareil, dans le navigateur, face à face ou dans la même équipe contre l'ordinateur :
@@ -188,6 +190,7 @@ La simulation n'accède ni à l'écran, ni au clavier, ni au réseau : elle lit 
 | `jeu/vue/` | Personnages, salle, public (`public.gd`), humeur de la salle (`ambiance.gd`), entrée des équipes (`entree.gd`), passages de la caméra sur le public (`realisation.gd`), ralenti des fautes (`ralenti_faute.gd`), joueur bousculé (`desequilibre.gd`), appuis au sol (`appuis.gd`), poids du corps (`posture.gd`), expressions (`visage.gd`), queues de cheval (`queue_cheval.gd`), couleurs des tenues (`tenues.gd`), courses dessinées au sol (`traces.gd`), sons (`son.gd`) et matériaux. Ceux de l'image « Très légère » sont dans `leger/`, mis en place par `allege.gd`. |
 | `jeu/jeu.gd`, `affichage.gd`, `accord.gd`, `mire.gd`, `entrees.gd` | Boucle de jeu, caméras et ralentis ; score et menus ; textes accordés au féminin ; cercle de visée du duel au tir ; clavier, souris et manettes. |
 | `jeu/tactile.gd`, `menu_tactile.gd` | Commandes et menus pour les doigts. |
+| `jeu/partage.gd` | Vidéo des dix dernières secondes : passage rejoué depuis le film des ralentis, enregistrement et partage par le navigateur. |
 | `jeu/ligne/` | Match à deux appareils : échange des commandes pas par pas (`partie.gd`), codes d'invitation (`code_partie.gd`), connexion WebRTC (`liaison.gd`), fenêtre des codes (`salon.gd`), connexion dégradée pour les essais (`fil_lent.gd`, avec `?retard=30,25,2` dans l'adresse : ms, irrégularité, % de pertes). |
 | `jeu/export/`, `jeu/attente.gd` | Écran de chargement du navigateur : page, images, et annonce de chaque étape par le jeu pendant son démarrage. |
 | `jeu/tests/` | Tests des règles, de l'interface et du jeu en ligne ; scènes de capture et de mesure ; images de l'écran de chargement (`affiches.gd`). |

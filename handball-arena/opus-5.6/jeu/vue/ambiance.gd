@@ -21,6 +21,12 @@ var _repos := 6.0
 func cadence() -> float:
 	return fposmod(tambour_t / COUP, 1.0) if tambour else -1.0
 
+## Ce que voit et entend le public à cet instant : noté pour la vidéo à partager (Partage), puis remis en place.
+func etat() -> Array:
+	return [debout[0], debout[1], claque[0], claque[1], tension, gronde, tambour, tambour_t]
+func remettre(e: Array) -> void:
+	debout = [e[0], e[1]]; claque = [e[2], e[3]]; tension = e[4]; gronde = e[5]; tambour = e[6]; tambour_t = e[7]
+
 func oublier() -> void:
 	_lu = 0; neufs.clear(); _d = [0.0, 0.0]; _c = [0.0, 0.0]; _g = 0.0; _pic = 0.0; tambour = false; _repos = 6.0
 

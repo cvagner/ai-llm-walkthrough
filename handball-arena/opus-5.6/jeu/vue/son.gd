@@ -9,6 +9,7 @@ var niveau := 2: ## 0 coupé, 1 doux, 2 fort
 	set(n):
 		niveau = clampi(n, 0, 2)
 		AudioServer.set_bus_mute(0, niveau == 0); AudioServer.set_bus_volume_db(0, [-60.0, -13.0, -2.0][niveau])
+var temoin := Callable()      ## prévenu de chaque son joué (Partage)
 var joues := {}               ## nombre de déclenchements par son : sert aux contrôles
 var fonds := {}               ## boucles du public
 var _flux := {}
@@ -73,17 +74,20 @@ func jouer(nom: String, volume: float, pos := Vector3.ZERO, hauteur := 1.0, dela
 		_file.append([delai, nom, volume, hauteur, pos])
 		return
 	joues[nom] = joues.get(nom, 0) + 1
-	if niveau == 0:
-		return
 	var n := nom
 	if VARIANTES.has(nom): n = "%s_%d" % [nom, randi() % int(VARIANTES[nom])]
+	hauteur *= randf_range(0.97, 1.03)
+	if temoin.is_valid(): temoin.call(n, volume, hauteur, pos)
+	if niveau > 0: emettre(n, volume, hauteur, pos)
+## Un enregistrement précis, sur une voix libre.
+func emettre(n: String, volume: float, hauteur: float, pos: Vector3) -> void:
 	var j := _voix[_tour]
 	for k in _voix.size(): # une voix libre de préférence, sinon la plus ancienne
 		var l := _voix[(_tour + k) % _voix.size()]
 		if not l.playing:
 			j = l; break
 	_tour = (_voix.find(j) + 1) % _voix.size()
-	j.stream = _flux[n]; j.volume_linear = volume; j.pitch_scale = hauteur * randf_range(0.97, 1.03); j.position = pos
+	j.stream = _flux[n]; j.volume_linear = volume; j.pitch_scale = hauteur; j.position = pos
 	j.play()
 
 func siffler(long := false, volume := 0.34) -> void:
@@ -148,10 +152,12 @@ func maj(dt: float, s: Regles, a: Ambiance, vivant: bool) -> void:
 			var dur := q.y < 0.02 and not q.off and _a[i] > (7.0 if _dur[i] else 10.5)
 			if dur and not _dur[i] and randf() < 0.07: jouer("crissement", randf_range(0.05, 0.13), Vector3(q.x, 0, q.z), randf_range(0.92, 1.12))
 			_dur[i] = 1 if dur else 0
-	# le public ; à la pause, le tambour se tait avec les mains du kop et le reste baisse
 	if s.phase == Regles.Phase.MENU: # au menu principal, silence
 		_taire()
 		return
+	foule(dt, a, vivant)
+## Le public ; à la pause, le tambour se tait avec les mains du kop et le reste baisse.
+func foule(dt: float, a: Ambiance, vivant: bool) -> void:
 	var menu := dt <= 0.0 # pause, fin du match : les applaudissements retombent, il reste un murmure
 	fonds.tambours.stream_paused = dt <= 0.0
 	var t := a.tension

@@ -113,6 +113,31 @@ window.hbAttente = (function () {
 	};
 }());
 </script>
+<script>
+/* Seconde sortie du son, pour les vidéos à partager (jeu/partage.gd) : ce que le moteur relie aux haut-parleurs l'est aussi à elle. Posée avant lui, qui fait ses branchements au démarrage. */
+window.hbSon = (function () {
+	if (!window.AudioNode) return null;
+	const relier = AudioNode.prototype.connect; let sortie = null, prise = null;
+	AudioNode.prototype.connect = function (vers) {
+		const suite = relier.apply(this, arguments);
+		if (vers instanceof AudioDestinationNode && vers.context.createMediaStreamDestination) {
+			if (!sortie || sortie.context !== vers.context) sortie = vers.context.createGain();
+			relier.call(this, sortie);
+		}
+		return suite;
+	};
+	return {
+		ouvrir: function (gain) {
+			if (!sortie) return null;
+			prise = sortie.context.createMediaStreamDestination();
+			sortie.gain.cancelScheduledValues(0); sortie.gain.setValueAtTime(gain, sortie.context.currentTime); relier.call(sortie, prise);
+			return prise.stream;
+		},
+		baisser: function (s) { if (!prise) return; const t = sortie.context.currentTime; sortie.gain.setValueAtTime(sortie.gain.value, t); sortie.gain.linearRampToValueAtTime(0, t + s); },
+		fermer: function () { if (prise) sortie.disconnect(); prise = null; },
+	};
+}());
+</script>
 <script src="$GODOT_URL"></script>
 <script>
 const GODOT_CONFIG = $GODOT_CONFIG;
