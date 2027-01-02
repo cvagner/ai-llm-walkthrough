@@ -61,7 +61,7 @@ Sans validation, le ballon part au bout d'environ trois secondes. À deux face �
 
 **À un de moins** : après une exclusion, l'équipe joue sans pivot. Il prend le poste laissé vide, et l'attaque garde deux ailiers et trois arrières ; les enclenchements qui passent par un pivot ne sont plus proposés. En défense, les joueurs restants se resserrent en une seule ligne. Chacun reprend sa place au retour de l'exclu.
 
-**Entrée des équipes** : au premier match après l'ouverture du jeu, les deux équipes entrent ensemble, chacune dans sa moitié. Les joueurs arrivent un par un, tapent dans la main de ceux déjà en rang, du poing ou paume contre paume, saluent le public, puis se croisent en tapant dans la main de chaque adversaire. L'entrée dure 20 secondes ; n'importe quelle touche, bouton ou toucher l'abrège. En ligne, elle a lieu si c'est le premier match de la personne qui invite.
+**Entrée des équipes** : au premier match après l'ouverture du jeu, les deux équipes entrent ensemble, chacune dans sa moitié. Les joueurs arrivent un par un, tapent dans la main de ceux déjà en rang, du poing ou paume contre paume, saluent le public, puis se croisent, chacun à son rythme, en tapant dans la main de chaque adversaire. L'entrée dure un peu plus de 20 secondes ; n'importe quelle touche, bouton ou toucher l'abrège. En ligne, elle a lieu si c'est le premier match de la personne qui invite.
 
 **Ralentis** : les buts et les fautes à deux minutes se revoient au ralenti. De temps en temps, pendant un arrêt de jeu, la caméra passe sur le public. Une passe ou un doigt abrège.
 

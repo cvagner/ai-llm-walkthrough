@@ -17,8 +17,8 @@ const CADENCE := 0.66      ## s entre deux arrivées
 const PREMIER := 0.6       ## s avant que le premier soit à sa place
 const AXE := 1.3           ## le croisement : z de la ligne où les mains se touchent
 const VOIE := 0.52         ## de cette ligne à chaque file, au plus : moins quand les épaules sont étroites et les bras courts
-const CROISE := 2.2        ## m/s, chacun de son côté
-const FILE_ECART := 1.35   ## entre deux joueurs d'une file : de quoi passer du poing à la paume entre deux adversaires
+const CROISE := 2.0        ## m/s, chacun de son côté, en moyenne
+const FILE_ECART := 1.45   ## entre deux joueurs d'une file, en moyenne : de quoi passer du poing à la paume entre deux adversaires
 const SUITE := 0.85         ## s : au-dessous, la main reste levée d'une tape à la suivante
 const PORTEE := 0.97       ## paume levée : part de la longueur du bras entre l'épaule et le poignet, au plus (coude à 150 degrés)
 const LATERAL := 4.6       ## m/s² au plus dans un virage
@@ -178,14 +178,18 @@ class Trajet:
 	func aller(ou: Vector2, entre := Vector2.ZERO, sort := Vector2.ZERO) -> Trajet:
 		c.add_point(ou, entre, sort); return self
 	## allures : [distance, m/s], chaque allure vaut à partir de sa distance. v0 : vitesse au départ.
-	func regler(debut: float, v0: float, allures: Array, acc: float, frein: float) -> Trajet:
+	## loi : allure propre à chacun, un point tous les DS m ; elle remplace les allures tant qu'elle dure.
+	func regler(debut: float, v0: float, allures: Array, acc: float, frein: float, loi := PackedFloat32Array()) -> Trajet:
 		c.bake_interval = 0.05; l = c.get_baked_length()
 		var n := maxi(3, ceili(l / DS)); pas = l / n; v.resize(n + 1); quand.resize(n + 1)
+		var pts := PackedVector2Array(); var w := maxi(1, roundi(0.25 / pas))
+		for i in n + 1: pts.append(c.sample_baked(i * pas))
 		for i in n + 1:
 			var s := i * pas; var vise := 0.0
 			for a: Array in allures: if s >= a[0]: vise = a[1]
-			var p := c.sample_baked(s); var avant := p - c.sample_baked(maxf(0.0, s - 0.25)); var apres := c.sample_baked(minf(l, s + 0.25)) - p
-			if avant.length() > 0.1 and apres.length() > 0.1: vise = minf(vise, sqrt(EntreeEquipes.LATERAL * 0.25 / maxf(0.001, absf(avant.angle_to(apres)))))
+			if s < (loi.size() - 1) * DS: vise = loi[int(s / DS)]
+			var avant := pts[i] - pts[maxi(0, i - w)]; var apres := pts[mini(n, i + w)] - pts[i]
+			if avant.length() > 0.1 and apres.length() > 0.1: vise = minf(vise, sqrt(EntreeEquipes.LATERAL * w * pas / maxf(0.001, absf(avant.angle_to(apres)))))
 			v[i] = minf(vise, (l - s) * 5.0 + 0.05) # les derniers centimètres se font de plus en plus lentement
 		v[0] = minf(v[0], v0); v[n] = 0.0
 		for i in range(n - 1, -1, -1): v[i] = minf(v[i], sqrt(v[i + 1] * v[i + 1] + 2.0 * frein * pas))
@@ -237,6 +241,7 @@ class Plan:
 	var base: PackedFloat32Array   ## le même, personne n'y faisant rien : une revanche garde des restes du match précédent
 	var tailles := PackedFloat32Array()
 	var voie := EntreeEquipes.VOIE ## de la ligne du croisement à chaque file (m)
+	var rythmes: Array = []        ## par joueur : son allure au croisement (voir _rythmer)
 	var poings: Array = []         ## par joueur, puis par autre joueur : vrai s'ils se saluent du poing
 	var j := {}                    ## instants marquants
 	func duree() -> float: return (n - 1) * EntreeEquipes.DT
@@ -291,15 +296,17 @@ static func prevoir(s: Regles, graine: int, gens: Array) -> Plan:
 	# le salut : chacun commence, se retourne et finit à son heure
 	var salut: float = p.j.rang - 0.85 # le dernier arrivé ralentit encore
 	p.j.salut = salut; p.j.croise = salut + 2.20
+	_rythmer(p, g)
 	for i in 14:
 		var k := FILE.find(i % 7); var a := h(i * 7.7 + g)
 		var debut := maxf(salut - 0.36 * (5 - k) + 0.30 * a + (0.35 if k == 5 else 0.0), arrive[i].arrivee() - 0.08) # dès que le dernier arrivant l'a dépassé ; lui-même, une fois à sa place
-		var part: float = p.j.croise + k * (FILE_ECART - ECART) / CROISE + 0.04 * h(i * 6.1 + g) # la file s'étire en partant
+		var part: float = p.j.croise + k * (FILE_ECART - ECART) / CROISE + p.rythmes[i][0] # la file s'étire en partant
 		p.saluts[i] = {a = debut, b = salut + 0.70 + 0.05 * k + 0.40 * h(i * 2.9 + g), c = part - 0.45 + 0.25 * h(i * 4.7 + g), d = part, ga = (i + int(g)) % 3, gb = (i + int(g) + 1 + int(a * 2.0)) % 3, h = a}
 	# le croisement puis le retour
 	for q: Personnage in gens.slice(0, 14): p.voie = minf(p.voie, _epaule(q, 0.0).x * q.scale.x + 0.335)
 	for e in 2:
-		for k in 7: croise[e * 7 + FILE[k]] = _croiser(p, s, e, k, g)
+		for k in 7: croise[e * 7 + FILE[k]] = _croiser(p, s, e, k, RETOUR[e][k])
+	_ecarter(p, s, croise)
 	# arbitres : au centre pendant la présentation, l'un pose le ballon, l'autre va prendre sa place
 	p.j.ballon = salut + 1.55 # il se baisse
 	var a14 := Trajet.new().aller(Vector2(-0.50, -1.5)).aller(Vector2(0.0, -0.52), Vector2(-0.1, -0.4)).regler(salut - 0.2, 0.0, [[0.0, 1.5]], 2.2, 2.2)
@@ -318,9 +325,49 @@ const RETOUR := [
 	[[5.70, 0.43, 2.17, 4.49, 0.43], [4.80, 0.00, 1.90, 3.20, -0.12], [4.80, 0.56, 1.73, 2.01, 0.08], [4.80, 0.00, 1.61, 1.83, 0.48], [4.80, 0.48, 1.76, 3.06, 1.30], [4.80, 0.88, 1.52, 4.37, 1.30], [4.80, 0.00, 1.40, 2.08, 0.70]],
 	[[5.70, 0.00, 1.93, 4.44, 0.64], [4.73, 0.19, 2.22, 0.93, 0.16], [4.80, 0.00, 1.75, 3.03, 0.25], [4.73, 0.28, 1.94, 4.50, 1.30], [4.80, 0.91, 1.50, 4.50, 0.33], [4.80, 0.33, 1.40, 2.18, 0.85], [4.80, 0.00, 1.40, 2.26, 0.83]],
 ]
+## Au croisement, chacun va à son rythme : il part à son heure, traîne ou presse le pas, puis rattrape ce qu'il a perdu avant de sortir de la file, où les retours sont réglés.
+## Un rythme : [retard au départ, à la sortie, puis quatre ondulations], en s. retard(y, w) : temps perdu à la part w de la ligne droite sur quelqu'un qui irait toujours à CROISE. Il part et finit à cette allure.
+const ONDES := [0.20, 0.17, 0.13, 0.09]
+const LAISSE := 0.255      ## s : de quoi ramener la main et la relever entre deux adversaires
+const ALLURES := [1.50, 3.00] ## m/s : du plus lent au plus pressé
+static func retard(y: Array, w: float) -> float:
+	var c := cos(PI * w)
+	return lerpf(y[0], y[1], w * w * (3.0 - 2.0 * w)) + (1.0 - c * c) * (y[2] + c * (y[3] + c * (y[4] + c * y[5])))
+static func _droit(k: int) -> float: return TETE + k * ECART + (6 - k) * 0.5 * FILE_ECART + 0.25 # du rang au dernier adversaire (m)
+## Tire les rythmes, puis en change un à la fois tant qu'il y a mieux : ni deux tapes trop proches pour la même main, ni deux coéquipiers sur les talons, ni plusieurs paires qui tapent ensemble.
+static func _rythmer(p: Plan, g: float) -> void:
+	var y: Array = []; var perdu: Array = []; var vite := PackedFloat32Array() # par équipe et rang : son rythme, son retard en face de chaque adversaire, ce que coûte une allure trop lente ou trop pressée
+	for i in 14: y.append([]); perdu.append([]); vite.append(0.0)
+	var cout := INF
+	for essai in range(-14, 130):
+		var i: int = essai + 14 if essai < 0 else int(h(essai * 3.9 + g) * 13.999); var k := i % 7; var d := _droit(k); var l := [0.26 * h(essai * 6.1 + g), 0.10 * (h(essai * 2.3 + g) - 0.5)]
+		for q in 4: l.append(ONDES[q] * (2.0 * h(essai * (7.3 + q) + g * 1.7 + q * 11.0) - 1.0))
+		var res := []; var c := 0.0; var avant := retard(l, 0.0)
+		for q in range(1, 13):
+			var la := retard(l, q / 12.0); var al := 1.0 / maxf(0.1, 1.0 / CROISE + (la - avant) * 12.0 / d); avant = la; c += 8.0 * (maxf(0.0, ALLURES[0] - al) + maxf(0.0, al - ALLURES[1]))
+		for q in 7: res.append(retard(l, (d - 0.25 - (6 - q) * 0.5 * FILE_ECART) / d))
+		var a := [y[i], perdu[i], vite[i]]; y[i] = l; perdu[i] = res; vite[i] = c
+		if essai < -1: continue
+		c = _gene(perdu)
+		for x in vite: c += x
+		if c < cout: cout = c
+		else: y[i] = a[0]; perdu[i] = a[1]; vite[i] = a[2]
+	p.rythmes.resize(14)
+	for i in 14: p.rythmes[i / 7 * 7 + FILE[i % 7]] = y[i]
+static func _gene(perdu: Array) -> float:
+	var l := PackedFloat32Array(); var c := 0.0; var pas := FILE_ECART * 0.5 / CROISE
+	for a in 7: for b in 7: l.append((a + b) * pas + 0.5 * (perdu[a][b] + perdu[7 + b][a]))
+	for a in 7:
+		for b in 6:
+			for d: float in [l[a * 7 + b + 1] - l[a * 7 + b], l[b * 7 + 7 + a] - l[b * 7 + a]]:
+				if d < LAISSE: c += 4000.0 * (LAISSE - d) * (LAISSE - d)
+				elif d > 0.58: c += 40.0 * (d - 0.58) * (d - 0.58)
+	l.sort()
+	for k in range(2, l.size()): c += 0.12 * maxf(0.0, 1.0 - (l[k] - l[k - 2]) / 0.09) # jamais trois ensemble
+	return c
 ## Trajet du croisement : du rang à sa file, tout droit jusqu'au dernier adversaire, puis le retour à la place d'engagement.
-static func _croiser(p: Plan, s: Regles, e: int, k: int, g: float) -> Trajet:
-	var d: float = s.dir[e]; var i: int = e * 7 + FILE[k]; var voie := AXE - d * p.voie; var de := Vector2(-d * (TETE + k * ECART), RANG_Z); var r: Array = RETOUR[e][k]
+static func _croiser(p: Plan, s: Regles, e: int, k: int, r: Array) -> Trajet:
+	var d: float = s.dir[e]; var i: int = e * 7 + FILE[k]; var voie := AXE - d * p.voie; var de := Vector2(-d * (TETE + k * ECART), RANG_Z)
 	var sortie := Vector2(d * ((6 - k) * 0.5 * FILE_ECART + 0.25 + r[1]), voie) # il croise le dernier à mi-chemin
 	var a := Vector2(p.fin[i * I.N + I.X], p.fin[i * I.N + I.Z]); var cote := -d # il sort à gauche, à l'opposé des adversaires
 	var tr := Trajet.new()
@@ -328,7 +375,46 @@ static func _croiser(p: Plan, s: Regles, e: int, k: int, g: float) -> Trajet:
 	var droit := tr.c.get_baked_length()
 	var tourne := sortie + Vector2(-d * 0.1, cote * r[2]); var vers := (a - tourne).normalized().rotated(r[4])
 	tr.aller(tourne, -vers * r[2] * 0.66, vers * r[3]).aller(a, (tourne - a).normalized() * r[3])
-	return tr.regler(p.saluts[i].d, 0.0, [[0.0, CROISE], [droit, r[0]]], 4.4, 4.2)
+	var loi := PackedFloat32Array(); var n := int((droit - r[1]) / Trajet.DS); var y: Array = p.rythmes[i]
+	for q in n: loi.append(1.0 / (1.0 / CROISE + (retard(y, (q + 1.0) / n) - retard(y, float(q) / n)) / Trajet.DS))
+	return tr.regler(p.saluts[i].d, 0.0, [[0.0, CROISE], [droit, r[0]]], 4.4, 4.2, loi)
+## Les sorties ne sont plus régulières : quand deux retours se gênent, l'un des deux presse ou retient le pas, tourne plus tard ou part plus à gauche ou à droite, au mieux pour tous.
+const ECARTS := [[-0.5, 0.0, 0.0], [0.5, 0.0, 0.0], [-0.9, 0.0, 0.0], [0.0, 0.35, 0.0], [0.0, 0.0, 0.3], [0.0, 0.0, -0.3], [-0.5, 0.3, 0.25], [-0.5, 0.0, -0.3]] ## allure (m/s), ligne droite (m), élan (rad)
+const LARGE := 0.85        ## m, d'axe en axe
+static func _ecarter(p: Plan, s: Regles, croise: Array[Trajet]) -> void:
+	const PAS := 0.07
+	var de: float = p.j.croise + 1.2; var bout := de
+	for i in 14: bout = maxf(bout, croise[i].arrivee())
+	var n := ceili((bout + 1.0 - de) / PAS)
+	var suivre := func(tr: Trajet) -> PackedVector2Array:
+		var l := PackedVector2Array()
+		for k in n: l.append(tr.ou(de + k * PAS))
+		return l
+	var ou: Array = []
+	for i in 14: ou.append(suivre.call(croise[i]))
+	var pres := func(i: int, l: PackedVector2Array) -> Array: # au plus près de quelqu'un, et de qui
+		var d := LARGE * LARGE; var qui := -1
+		for o in 14:
+			if o == i: continue
+			var z: PackedVector2Array = ou[o]
+			for k in n:
+				var x := l[k].distance_squared_to(z[k])
+				if x < d: d = x; qui = o
+		return [d, qui]
+	for tour in 6:
+		var i := -1; var pire := LARGE * LARGE; var o := -1
+		for q in 14:
+			var x: Array = pres.call(q, ou[q])
+			if x[0] < pire: pire = x[0]; i = q; o = x[1]
+		if i < 0: return
+		var mieux := pire; var choix := []
+		for q: int in [i, o]:
+			var e := q / 7; var k := FILE.find(q % 7); var r: Array = RETOUR[e][k]
+			for c: Array in ECARTS:
+				var tr := _croiser(p, s, e, k, [r[0] + c[0], r[1] + c[1], r[2], r[3], r[4] + c[2]]); var l: PackedVector2Array = suivre.call(tr); var d: float = pres.call(q, l)[0]
+				if d > mieux: mieux = d; choix = [q, tr, l]
+		if choix.is_empty(): return
+		croise[choix[0]] = choix[1]; ou[choix[0]] = choix[2]
 
 ## Place, orientation et foulée d'un personnage à chaque pas.
 static func _marcher(p: Plan, s: Regles, i: int, arrive: Trajet, croise: Trajet, a14: Trajet, b14: Trajet, a15: Trajet) -> void:
@@ -354,7 +440,8 @@ static func _marcher(p: Plan, s: Regles, i: int, arrive: Trajet, croise: Trajet,
 		elif t < sa.b: vise = PI * 0.5 + biais
 		elif t < sa.d - 0.25: vise = -PI * 0.5 + biais
 		elif reste < 1.5: vise = fin
-		else: vise = vit.angle() if sp > 0.5 else (0.0 if m < 0.0 else PI)
+		elif croise.l - reste < 2.2: vise = lerp_angle(0.0 if m < 0.0 else PI, vit.angle(), 0.3 if sp > 0.5 else 0.0) # en rejoignant sa file, il regarde déjà ceux d'en face : sa main est prête pour le premier
+		else: vise = vit.angle() if sp > 0.5 else INF
 		if k == 0: cap = vise if vise != INF else fin
 		if vise != INF:
 			var ec := angle_difference(cap, vise)
@@ -513,7 +600,7 @@ static func _enchainer(p: Plan, i: int) -> void:
 		else: cles.append([x.t - a, _pres(p, i, x, -a, 0.095 * serre, x.ou.y - 0.08) - Vector3(0.05 * serre, 0.0, 0.0), mur * 0.4 + Vector3(0.8 * serre, 0.5, 0.0), mur * 0.4 + Vector3(0.8 * serre, 0.5, 0.0)])
 		cles.append([x.t, _dans(p, i, n, x.ou), axe * 0.9 if x.poing else mur * 0.9, suit])
 		var c: float = COLLE[int(x.poing)]; var nc := mini(roundi((x.t + c) / DT), p.n - 1)
-		cles.append([x.t + c, _dans(p, i, nc, x.ou + x.suite * c - x.mur * (0.018 if x.poing else 0.007)), suit - rentre * (1.6 if x.poing else 0.2), suit * 0.6 - rentre * (1.6 if x.poing else 0.8) - Vector3(0.0, 0.0 if x.poing else 1.2, 0.0)])
+		cles.append([x.t + c, _dans(p, i, nc, x.ou + x.suite * c - x.mur * (0.018 if x.poing else 0.025)), suit - rentre * (1.6 if x.poing else 0.2), suit * 0.6 - rentre * (1.6 if x.poing else 0.8) - Vector3(0.0, 0.0 if x.poing else 1.2, 0.0)])
 		if apres < SUITE:
 			var pose := smoothstep(0.34, 0.52, apres) # le temps de redescendre à l'épaule : elle n'attend pas devant le visage
 			var u := lerpf(0.45, 0.5, pose); var y := lerpf((x.ou.y + prochaine.ou.y) * 0.5 - (0.02 if x.poing or prochaine.poing else 0.14), minf(minf(x.ou.y, prochaine.ou.y), 0.70 * ho * 1.88), pose)

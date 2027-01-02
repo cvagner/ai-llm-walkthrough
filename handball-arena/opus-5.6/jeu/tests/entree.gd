@@ -36,6 +36,7 @@ func _plan() -> void:
 	jeu = ouvrir()
 	var rang := 0.0; var ordre := true; var un_par_un := INF; var chez_soi := INF; var proches := INF; var qui := ""; var court := INF; var long := 0.0
 	var acc := 0.0; var vif := 0.0; var saut := 0.0; var bout := 0.0; var bout_cap := 0.0; var tapes := 0; var manque := 0; var identiques := true; var salut := INF; var vus := {}
+	var ensemble := 0; var paires := 0; var irregulier := 0.0; var serre := INF; var allures := Vector2(INF, 0.0) # le rythme de chacun au croisement
 	for g in range(1, 13):
 		for f in [false, true]:
 			var p := prevu(g, f); court = minf(court, p.duree()); long = maxf(long, p.duree())
@@ -68,6 +69,15 @@ func _plan() -> void:
 				manque += int(l != range(14).filter(func(x: int) -> bool: return x != i))
 				salut = minf(salut, p.saluts[i].c - p.saluts[i].a)
 				vus["%d %d" % [p.saluts[i].ga, p.saluts[i].gb]] = true
+			var quand := [] # les 49 tapes du croisement
+			for i in 14:
+				var l: Array = p.tapes[i].filter(func(x: EntreeEquipes.Tape) -> bool: return x.vers / 7 != i / 7).map(func(x: EntreeEquipes.Tape) -> float: return x.t)
+				var moy: float = (l[6] - l[0]) / 6.0; var ec := 0.0; var a := roundi(l[0] / DT); var b := roundi(l[6] / DT); var chemin := 0.0
+				for q in 6: ec += pow(l[q + 1] - l[q] - moy, 2.0) / 6.0; serre = minf(serre, l[q + 1] - l[q])
+				for n in range(a, b): chemin += p.place(i, n + 1).distance_to(p.place(i, n))
+				irregulier += sqrt(ec) / moy / 14.0 / 24.0; chemin /= (b - a) * DT; allures = Vector2(minf(allures.x, chemin), maxf(allures.y, chemin))
+				if i < 7: quand.append_array(l)
+			for x: float in quand: paires += 1; ensemble += int(quand.filter(func(y: float) -> bool: return absf(x - y) < 0.034).size() > 2)
 			identiques = identiques and EntreeEquipes.photo(p, p.n - 1) == p.fin and prevu(g, f).x == p.x
 	noter("le premier arrivé est au plus près de la ligne médiane, les suivants derrière lui, un par un", ordre and un_par_un > 0.3 and rang < 0.01, "au moins %.2f s entre deux arrivées ; écart au rang %.1f cm au plus" % [un_par_un, rang * 100.0])
 	noter("chaque équipe reste dans sa moitié jusqu'au croisement", chez_soi > 0.4, "jamais à moins de %.2f m de la ligne médiane" % chez_soi)
@@ -75,6 +85,7 @@ func _plan() -> void:
 	noter("personne ne se frôle", proches > 0.65, "au plus près : %.2f m d'axe en axe (%s)" % [proches, qui])
 	noter("ni départ ni arrêt net", acc < 9.0 and saut < 5.5 and vif < 6.0, "accélération %.1f m/s², rotation %.1f rad/s, vitesse %.1f m/s au plus" % [acc, saut, vif])
 	noter("places finales : celles de l'engagement, sans saut", identiques and bout < 0.005 and bout_cap < 0.02, "dernier pas à %.1f mm et %.2f° du premier du match" % [bout * 1000.0, rad_to_deg(bout_cap)])
+	noter("au croisement, chacun va à son rythme", ensemble < 0.25 * paires and irregulier > 0.11 and serre > 0.18 and allures.y - allures.x > 0.3, "%.0f %% des tapes tombent à trois paires ou plus en même temps ; entre deux tapes, l'attente d'une même personne varie de %.0f %% et dure au moins %.2f s ; en moyenne, du plus lent au plus pressé : %.2f à %.2f m/s" % [100.0 * ensemble / paires, 100.0 * irregulier, serre, allures.x, allures.y])
 	# le poing ou la paume, sur deux cents matchs
 	var part := Vector2(1.0, 0.0); var serie := 0; var pareils := true; var constants := 0
 	for g in 200:
@@ -92,7 +103,7 @@ func _plan() -> void:
 					n = n + 1 if int(p.poings[i][o]) == avant else 1; avant = int(p.poings[i][o]); serie = maxi(serie, n)
 		part = Vector2(minf(part.x, total / 182.0), maxf(part.y, total / 182.0))
 	noter("les deux mêmes font toujours le même geste, moitié poing moitié paume, sans longue série", pareils and part.x > 0.4 and part.y < 0.6 and serie <= 3, "de %.0f à %.0f %% de poings selon le match, au plus %d fois de suite le même, sur 200 matchs" % [part.x * 100.0, part.y * 100.0, serie])
-	noter("entre 15 et 20 secondes", court > 15.0 and long < 20.0, "de %.1f à %.1f s ; salut de %.1f s au moins ; %d suites de gestes différentes" % [court, long, salut, vus.size()])
+	noter("entre 15 et 21 secondes", court > 15.0 and long < 21.0, "de %.1f à %.1f s ; salut de %.1f s au moins ; %d suites de gestes différentes" % [court, long, salut, vus.size()])
 
 # ---------- ce qu'on voit, mesuré sur les squelettes
 func os(p: Personnage, n: String) -> Vector3:
