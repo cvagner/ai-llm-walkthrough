@@ -1628,10 +1628,28 @@ Vérifié ensuite sur le site publié, au format téléphone : le décompte et l
 
 > Dans un sous agent, améliore la défense 1-5. Le défenseur avancé ne parcourt pas tout le terrain et mets plus d'effort du côté opposé au pivot. Aussi, le numéro 2 procède à un alignement. Trouve des informations sur des sites de référence et des gifs ou vidéos pour comprendre.
 
-**Réponse :** en cours dans un sous-agent : recherche de sources sur la 1-5 et sur l'alignement du numéro 2, puis correction du placement.
+**Réponse :** tout se règle désormais sur le côté où joue le pivot (`jeu/sim/defense_avancee.gd`). L'avancé tient l'axe, entre 9 et 10 m, au lieu de suivre le ballon d'une aile à l'autre : 3,7 m balayés par attaque au lieu de 9,5. Il met son effort à l'opposé du pivot (71 % du temps de ce côté, contre 20 %). Le numéro 2 de ce côté monte s'aligner avec lui ; l'autre s'aligne en bas avec le numéro 3, autour du pivot. Quand le pivot change de côté, les rôles s'inversent. Sens retenu d'« alignement » d'après Daniel Costantini, [La défense 1-5 homme à homme](https://bhb08.fr/wp-content/uploads/2013/09/connaissance2.pdf) : « Alignement des n°2 avec le défenseur avancé pour "étoffer" la 1ère ligne de défense ». Le lien entre ce côté haut et la place du pivot est une déduction, appuyée par [Šibila (EHF)](https://members.ehf.eu/community/activities/download.ashx?reason=ehfcanFile&id=1857). Aucune vidéo n'a pu être regardée, seulement des textes et des schémas. La 1-5, qui encaissait le plus, rejoint les deux autres : 56,8 % de buts par attaque au lieu de 60,6. Les 0-6 et 3-2-1 ne changent pas.
 
 > commite et pousse sur main quand les tests sont finis
 
 > corrige aussi la queue de cheval qui traverse l'épaule
 
 **Réponse :** la mèche n'évitait que la colonne et le cou. Elle contourne maintenant aussi le dessus de l'épaule, le bras et l'omoplate (`jeu/vue/queue_cheval.gd`). Plus d'un quart de la mèche était caché dans le corps sur 8,6 % des images, contre 0,2 % après, mesuré sur le vrai maillage pendant des matchs féminins. Reste une coiffure nouée bas dont le départ passe encore sous le col quand la joueuse relève la tête, buste penché (environ 2 % de ses images). Au passage, le lanceur de tests comptait comme réussi un groupe coupé par son délai : il le compte maintenant comme un échec.
+
+> Une fois l'ensemble réalisé, améliore le tir du pivot dans un sous-agent. Le pivot ne peut pas tourner le poignet à ce point sans tourner les épaules plus que cela. En revanche, j'aime bien la manière de retomber au sol.
+
+> Finalement, ne change pas le tir du pivot.
+
+**Réponse :** demande annulée avant d'être commencée, le tir du pivot reste tel quel.
+
+> Dans un sous agent, améliore la vue de derrière les joueurs. Elle est très intéressante mais il y a des à coups. Les déplacements de la vue doivent être plus smooth.
+
+**Réponse :** en cours dans un sous-agent.
+
+> La 1-5 est bien comme ça.
+
+> oui, commite et pousse sur main quand les tests sont finis
+
+**Réponse :** commitée et poussée sur `main`, 609 contrôles réussis.
+
+> montre-moi la vidéo de la vue de derrière dès qu'elle est prête
