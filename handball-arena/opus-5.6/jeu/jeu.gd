@@ -27,6 +27,7 @@ var son := Son.new()
 var real := Realisation.new() ## passages de la caméra sur le public
 var arrivee := EntreeEquipes.new() ## entrée des équipes avant le premier match
 var partage := Partage.new() ## vidéo des dix dernières secondes
+var suivi := Suivi.new() ## vue rapprochée
 var traces := Traces.new() ## courses prévues d'un enclenchement annoncé, au sol
 var avant: PackedFloat32Array
 var apres: PackedFloat32Array
@@ -306,6 +307,7 @@ func _process(dt: float) -> void:
 	_mesurer(dt, (Time.get_ticks_usec() - t0) / 1000.0)
 
 func _image(dt: float) -> void:
+	suivi.ecoule = dt
 	if Input.is_action_just_pressed("plein_ecran"):
 		var plein := DisplayServer.window_get_mode() >= DisplayServer.WINDOW_MODE_FULLSCREEN
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if plein else DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -396,6 +398,7 @@ func _avancer(dt: float) -> void:
 		c.mire = _mire(c)
 		if tactile.actif: tactile.lire(c, _lacet())
 		else: Entrees.lire(c, _lacet(), dt)
+		suivi.tenir(c, _lacet())
 		arrivee.taire(c)
 	var apres_but: bool = s.phase == Regles.Phase.ARRET and s.rs.type == "eng" and s.rs.t < 1.6 and s.b.etat == Regles.B_FILET and (s.proces.is_empty() or s.proces.t < 0.0)
 	duel_t = duel_t + dt if not s.vs.is_empty() and s.vs.e <= DuelTir.ARME else 0.0
@@ -570,10 +573,7 @@ func _rattraper(f: PackedFloat32Array, g: PackedFloat32Array, a: float, bal: Vec
 		if _retard[i] > 0.0: gens[i].maj(f, g, i * I.N, a, _retard[i], bal); _retard[i] = 0.0
 
 func _lacet() -> float:
-	if vue != 1:
-		return 0.0
-	var d := cam.global_transform.basis.z
-	return atan2(d.x, d.z)
+	return suivi.lacet(cam) if vue == 1 else 0.0
 
 ## Place la caméra. Vrai si la vue a changé d'un coup.
 func _camera(dt: float, net: bool) -> bool:
@@ -587,6 +587,8 @@ func _camera(dt: float, net: bool) -> bool:
 	var pos: Vector3
 	var but: Vector3
 	var fov := 28.6
+	var derriere := false # la vue rapprochée : elle a son propre lissage
+	if vue != 1: suivi.tient = false
 	var clip := rejeu.has("clip") # vidéo à partager : la caméra du match, sans place à laisser aux pouces
 	var dedans: bool = rejeu.is_empty() and not s.vs.is_empty() and s.vs.com >= 0
 	net = net or dedans and (not immersif or s.vs.e == DuelTir.ELAN and s.vs.t < 0.05)
@@ -627,11 +629,9 @@ func _camera(dt: float, net: bool) -> bool:
 		var fx := clampf(b.x * 0.95, -13.0, 13.0)
 		pos = Vector3(fx, 14.4, 3.2); but = Vector3(fx, 0.0, 0.3); fov = 74.0
 	else:
-		var q := s.p[cmd.joueur] if cmd.joueur >= 0 else s.porteur() if s.porteur() != null else s.p[3]
-		var d: float = s.dir[maxi(s.poss, 0)]
-		var v := Vector3(d * 20.0 - q.x, 0, -q.z * 0.5).normalized()
-		pos = Vector3(q.x, 3.4, q.z) - v * 7.2; but = Vector3(q.x, 1.3, q.z) + v * 6.0; fov = 43.0
-	var k := 1.0 if net or (not rejeu.is_empty() and not rejeu.has("cadre")) else 1.0 - exp(-dt * 3.2)
+		derriere = true; net = suivi.suivre(self, dt, net)
+		pos = suivi.pos; but = suivi.but; fov = suivi.fov
+	var k := 1.0 if net or derriere or (not rejeu.is_empty() and not rejeu.has("cadre")) else 1.0 - exp(-dt * 3.2)
 	if not rejeu.is_empty():
 		rejeu.cadre = true
 	if rejeu.has("faute") and k < 1.0: k = 0.999 # cadre déjà lissé sur le film
@@ -639,7 +639,7 @@ func _camera(dt: float, net: bool) -> bool:
 	c_pos += (pos - c_pos) * k; c_but += (but - c_but) * k; c_fov += (fov - c_fov) * k
 	cam.position = c_pos; cam.fov = c_fov
 	cam.look_at(c_but, Vector3.UP)
-	return k == 1.0 if clip else arrivee.filmer(cam, c_pos, c_but, c_fov) or real.filmer(cam, c_pos, c_but, c_fov) or k == 1.0
+	return k == 1.0 if clip else arrivee.filmer(cam, c_pos, c_but, c_fov) or real.filmer(cam, c_pos, c_but, c_fov) or (net if derriere else k == 1.0)
 
 ## Cadre la scène pour une capture de contrôle.
 func cadrer(pos: Vector3, but: Vector3, fov: float) -> void:

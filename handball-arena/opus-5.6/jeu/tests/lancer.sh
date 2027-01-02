@@ -39,6 +39,7 @@ for g in regle image match; do lancer "passif_$g" res://tests/passif.tscn -- "$g
 lancer ligne_jeu res://tests/ligne_jeu.tscn
 for g in plan hommes femmes bras_h bras_f jeu abreger ligne; do lancer "entree_$g" res://tests/entree.tscn -- "$g"; done
 for g in film match arrets ligne; do lancer "partage_$g" res://tests/partage.tscn -- "$g"; done
+for g in hommes femmes auto cadences retournement vues; do lancer "suivi_$g" res://tests/suivi.tscn -- "$g"; done
 for g in reglage textes tirs match; do lancer "feminin_$g" res://tests/feminin.tscn -- "$g"; done
 for g in codes bonne mobile mauvaise ensemble; do lancer "ligne_$g" --script res://tests/ligne.gd -- "$g"; done
 wait
