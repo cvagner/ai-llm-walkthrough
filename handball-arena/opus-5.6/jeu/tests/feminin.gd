@@ -174,10 +174,16 @@ func _tirs() -> void:
 ## Un match entier de près : membres à leur longueur, pieds au sol, cheveux hors du dos.
 func _match() -> void:
 	jeu.duels = false; jeu.jouer(true, 300.0, 6, true); var s: Simulation = jeu.s
-	var long := {}; var pire := 0.0; var pieds := PackedFloat32Array(); var dedans := 0; var queues := 0; var raide := 0
+	var long := {}; var pire := 0.0; var pieds := PackedFloat32Array(); var dedans := 0; var queues := 0; var raide := 0; var epaule := 0; var sauts := PackedFloat32Array(); var bout := {}
 	for k in 60 * 75:
 		if k % 60 == 0: await get_tree().process_frame
 		avancer()
+		for i in 14: # la pointe, vue de la tête : elle ne saute pas d'une image à l'autre
+			var p: Personnage = jeu.gens[i]
+			if p.queue == null or s.p[i].off or not p.visible: bout.erase(i); continue
+			var v: Vector3 = p.sk.get_bone_global_pose(p.b["Head"]).affine_inverse() * (p.sk.get_bone_global_pose(p.queue.os[1]) * p.queue.repos[1])
+			if bout.has(i) and k > 60: sauts.append(v.distance_to(bout[i]))
+			bout[i] = v
 		if k % 5 or k < 60: continue
 		for i in 16:
 			var q := s.p[i]; var p: Personnage = jeu.gens[i]
@@ -194,9 +200,14 @@ func _match() -> void:
 			for b in p.queue.bouts: # hors du buste : la colonne reste à plus d'une demi-épaisseur de dos
 				queues += 1; dedans += int(Geometry3D.get_closest_point_to_segment(b, o.call("Spine1"), o.call("Neck")).distance_to(b) < 0.10)
 			raide += int(p.queue.vits[1].length() < 0.001)
+			for c in ["L ", "R "]: # ni dans l'épaule, ni dans le haut du bras : milieu et pointe de la mèche
+				for b in [p.queue.bouts[0].lerp(p.queue.bouts[1], 0.5), p.queue.bouts[1]]:
+					epaule += int(minf(Geometry3D.get_closest_point_to_segment(b, o.call("Neck"), o.call(c + "UpperArm")).distance_to(b), Geometry3D.get_closest_point_to_segment(b, o.call(c + "UpperArm"), o.call(c + "Forearm")).distance_to(b)) < 0.045)
 	pieds.sort(); var n := pieds.size()
 	# la carrure élargit les corps sans les grandir : un os change un peu de longueur en se couchant (deux fois moins que chez les hommes, plus carrés)
 	noter("membres à leur longueur pendant un match", pire < 0.03, "écart de %.0f mm au plus, 75 s de match" % (pire * 1000.0))
 	# la foulée a sa phase d'envol : le pied le plus bas monte alors, chez les hommes aussi
 	noter("pieds au sol", n > 5000 and pieds[0] > -0.03 and pieds[n / 2] < 0.035 and pieds[int(n * 0.99)] < 0.18, "pied le plus bas à %.0f cm au moins, %.0f cm en moyenne, %.0f cm en pleine foulée, %d poses" % [pieds[0] * 100.0, pieds[n / 2] * 100.0, pieds[int(n * 0.99)] * 100.0, n])
 	noter("queues de cheval hors du dos, et en mouvement", dedans < queues * 0.01 and queues > 2000 and raide < queues * 0.2, "%d mesures, %d dans le dos" % [queues, dedans])
+	sauts.sort()
+	noter("queues de cheval hors des épaules, sans à-coups", epaule < queues * 0.005 and sauts[int(sauts.size() * 0.999)] < 0.13, "%d mesures, %d dans une épaule ; la pointe bouge de %.0f mm au plus par image, à un millième près" % [queues * 2, epaule, sauts[int(sauts.size() * 0.999)] * 1000.0])
