@@ -7,6 +7,7 @@ enum { X, Y, Z, CAP, VX, VZ, PHASE, POSTURE, ACTION, AT, AD, TIR, G_X, G_Y, G_Z,
 	FE_AV, ## avance du geste due à une feinte (s)
 	FE_K, ## feinte d'un jet de 7 m : où elle en est (Gestes.BOUCLE)
 	CH_T, CH_F, CH_G, CH_X, CH_Z, CH_COTE, GE, GE_T, GE_F, ## contact subi, puis geste fait (Chocs)
+	GE_V, GE_H, ## à qui (rang + 1 ; sans geste, celui qu'il va toucher), et de combien l'autre est plus haut
 	JET, ## lanceur d'un jet : un pied reste au sol
 	N }
 const JOUEURS := 16
@@ -55,7 +56,8 @@ static func prendre(s: Regles) -> PackedFloat32Array:
 			for c in 2:
 				a[o + FG_X + 3 * c] = q.pieds[c].x; a[o + FG_Y + 3 * c] = q.pieds[c].y; a[o + FG_Z + 3 * c] = q.pieds[c].z; a[o + FG_C + c] = q.cap_p[c]
 		if q.ch_t > 0.0: a[o + CH_T] = q.ch_t; a[o + CH_F] = q.ch_f; a[o + CH_G] = q.ch_g; a[o + CH_X] = q.ch_d.x; a[o + CH_Z] = q.ch_d.y; a[o + CH_COTE] = q.ch_cote
-		if q.ge_t > 0.0: a[o + GE] = q.ge; a[o + GE_T] = q.ge_t; a[o + GE_F] = q.ge_f
+		if q.ge_t > 0.0: a[o + GE] = q.ge; a[o + GE_T] = q.ge_t; a[o + GE_F] = q.ge_f; a[o + GE_V] = q.ge_v + 1; a[o + GE_H] = q.ge_h
+		elif i < 14: a[o + GE_V] = Chocs.vise(s, q) + 1
 		if q.act == Joueur.CHUTE: a[o + TIR] = q.ch_type
 		if q.ch_t > 0.0 or q.ge_t > 0.0 and q.ge_t < Chocs.DUREE_GESTE[q.ge]: a[o + BRAS] = 1.0
 		o += N

@@ -163,6 +163,7 @@ var ge := 0          ## geste du défenseur : il pousse, tire ou ceinture
 var ge_t := 0.0
 var ge_v := -1       ## à qui
 var ge_f := 0
+var ge_h := 0.0      ## hauteur de l'autre au-dessus de lui à cet instant (m)
 # mains : cible lissée dans le repère du joueur, puis position dans la salle
 var mg_l := Vector3(0.1, 0.9, -0.26)
 var md_l := Vector3(0.1, 0.9, 0.26)

@@ -136,7 +136,7 @@ func _reposer() -> void:
 	var ici: float = jeu.rejeu.i if not jeu.rejeu.is_empty() else jeu.film.size() - 1.0
 	for n in range(12, -1, -1):
 		var x := maxf(0.0, ici - 2.0 * n); var k := mini(int(x), jeu.film.size() - 2); var f: PackedFloat32Array = jeu.film[k]; var g: PackedFloat32Array = jeu.film[k + 1]; var b := I.BALLON
-		for i in I.JOUEURS: jeu.gens[i].maj(f, g, i * I.N, x - k, 1.0 / 30.0, Vector3(lerpf(f[b], g[b], x - k), lerpf(f[b + 1], g[b + 1], x - k), lerpf(f[b + 2], g[b + 2], x - k)))
+		for i in Contact.ordre(g): jeu.gens[i].maj(f, g, i * I.N, x - k, 1.0 / 30.0, Vector3(lerpf(f[b], g[b], x - k), lerpf(f[b + 1], g[b + 1], x - k), lerpf(f[b + 2], g[b + 2], x - k)))
 ## L'image vient d'être dessinée : c'est le seul moment où le navigateur peut la copier.
 func _ready() -> void:
 	if OS.has_feature("web"): RenderingServer.frame_post_draw.connect(func() -> void: if tourne() and clip.lance: _page("image"))

@@ -26,6 +26,7 @@ lancer contre_personne res://tests/contre.tscn -- personne
 lancer contre_ailier res://tests/contre.tscn -- ailier
 for g in 52 64 76 88; do lancer "contre_$g" res://tests/contre.tscn -- serie "$g"; done
 lancer chocs_corps res://tests/chocs.tscn -- corps
+for g in hommes femmes; do lancer "contact_$g" res://tests/contact.tscn -- "$g"; done
 lancer gardien_repos res://tests/gardien.tscn -- repos
 for g in 400 500; do lancer "feintes_$g" res://tests/feintes.tscn -- match "$g"; done
 for g in geste personne reussite; do lancer "feintes_$g" res://tests/feintes.tscn -- "$g"; done

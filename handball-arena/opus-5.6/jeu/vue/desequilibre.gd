@@ -1,7 +1,7 @@
 class_name Desequilibre
 ## Ce que la vue ajoute au corps d'un joueur bousculé (Chocs) : le buste part dans le sens de la poussée, le corps le suit, un pied s'écarte pour le rattraper,
-## puis tout revient d'aplomb. Et le défenseur qui pousse, tire ou ceinture engage son buste dans le geste. La chute, elle, suit les clés de Chocs.
-## Tout se calcule d'après l'instantané, sans mémoire : le ralenti redonne exactement ce qui s'est passé.
+## puis tout revient d'aplomb. Et le défenseur qui pousse, tire ou ceinture engage son buste dans le geste (Contact). La chute, elle, suit les clés de Chocs.
+## Son déséquilibre se calcule d'après l'instantané, sans mémoire : le ralenti redonne exactement ce qui s'est passé. Seul le geste du défenseur s'amortit d'une image à l'autre.
 ## Repère du squelette : +z vers l'avant, +x à gauche.
 
 const I = preload("res://vue/instantane.gd")
@@ -23,9 +23,9 @@ static func _l(f: PackedFloat32Array, g: PackedFloat32Array, k: int, a: float) -
 	return lerpf(f[k], g[k], a) if f[k] > 0.0 else g[k] * a if g[k] > 0.0 else 0.0
 
 ## Rien à ajouter : null.
-static func etat(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, cap: float) -> Etat:
-	var t := _l(f, g, o + I.CH_T, a); var ge := _l(f, g, o + I.GE_T, a)
-	if t <= 0.0 and ge <= 0.0: return null
+static func etat(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, cap: float, contact: Contact) -> Etat:
+	var t := _l(f, g, o + I.CH_T, a)
+	if t <= 0.0 and contact.buste == Vector3.ZERO: return null
 	var e := Etat.new()
 	if t > 0.0:
 		var n := int(g[o + I.CH_F])
@@ -43,12 +43,7 @@ static func etat(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float,
 		e.buste = Vector3(b * l.x, deg_to_rad(TORSION[n]) * tord * vif, b * l.y)
 		e.bascule = deg_to_rad(CORPS[n]) * suit; e.pli = PLI[n] * suit
 		e.pas = smoothstep(0.06, 0.30 * d, t) * (1.0 - smoothstep(0.60 * d, d, t)); e.ecart = PAS[n]
-	if ge > 0.0:
-		var k: float = Chocs.geste(ge, int(g[o + I.GE])) * [0.0, 0.5, 1.0, 1.0][int(g[o + I.GE_F])]
-		match int(g[o + I.GE]):
-			Chocs.POUSSE: e.buste.x += 0.26 * k; e.pli += 0.03 * k
-			Chocs.TIRE: e.buste.x += lerpf(0.24, -0.20, smoothstep(0.12, 0.40, ge)) * k; e.pli += 0.05 * k # il tend le bras, puis se rejette en arrière
-			Chocs.CEINTURE: e.buste.x += 0.36 * k; e.pli += 0.11 * k
+	e.buste += contact.buste; e.pli += contact.pli
 	return e
 
 ## Rotation du corps entier autour de ses appuis, dans le repère du squelette.

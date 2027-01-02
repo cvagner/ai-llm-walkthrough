@@ -66,6 +66,9 @@ var creux := {"L ": Vector3.ZERO, "R ": Vector3.ZERO} ## centre d'un ballon tenu
 var droit := {}               ## orientation du cou et de la tête quand le regard est horizontal, droit devant
 var repos := {}               ## position au repos de chaque os dans son parent
 var visage := Visage.new()
+var contact := Contact.new()
+var au_sol := Vector3.ZERO     ## où le corps est dessiné : sa place dans la simulation, plus le pas qu'il fait vers celui qu'il touche
+var autres: Array = []         ## tous les personnages, dans l'ordre de la simulation : celui qu'il touche en fait partie
 var sens := {"L ": 1.0, "R ": 1.0} ## côté de la paume sur l'axe y de la main
 
 static func charger() -> void:
@@ -251,10 +254,12 @@ func _plier_doigts(c: String) -> void:
 ## Met le personnage à sa place, sans toucher à sa pose. Suffit pour un joueur hors du cadre.
 func placer(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float) -> void:
 	position = Vector3(_lire(f, g, o + I.X, a), _lire(f, g, o + I.Y, a), _lire(f, g, o + I.Z, a))
-	rotation = Vector3(0.0, PI * 0.5 - lerp_angle(f[o + I.CAP], g[o + I.CAP], a), 0.0)
+	rotation = Vector3(0.0, PI * 0.5 - lerp_angle(f[o + I.CAP], g[o + I.CAP], a), 0.0); au_sol = position
+	if sk.position != Vector3.ZERO: sk.position = Vector3.ZERO
 
 func maj(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt: float, ballon: Vector3) -> void:
 	placer(f, g, o, a)
+	contact.avancer(self, f, g, o, a, dt); position += contact.avance
 	var cap := lerp_angle(f[o + I.CAP], g[o + I.CAP], a)
 	var act := int(g[o + I.ACTION])
 	var tir := int(g[o + I.TIR]) if act == Joueur.TIR else -1
@@ -284,6 +289,7 @@ func maj(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt: flo
 	visage.maj(self, f, g, o, a)
 	if queue != null: queue.maj(self, dt)
 	if arbitre: _montrer_carton(int(g[o + I.SIGNE]))
+	if contact.avance != Vector3.ZERO: au_sol = position; position -= contact.avance; sk.position = basis.inverse() * contact.avance # le pas n'est qu'une pose : il garde sa place dans le match
 
 ## Répartit la torsion du bras de l'épaule au coude : d'un bloc, elle écrasait la manche à l'armé du tir. L'épaule suit la direction du bras sans tourner.
 ## La torsion est suivie d'une image à l'autre : au-delà d'un demi-tour, le milieu du bras ne passe pas d'un coup de l'autre côté.
@@ -339,7 +345,7 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 		plat = Gestes.corps_relever(q)
 	elif act == Joueur.CHUTE: # bousculé, il tombe puis se relève
 		plat = Chocs.corps(int(g[o + I.TIR]), td); plat[0] *= Desequilibre.poids(td)
-	var des := Desequilibre.etat(f, g, o, a, lerp_angle(f[o + I.CAP], g[o + I.CAP], a)) if plat.is_empty() or act == Joueur.CHUTE else null # déjà couché par son tir : rien à ajouter
+	var des := Desequilibre.etat(f, g, o, a, lerp_angle(f[o + I.CAP], g[o + I.CAP], a), contact) if plat.is_empty() or act == Joueur.CHUTE else null # déjà couché par son tir : rien à ajouter
 	var sg := -1.0 if lefty else 1.0 # +1 : bras droit fort
 	var kv := 1.0 - exp(-dt * 16.0)
 	if gardien: w_bras += (g[o + I.BRAS] - w_bras) * (kv if g[o + I.BRAS] > w_bras else 1.0 - exp(-dt * 5.0)) # les bras retombent sans hâte
@@ -348,7 +354,7 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 		var h := minf(dt, 0.033)
 		elan_w += (((1.0 if g[o + I.BRAS] > 0.5 else 0.0) - w_bras) * k * k - 2.0 * k * elan_w) * h
 		w_bras = clampf(w_bras + elan_w * h, 0.0, 1.0)
-	vite_bras = INF if act in [Joueur.TIR, Joueur.PASSE, Joueur.DUEL, Joueur.RELEVE, Joueur.CHUTE] or dt > 0.1 else 40.0 if act == Joueur.PARADE or int(g[o + I.PORTE]) == 2 else 15.0
+	vite_bras = INF if act in [Joueur.TIR, Joueur.PASSE, Joueur.DUEL, Joueur.RELEVE, Joueur.CHUTE] or dt > 0.1 else 40.0 if act == Joueur.PARADE or int(g[o + I.PORTE]) == 2 else 15.0 + (30.0 * contact.k if contact._kv > -0.5 else 0.0)
 	w_air += ((1.0 if air and not (gardien and g[o + I.P_T] > 0.0) else 0.0) - w_air) * kv # le gardien qui pare a sa propre pose en l'air
 	w_garde += ((1.0 if post > 0 else g[o + I.VEILLE] if gardien else 0.0) * (1.0 - w_air) - w_garde) * (1.0 - exp(-dt * 7.0))
 	# buste : armé (torsion vers le bras fort), lâcher, contre, parade
@@ -503,6 +509,7 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 	var ey := TAILLE_REPOS / 1.88
 	var mg := Vector3(-_lire(f, g, o + I.G_Z, a) * ex, _lire(f, g, o + I.G_Y, a) * ey, _lire(f, g, o + I.G_X, a) * ex)
 	var md := Vector3(-_lire(f, g, o + I.D_Z, a) * ex, _lire(f, g, o + I.D_Y, a) * ey, _lire(f, g, o + I.D_X, a) * ex)
+	if g[o + I.CH_T] > 0.0 or g[o + I.PORTE] > 0.0: mg = Contact.ecarter(self, g, o, mg); md = Contact.ecarter(self, g, o, md)
 	var w := w_bras
 	w_crie += ((1.0 if g[o + I.CRIE] > 0.0 and act == 0 else 0.0) - w_crie) * (1.0 - exp(-dt * 11.0))
 	if sig > 0: signe_lent = sig == Regles.PASSIF
@@ -586,6 +593,7 @@ func _ajuster(f: PackedFloat32Array, g: PackedFloat32Array, o: int, a: float, dt
 		if suit:
 			_bras_tir(c, cou, cou1, cote, Gestes.TIRS[tir], maxf(q, Gestes.TIRS[tir].rel + Gestes.ARME / Gestes.TIRS[tir].dur if Gestes.classique(Gestes.TIRS[tir]) else Gestes.TIRS[tir].rel * 0.42) if g[o + I.DU_M] > 0.5 else q, w)
 			continue
+		if contact.poser(self, c, cou, cou1, mg if cote > 0.0 else md, face.normalized(), cote, w, qtr * droit["Spine2"].inverse()): continue
 		_bras(c, cou, cou1, mg if cote > 0.0 else md, wg if cote > 0.0 and wg >= 0.0 else w, cote, face.normalized(), qtr * droit["Spine2"].inverse(), forte and (tir >= 0 or porte == 2 and (mg if cote > 0.0 else md).y < 1.12) or w_signe > 0.0, pt if act != Joueur.CHUTE else -0.9) # en dribble, le bras n'est libre qu'une fois la main descendue
 
 ## Entrée des équipes (vue/entree.gd) : par côté, la part du bras qu'elle mène, où regarde la paume (repère du squelette), la part de poing fermé et le sens voulu de l'avant-bras.
@@ -622,6 +630,15 @@ func _serrer(c: String, k: float, poing := 0.0) -> void:
 			var i := _os_i(c + "Finger%d" % d + ["", "1", "2"][ph])
 			var pli: float = lerpf([0.22, 0.38, 0.38][ph], lerpf(-0.10, [1.35, 1.65, 1.0][ph], poing), k) if d > 0 else [0.25, 0.7, 0.7][ph] * poing * k
 			sk.set_bone_pose_rotation(i, sk.get_bone_rest(i).basis.get_rotation_quaternion() * Quaternion(Vector3(0, 0, 1), pli * sens[c]))
+
+## Main posée sur un corps, ou qui agrippe un maillot. pli : index à annulaire, auriculaire (rad par phalange), puis de combien le pouce se relève.
+func _mouler(c: String, pli: Vector3, cote: float) -> void:
+	for d in 5:
+		for ph in 3:
+			var i := _os_i(c + "Finger%d" % d + ["", "1", "2"][ph]); var q := sk.get_bone_rest(i).basis.get_rotation_quaternion()
+			if d == 0: q = Quaternion(Vector3(1, 0, 0), -pli.z * cote) * q if ph == 0 else q
+			else: q *= Quaternion(Vector3(0, 0, 1), (pli.y if d == 4 else pli.x) * sens[c])
+			sk.set_bone_pose_rotation(i, q)
 
 ## Direction de la paume du bras tireur. Le poignet casse après le lâcher ; à la roucoulette, l'avant-bras tourne en pronation :
 ## paume vers le haut à l'armé, vers l'intérieur au lâcher, puis vers le sol et l'extérieur, pouce en bas. Le ballon part avec
@@ -662,7 +679,7 @@ func tete() -> Vector3:
 
 ## Centre d'un ballon tenu dans la main affichée.
 func ballon_en_main() -> Vector3:
-	return to_global(creux["L " if lefty else "R "])
+	return sk.to_global(creux["L " if lefty else "R "])
 
 ## pare : part de la pose de parade ; c'est alors la paume, et non le poignet, qui est là où la simulation arrête le ballon.
 ## cou0 : cou tel que capté, dont dépend l'épaule ; cou1 : cou tourné par le regard, parent réel de la clavicule.

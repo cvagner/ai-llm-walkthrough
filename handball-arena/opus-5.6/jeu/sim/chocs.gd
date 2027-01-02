@@ -74,9 +74,17 @@ static func frapper(s: Regles, h: Joueur, o: Joueur, force: int) -> void:
 	h.ch_tir = h.act == Joueur.TIR
 	h.ch_tombe = force == VIOLENT and Regles.hash1(s.t * 3.17 + h.id) < (REGLAGE.chute_tir if h.ch_tir else REGLAGE.chute)
 	if loin < 1.35:
-		o.ge = geste; o.ge_t = DT; o.ge_v = h.id; o.ge_f = force
+		o.ge = geste; o.ge_t = DT; o.ge_v = h.id; o.ge_f = force; o.ge_h = h.y - o.y
 		if force >= FORT and o.y <= 0.02: # il va au bout de son geste
 			o.vx -= r.x * 0.9; o.vz -= r.y * 0.9
+
+## Porteur que ce défenseur s'apprête à toucher, -1 : aucun. Mêmes conditions que Regles._contacts, d'un peu plus loin : l'affichage lève ses mains avant le choc.
+static func vise(s: Regles, o: Joueur) -> int:
+	var h := s.porteur()
+	if h == null or h.team == o.team or h.role == 0 or o.role == 0 or o.off or o.foul_cd > 0.15 or s.phase != Regles.Phase.JEU or s.coup_jete or not s.entr.is_empty(): return -1
+	if not (s.commandes[o.ctrl].tir if o.ctrl >= 0 else o.ai_mode == 1) or Vector2(h.x - o.x, h.z - o.z).length_squared() > 2.6: return -1
+	if h.y > 0.05 and Vector2(o.x - h.x, o.z - h.z).normalized().dot(Vector2(s.dir[h.team] * Regles.DL - h.x, -h.z).normalized()) > 0.2: return -1 # devant un tireur en l'air, il contre
+	return h.id
 
 ## Part de son allure tant qu'un défenseur le tient ou qu'il cherche ses appuis.
 static func allure(q: Joueur) -> float:

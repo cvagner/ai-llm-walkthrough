@@ -45,7 +45,7 @@ func _sol() -> void:
 ## Place et couleurs des joueurs, pour leur reflet dans le sol.
 func refleter(gens: Array, visibles: Array, maillots: PackedColorArray, shorts: PackedColorArray) -> void:
 	var l: Array[Vector4] = []
-	for i in 16: l.append(Vector4(gens[i].position.x, gens[i].position.y, gens[i].position.z, gens[i].echelle if visibles[i] else 0.0))
+	for i in 16: l.append(Vector4(gens[i].au_sol.x, gens[i].au_sol.y, gens[i].au_sol.z, gens[i].echelle if visibles[i] else 0.0))
 	sol.set_shader_parameter("gens", l); sol.set_shader_parameter("maillots", maillots); sol.set_shader_parameter("shorts", shorts)
 
 func _buts() -> void:

@@ -119,7 +119,7 @@ func _entrer() -> void:
 		var g := Personnage.new()
 		add_child(g)
 		g.construire(q, tenues, TETES[q.id])
-		gens.append(g)
+		g.autres = gens; gens.append(g)
 	_refleter_tenues()
 func _refleter_tenues() -> void:
 	_maillots.clear(); _shorts.clear()
@@ -412,7 +412,7 @@ func _avancer(dt: float) -> void:
 		s.pas()
 		apres = I.prendre(s)
 		acc -= Regles.DT; n += 1
-		film.append(apres); partage.noter()
+		film.append(apres); Contact.annoncer(film); partage.noter()
 		_evenements()
 	if n == 6:
 		acc = 0.0
@@ -488,7 +488,8 @@ func _afficher(dt: float) -> void:
 	var bal := Vector3(lerpf(f[o], g[o], a), lerpf(f[o + 1], g[o + 1], a), lerpf(f[o + 2], g[o + 2], a))
 	var champ := cam.get_frustum()
 	_tour += 1
-	for i in I.JOUEURS:
+	var ordre := Contact.ordre(g)
+	for i in ordre:
 		_retard[i] += dt
 		if (not tactile.actif or i == int(g[o + 8]) or _dans_le_cadre(g, i * I.N, champ)) and not (qualite == TRES_LEGERE and _peut_attendre(g, i)): # sur un téléphone, seuls les joueurs du cadre sont animés
 			gens[i].maj(f, g, i * I.N, a, _retard[i], bal); _retard[i] = 0.0
@@ -514,7 +515,7 @@ func _afficher(dt: float) -> void:
 		var qui := s.commandes[i].joueur if i < s.commandes.size() else -1
 		anneaux[i].visible = en_jeu and qui >= 0
 		if qui >= 0:
-			anneaux[i].position = Vector3(gens[qui].position.x, 0.012, gens[qui].position.z)
+			anneaux[i].position = Vector3(gens[qui].au_sol.x, 0.012, gens[qui].au_sol.z)
 	viseur.visible = false
 	if en_jeu and tactile.actif and s.vs.is_empty() and cmd.arme and not cmd.vise_auto and cmd.joueur >= 0: # au doigt, le coin choisi se voit aussi dans le vrai but
 		var w := tactile.point_vise()
@@ -553,19 +554,19 @@ func _dans_le_cadre(g: PackedFloat32Array, k: int, champ: Array[Plane]) -> bool:
 func _peut_attendre(g: PackedFloat32Array, i: int) -> bool:
 	if (i + _tour) & 1 == 0 or _retard[i] > 0.030 or i == int(g[I.BALLON + 8]) or not rejeu.is_empty() or immersif or gros_plan or vue == 1 or not gens[i].accueil.is_empty(): return false
 	var k := i * I.N
-	if g[k + I.ACTION] != 0.0 or g[k + I.SIGNE] != 0.0 or g[k + I.VX] * g[k + I.VX] + g[k + I.VZ] * g[k + I.VZ] > 16.0: return false
+	if g[k + I.ACTION] != 0.0 or g[k + I.SIGNE] != 0.0 or g[k + I.CH_T] > 0.0 or g[k + I.GE_V] > 0.0 or g[k + I.VX] * g[k + I.VX] + g[k + I.VZ] * g[k + I.VZ] > 16.0: return false
 	for c in s.commandes: if c.joueur == i: return false
 	return true
 ## Image très légère : une tache douce sous chaque corps, étirée à l'opposé de la rampe principale, remplace l'ombre projetée.
 func _ombrer_corps() -> void:
 	var loin := Vector3(-0.234, 0.0, -0.528) # déplacement de l'ombre au sol par mètre de hauteur
 	for i in I.JOUEURS:
-		var ou := gens[i].position
+		var ou := gens[i].au_sol
 		var t := Transform3D(Basis(Vector3(1.0, 0.0, -0.44) * 0.85, Vector3.UP, Vector3(0.44, 0.0, 1.0) * 1.3), Vector3(ou.x, 0.005, ou.z) + loin * (0.45 + ou.y))
 		ombres.multimesh.set_instance_transform(I.JOUEURS * 2 + i, t); ombres.multimesh.set_instance_color(I.JOUEURS * 2 + i, Color(0, 0, 0, 0.30 * clampf(1.0 - ou.y / 1.6, 0.35, 1.0) if gens[i].visible else 0.0))
 ## La vue vient de sauter : ceux qui n'étaient pas dans le cadre prennent leur pose avant d'être vus.
 func _rattraper(f: PackedFloat32Array, g: PackedFloat32Array, a: float, bal: Vector3) -> void:
-	for i in I.JOUEURS:
+	for i in Contact.ordre(g):
 		if _retard[i] > 0.0: gens[i].maj(f, g, i * I.N, a, _retard[i], bal); _retard[i] = 0.0
 
 func _lacet() -> float:
