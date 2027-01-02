@@ -1615,3 +1615,13 @@ Un contrôle du rythme est ajouté ; il échoue bien sur la version précédente
 > 1 et 2 oui
 
 **Réponse :** refus de jeu commité et poussé sur `main` ; copie de travail du sous-agent et branches déjà fusionnées supprimées.
+
+Vérifié ensuite sur le site publié, au format téléphone : le décompte et le coup de sifflet fonctionnent, mais un défaut est apparu. Une équipe victime d'une faute laissée à l'avantage pouvait être sifflée à la passe suivante. Corrigé : un carton à venir pour la défense annule l'avertissement tout de suite, et une faute commise pendant la cinquième passe donne un jet franc à l'attaque.
+
+> Dans un sous agent, améliore le contact lors de fautes. Il faut un contact réel. Or, lorsqu'on voit un défenseur pousser un attaquant lors de replays (où on voit le mieux), on s'aperçoit qu'il reste un écart trop important.
+
+**Réponse :** en cours dans un sous-agent, pour toutes les fautes (pousser, tirer, ceinturer), en direct comme au ralenti.
+
+> oui
+
+**Réponse :** correction du refus de jeu commitée et poussée sur `main`, sans attendre le travail sur les contacts. Le test de la part de buts en contre-attaque porte désormais sur cinq séries additionnées, mêmes limites : une seule série, d'une quinzaine de ballons, pouvait échouer par hasard.
