@@ -1589,3 +1589,19 @@ Un contrôle du rythme est ajouté ; il échoue bien sur la version précédente
 > lorsque tu auras fini et testé, commite et pousse.
 
 **Réponse :** commité et poussé sur `main`.
+
+> Comment vois tu l'enregistrement d'une vidéo des 10 dernières secondes pour partage éventuel ?
+
+**Réponse :** proposition, rien n'est encore développé. Le jeu garde déjà les 20 dernières secondes en mémoire pour ses ralentis : il suffit de les rejouer et de filmer ce passage (A, conseillé), plutôt que de filmer en permanence pendant le match (B), trop lourd pour les téléphones. Partage par le menu du téléphone, téléchargement sur ordinateur, rien n'est envoyé à un serveur. À essayer d'abord : la capture du son et le format obtenu sur téléphone. Les sons du public (CC BY-SA 3.0) demandent une mention dans la vidéo.
+
+> 1A 2A 3B
+
+**Réponse :** développé. Le menu de pause, celui de fin de match et un bouton affiché après chaque but rejouent le passage et l'enregistrent : image du match, score, ralenti autour du but, sons, puis un carton de fin avec le résultat, l'adresse du jeu et les sources. Le match reprend ensuite exactement où il en était. Dans Chrome sur ordinateur, et au format d'un téléphone : environ 15 secondes, 4 à 5 Mo, 30 images par seconde. Reste à vérifier sur un vrai téléphone : la fluidité, le son et l'envoi par une messagerie.
+
+> En parallèle dans un sous agent, ajoute le règle du refus de jeu. Un temps max pour l'attaque avec l'arbitre qui lève la main puis compte les passes. Adapte le temps à la durée de matches.
+
+**Réponse :** en cours dans un sous-agent, à part de la vidéo.
+
+> oui
+
+**Réponse :** vidéo commitée et poussée sur `main`, sans attendre l'essai par le Wi-Fi : le bouton « Partager… » n'existe que sur le jeu publié. L'essai sur un vrai téléphone reste à faire.
