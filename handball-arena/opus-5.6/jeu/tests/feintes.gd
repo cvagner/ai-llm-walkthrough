@@ -22,9 +22,9 @@ func _ready() -> void:
 		_: _geste("7m", Gestes.SEPT_M); _geste("aile", Gestes.AILIER); _geste_passe()
 	get_tree().quit(1 if ko else 0)
 
-# ---------- combien, en match
+# ---------- combien, en match : 18 par série, car sur 9 la moyenne varie de ± 0,3 d'une série à l'autre
 func _match(g0: int) -> void:
-	var n := {}; var jets := 0; var tirs := 0; var nb := 9; var par := {passe = [], aile = []}
+	var n := {}; var jets := 0; var tirs := 0; var nb := 18; var par := {passe = [], aile = []}
 	for g in range(g0, g0 + nb):
 		var s := Simulation.new(); s.alea.seed = g; s.creer_joueurs(); s.auto = true; s.def_sys = [g % 3, g % 3]; s.debuter(g, 120.0); vu = 0; var ici := {}
 		while s.phase != Regles.Phase.FIN and s.t < 500.0:
